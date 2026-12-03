@@ -1,0 +1,2510 @@
+{
+  "siteSettings": {
+    "heroImage": "",
+    "heroFit": "cover",
+    "glassVolume": 50,
+    "glassDepth": 50,
+    "nav_tabs": {
+      "showcase": {
+        "label": "Витрина",
+        "visible": true,
+        "merged_with": null,
+        "order": 0,
+        "custom": false,
+        "url": ""
+      },
+      "ranks": {
+        "label": "Звания",
+        "visible": true,
+        "merged_with": null,
+        "order": 1,
+        "custom": false,
+        "url": ""
+      },
+      "wheel": {
+        "label": "Колесо фортуны",
+        "visible": true,
+        "merged_with": null,
+        "order": 2,
+        "custom": false,
+        "url": ""
+      },
+      "chats": {
+        "label": "Чаты",
+        "visible": true,
+        "merged_with": null,
+        "order": 3,
+        "custom": false,
+        "url": ""
+      }
+    },
+    "site_sections": {
+      "showcase": {
+        "label": "Витрина",
+        "visible": true,
+        "merged_with": null,
+        "order": 0,
+        "custom": false,
+        "url": ""
+      },
+      "ranks": {
+        "label": "Звания",
+        "visible": true,
+        "merged_with": null,
+        "order": 1,
+        "custom": false,
+        "url": ""
+      },
+      "wheel": {
+        "label": "Колесо фортуны",
+        "visible": true,
+        "merged_with": null,
+        "order": 2,
+        "custom": false,
+        "url": ""
+      },
+      "chats": {
+        "label": "Чаты",
+        "visible": true,
+        "merged_with": null,
+        "order": 3,
+        "custom": false,
+        "url": ""
+      }
+    },
+    "glassZones": {
+      "header": true,
+      "hero": true,
+      "products": true,
+      "ranks": true,
+      "socials": true,
+      "reviews": true,
+      "modals": true,
+      "buttons": true
+    },
+    "wheelTabBg": {
+      "image": "",
+      "fit": "cover",
+      "blur": 0,
+      "overlay": 35
+    }
+  },
+  "products": [],
+  "promos": [],
+  "reviews": [],
+  "users": [],
+  "chats": {},
+  "orders": [],
+  "ads": {},
+  "ranks": [
+    {
+      "id": "bronze",
+      "title": "Federico Status Light",
+      "theme": "bronze",
+      "category": "ranks",
+      "image": "",
+      "status": "active",
+      "description": "Первая ступень привилегий: выгодная скидка на заказы.",
+      "perks": [
+        "Скидка 8% на любой заказ",
+        "Значок звания в профиле"
+      ],
+      "prices": {
+        "month": 15,
+        "year": 100,
+        "forever": 200
+      },
+      "discount": 8,
+      "limitPerMonth": 3,
+      "freeContentPerMonth": 0,
+      "freeSkinsPerMonth": 0,
+      "freeAvatarsPerMonth": 0,
+      "freePackIntervalDays": 0,
+      "periodDiscounts": {
+        "month": 0,
+        "year": 0,
+        "forever": 0
+      },
+      "hideMonth": false,
+      "hideForever": true,
+      "customPeriods": [
+        {
+          "id": "two_years",
+          "label": "2 года",
+          "days": 730,
+          "price": 200,
+          "discount": 25
+        }
+      ]
+    },
+    {
+      "id": "silver",
+      "title": "Federico Status",
+      "theme": "silver",
+      "category": "ranks",
+      "image": "",
+      "status": "active",
+      "description": "Заметно больше привилегий на каждом заказе.",
+      "perks": [
+        "Скидка 15% на любой заказ",
+        "Значок звания в профиле",
+        "3 скина или аватарки в месяц бесплатно"
+      ],
+      "prices": {
+        "month": 50,
+        "year": 500,
+        "forever": 1000
+      },
+      "discount": 15,
+      "limitPerMonth": 3,
+      "freeContentPerMonth": 3,
+      "freeSkinsPerMonth": 0,
+      "freeAvatarsPerMonth": 0,
+      "freePackIntervalDays": 0,
+      "periodDiscounts": {
+        "month": 0,
+        "year": 0,
+        "forever": 0
+      },
+      "hideMonth": false,
+      "hideForever": true,
+      "customPeriods": [
+        {
+          "id": "two_years",
+          "label": "2 года",
+          "days": 730,
+          "price": 1000,
+          "discount": 25
+        }
+      ]
+    },
+    {
+      "id": "gold",
+      "title": "Federico Status Plus",
+      "theme": "gold",
+      "category": "ranks",
+      "image": "",
+      "status": "active",
+      "description": "Статус Plus с повышенной скидкой и раздельными бесплатными бонусами.",
+      "perks": [
+        "Скидка 35% на любой заказ",
+        "Значок звания в профиле",
+        "2 бесплатных скина и 2 бесплатные аватарки за 30 дней"
+      ],
+      "prices": {
+        "month": 75,
+        "year": 750,
+        "forever": 1500
+      },
+      "discount": 35,
+      "limitPerMonth": 15,
+      "periodDiscounts": {
+        "month": 0,
+        "year": 0,
+        "forever": 0
+      },
+      "hideMonth": false,
+      "hideForever": true,
+      "customPeriods": [
+        {
+          "id": "two_years",
+          "label": "2 года",
+          "days": 730,
+          "price": 1500,
+          "discount": 25
+        }
+      ],
+      "freeContentPerMonth": 0,
+      "freeSkinsPerMonth": 2,
+      "freeAvatarsPerMonth": 2,
+      "freePackIntervalDays": 0
+    },
+    {
+      "id": "diamond",
+      "title": "Federico Status Pro",
+      "theme": "diamond",
+      "category": "ranks",
+      "image": "",
+      "status": "active",
+      "description": "Максимальные привилегии для постоянных клиентов.",
+      "perks": [
+        "Скидка 35% на любой заказ",
+        "Значок звания в профиле",
+        "5 скинов и 5 аватарок в месяц + 1 ресурс-пак раз в 3 месяца бесплатно"
+      ],
+      "prices": {
+        "month": 100,
+        "year": 700,
+        "forever": 1400
+      },
+      "discount": 35,
+      "limitPerMonth": 5,
+      "freeContentPerMonth": 0,
+      "freeSkinsPerMonth": 5,
+      "freeAvatarsPerMonth": 5,
+      "freePackIntervalDays": 90,
+      "periodDiscounts": {
+        "month": 0,
+        "year": 0,
+        "forever": 0
+      },
+      "hideMonth": false,
+      "hideForever": true,
+      "customPeriods": [
+        {
+          "id": "two_years",
+          "label": "2 года",
+          "days": 730,
+          "price": 1400,
+          "discount": 25
+        }
+      ]
+    },
+    {
+      "id": "platinum",
+      "title": "Federico Status Ultra",
+      "theme": "platinum",
+      "category": "ranks",
+      "image": "",
+      "status": "active",
+      "description": "Высший уровень привилегий, скидок и ежемесячных бонусов.",
+      "perks": [
+        "Скидка 75% на любой заказ",
+        "Значок звания в профиле",
+        "10 бесплатных скинов и 10 бесплатных аватарок за 30 дней",
+        "Бесплатный ресурс-пак раз в месяц"
+      ],
+      "prices": {
+        "month": 250,
+        "year": 2500,
+        "forever": 5000
+      },
+      "discount": 75,
+      "limitPerMonth": 30,
+      "periodDiscounts": {
+        "month": 0,
+        "year": 0,
+        "forever": 0
+      },
+      "hideMonth": false,
+      "hideForever": true,
+      "customPeriods": [
+        {
+          "id": "two_years",
+          "label": "2 года",
+          "days": 730,
+          "price": 5000,
+          "discount": 25
+        }
+      ],
+      "freeContentPerMonth": 0,
+      "freeSkinsPerMonth": 10,
+      "freeAvatarsPerMonth": 10,
+      "freePackIntervalDays": 30
+    }
+  ],
+  "subscriptions": {},
+  "site_sections": [
+    {
+      "id": "showcase",
+      "title": "Витрина",
+      "type": "showcase",
+      "visible": true,
+      "order": 0,
+      "merged_into": null
+    },
+    {
+      "id": "ranks",
+      "title": "Звания",
+      "type": "ranks",
+      "visible": true,
+      "order": 1,
+      "merged_into": null
+    },
+    {
+      "id": "wheel",
+      "title": "Колесо фортуны",
+      "type": "wheel",
+      "visible": true,
+      "order": 2,
+      "merged_into": null
+    },
+    {
+      "id": "chats",
+      "title": "Чаты",
+      "type": "chats",
+      "visible": true,
+      "order": 3,
+      "merged_into": null
+    }
+  ],
+  "wheels": [
+    {
+      "id": "wheel_free",
+      "title": "Бесплатное колесо",
+      "subtitle": "Одна бесплатная попытка каждые 24 часа",
+      "description": "Одна бесплатная попытка каждые 24 часа",
+      "enabled": true,
+      "active": true,
+      "order": 0,
+      "accessMode": "free",
+      "price": 0,
+      "paidCost": 0,
+      "freeAttempts": 1,
+      "cooldownHours": 24,
+      "cooldownSeconds": 86400,
+      "durationType": "permanent",
+      "backgroundImage": "",
+      "background": "",
+      "sectors": [
+        {
+          "id": "free_empty",
+          "label": "Пусто",
+          "weight": 50,
+          "prizeType": "nothing",
+          "prizeValue": 0,
+          "color": "#E3262E",
+          "textColor": "#CBD5E1"
+        },
+        {
+          "id": "free_balance_15",
+          "label": "15 ₽ на баланс",
+          "weight": 20,
+          "prizeType": "balance",
+          "prizeValue": 15,
+          "color": "#02C9D6",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "free_balance_30",
+          "label": "30 ₽ на баланс",
+          "weight": 15,
+          "prizeType": "balance",
+          "prizeValue": 30,
+          "color": "#FFD12A",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "free_bronze",
+          "label": "Federico Status Light (30 дн.)",
+          "weight": 7,
+          "prizeType": "rank",
+          "prizeValue": 30,
+          "prizeMeta": {
+            "rankId": "bronze",
+            "days": 30
+          },
+          "color": "#14C765",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "free_silver",
+          "label": "Federico Status (7 дн.)",
+          "weight": 5,
+          "prizeType": "rank",
+          "prizeValue": 7,
+          "prizeMeta": {
+            "rankId": "silver",
+            "days": 7
+          },
+          "color": "#E3262E",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "free_skin",
+          "label": "Бесплатный скин",
+          "weight": 25,
+          "prizeType": "free_item",
+          "prizeValue": 1,
+          "prizeMeta": {
+            "productId": "skins",
+            "quantity": 1
+          },
+          "color": "#02C9D6",
+          "textColor": "#FFFFFF"
+        }
+      ]
+    },
+    {
+      "id": "wheel_paid_20",
+      "title": "Премиум колесо",
+      "subtitle": "Стоимость вращения — 20 ₽ с баланса",
+      "description": "Стоимость вращения — 20 ₽ с баланса",
+      "enabled": true,
+      "active": true,
+      "order": 1,
+      "accessMode": "paid",
+      "price": 20,
+      "paidCost": 20,
+      "freeAttempts": 0,
+      "cooldownHours": 0,
+      "cooldownSeconds": 0,
+      "durationType": "permanent",
+      "backgroundImage": "",
+      "background": "",
+      "sectors": [
+        {
+          "id": "paid_empty",
+          "label": "Ничего",
+          "weight": 25,
+          "prizeType": "nothing",
+          "prizeValue": 0,
+          "color": "#E3262E",
+          "textColor": "#CBD5E1"
+        },
+        {
+          "id": "paid_balance_50",
+          "label": "50 ₽ на баланс",
+          "weight": 35,
+          "prizeType": "balance",
+          "prizeValue": 50,
+          "color": "#02C9D6",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "paid_silver",
+          "label": "Federico Status (30 дн.)",
+          "weight": 15,
+          "prizeType": "rank",
+          "prizeValue": 30,
+          "prizeMeta": {
+            "rankId": "silver",
+            "days": 30
+          },
+          "color": "#FFD12A",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "paid_diamond",
+          "label": "Federico Status Pro (7 дн.)",
+          "weight": 5,
+          "prizeType": "rank",
+          "prizeValue": 7,
+          "prizeMeta": {
+            "rankId": "diamond",
+            "days": 7
+          },
+          "color": "#14C765",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "paid_skins_3",
+          "label": "3 бесплатных скина",
+          "weight": 20,
+          "prizeType": "free_item",
+          "prizeValue": 3,
+          "prizeMeta": {
+            "productId": "skins",
+            "quantity": 3
+          },
+          "color": "#E3262E",
+          "textColor": "#FFFFFF"
+        }
+      ]
+    },
+    {
+      "id": "wheel_ranks_basic",
+      "title": "Колесо званий Basic",
+      "subtitle": "Платная попытка — 50 ₽",
+      "description": "Выиграй любое звание Federico Status на 1 месяц",
+      "enabled": true,
+      "active": true,
+      "order": 2,
+      "accessMode": "paid",
+      "price": 50,
+      "paidCost": 50,
+      "freeAttempts": 0,
+      "cooldownHours": 0,
+      "cooldownSeconds": 0,
+      "durationType": "permanent",
+      "backgroundImage": "",
+      "background": "",
+      "sectors": [
+        {
+          "id": "basic_bronze",
+          "label": "Federico Status Light (30 дн.)",
+          "weight": 45,
+          "prizeType": "rank",
+          "prizeValue": 30,
+          "prizeMeta": {
+            "rankId": "bronze",
+            "days": 30
+          },
+          "color": "#B87333",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "basic_silver",
+          "label": "Federico Status (30 дн.)",
+          "weight": 25,
+          "prizeType": "rank",
+          "prizeValue": 30,
+          "prizeMeta": {
+            "rankId": "silver",
+            "days": 30
+          },
+          "color": "#94A3B8",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "basic_gold",
+          "label": "Federico Status Plus (30 дн.)",
+          "weight": 15,
+          "prizeType": "rank",
+          "prizeValue": 30,
+          "prizeMeta": {
+            "rankId": "gold",
+            "days": 30
+          },
+          "color": "#E2AE19",
+          "textColor": "#171717"
+        },
+        {
+          "id": "basic_diamond",
+          "label": "Federico Status Pro (30 дн.)",
+          "weight": 10,
+          "prizeType": "rank",
+          "prizeValue": 30,
+          "prizeMeta": {
+            "rankId": "diamond",
+            "days": 30
+          },
+          "color": "#02C9D6",
+          "textColor": "#10242A"
+        },
+        {
+          "id": "basic_platinum",
+          "label": "Federico Status Ultra (30 дн.)",
+          "weight": 5,
+          "prizeType": "rank",
+          "prizeValue": 30,
+          "prizeMeta": {
+            "rankId": "platinum",
+            "days": 30
+          },
+          "color": "#E5E7EB",
+          "textColor": "#20242A"
+        }
+      ]
+    },
+    {
+      "id": "wheel_ranks_prime",
+      "title": "Колесо званий Prime",
+      "subtitle": "Платная попытка — 150 ₽",
+      "description": "Выиграй любое звание Federico Status на 3 месяца",
+      "enabled": true,
+      "active": true,
+      "order": 3,
+      "accessMode": "paid",
+      "price": 150,
+      "paidCost": 150,
+      "freeAttempts": 0,
+      "cooldownHours": 0,
+      "cooldownSeconds": 0,
+      "durationType": "permanent",
+      "backgroundImage": "",
+      "background": "",
+      "sectors": [
+        {
+          "id": "prime_bronze",
+          "label": "Federico Status Light (90 дн.)",
+          "weight": 45,
+          "prizeType": "rank",
+          "prizeValue": 90,
+          "prizeMeta": {
+            "rankId": "bronze",
+            "days": 90
+          },
+          "color": "#B87333",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "prime_silver",
+          "label": "Federico Status (90 дн.)",
+          "weight": 25,
+          "prizeType": "rank",
+          "prizeValue": 90,
+          "prizeMeta": {
+            "rankId": "silver",
+            "days": 90
+          },
+          "color": "#94A3B8",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "prime_gold",
+          "label": "Federico Status Plus (90 дн.)",
+          "weight": 15,
+          "prizeType": "rank",
+          "prizeValue": 90,
+          "prizeMeta": {
+            "rankId": "gold",
+            "days": 90
+          },
+          "color": "#E2AE19",
+          "textColor": "#171717"
+        },
+        {
+          "id": "prime_diamond",
+          "label": "Federico Status Pro (90 дн.)",
+          "weight": 10,
+          "prizeType": "rank",
+          "prizeValue": 90,
+          "prizeMeta": {
+            "rankId": "diamond",
+            "days": 90
+          },
+          "color": "#02C9D6",
+          "textColor": "#10242A"
+        },
+        {
+          "id": "prime_platinum",
+          "label": "Federico Status Ultra (90 дн.)",
+          "weight": 5,
+          "prizeType": "rank",
+          "prizeValue": 90,
+          "prizeMeta": {
+            "rankId": "platinum",
+            "days": 90
+          },
+          "color": "#E5E7EB",
+          "textColor": "#20242A"
+        }
+      ]
+    },
+    {
+      "id": "wheel_all_or_nothing",
+      "title": "Всё или ничего",
+      "subtitle": "Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс",
+      "description": "Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс",
+      "enabled": true,
+      "active": true,
+      "order": 4,
+      "accessMode": "paid",
+      "price": 50,
+      "paidCost": 50,
+      "freeAttempts": 0,
+      "cooldownHours": 0,
+      "cooldownSeconds": 0,
+      "durationType": "permanent",
+      "backgroundImage": "",
+      "background": "",
+      "sectors": [
+        {
+          "id": "aon_nothing",
+          "label": "Ничего",
+          "weight": 50,
+          "prizeType": "nothing",
+          "prizeValue": 0,
+          "color": "#E3262E",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "aon_win_150",
+          "label": "150 ₽ на баланс",
+          "weight": 50,
+          "prizeType": "balance",
+          "prizeValue": 150,
+          "color": "#14C765",
+          "textColor": "#FFFFFF"
+        }
+      ]
+    },
+    {
+      "id": "wheel_one_percent",
+      "title": "1%",
+      "subtitle": "99% ничего и 1% шанс выиграть Federico Status Ultra навсегда",
+      "description": "99% ничего и 1% шанс выиграть Federico Status Ultra навсегда",
+      "enabled": true,
+      "active": true,
+      "order": 5,
+      "accessMode": "paid",
+      "price": 10,
+      "paidCost": 10,
+      "freeAttempts": 0,
+      "cooldownHours": 0,
+      "cooldownSeconds": 0,
+      "durationType": "permanent",
+      "backgroundImage": "",
+      "background": "",
+      "sectors": [
+        {
+          "id": "onepct_nothing",
+          "label": "Ничего",
+          "weight": 99,
+          "prizeType": "nothing",
+          "prizeValue": 0,
+          "color": "#E3262E",
+          "textColor": "#FFFFFF"
+        },
+        {
+          "id": "onepct_ultra_forever",
+          "label": "Federico Status Ultra (навсегда)",
+          "weight": 1,
+          "prizeType": "rank",
+          "prizeValue": null,
+          "prizeMeta": {
+            "rankId": "platinum",
+            "days": null,
+            "forever": true
+          },
+          "color": "#FFD12A",
+          "textColor": "#FFFFFF"
+        }
+      ]
+    }
+  ],
+  "configMeta": {
+    "schemaVersion": 2,
+    "revision": 6,
+    "updatedAt": "2026-11-30T16:32:29Z",
+    "history": [
+      {
+        "revision": 1,
+        "at": "2026-11-28T18:07:13Z",
+        "reason": "config-wheel-nav-migration",
+        "snapshot": {
+          "siteSettings": {
+            "heroImage": "",
+            "heroFit": "cover",
+            "glassVolume": 50,
+            "glassDepth": 50,
+            "nav_tabs": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "site_sections": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "glassZones": {
+              "header": true,
+              "hero": true,
+              "products": true,
+              "ranks": true,
+              "socials": true,
+              "reviews": true,
+              "modals": true,
+              "buttons": true
+            }
+          },
+          "wheels": [
+            {
+              "id": "wheel_free",
+              "title": "Бесплатное колесо",
+              "subTitle": "Одна бесплатная попытка раз в сутки",
+              "price": 0,
+              "cooldownHours": 24,
+              "paidCost": 0,
+              "freeAttempts": 1,
+              "cooldownSeconds": 86400,
+              "active": true,
+              "order": 0,
+              "sectors": [
+                {
+                  "id": "free_1",
+                  "label": "Пусто",
+                  "color": "#30343b",
+                  "weight": 70,
+                  "chance": 70,
+                  "prizeType": "nothing",
+                  "type": "nothing",
+                  "prizeValue": null,
+                  "value": null,
+                  "image": ""
+                },
+                {
+                  "id": "free_2",
+                  "label": "10 ₽ на баланс",
+                  "color": "#E62E2D",
+                  "weight": 25,
+                  "chance": 25,
+                  "prizeType": "balance",
+                  "type": "balance",
+                  "prizeValue": 10,
+                  "value": 10,
+                  "image": ""
+                },
+                {
+                  "id": "free_3",
+                  "label": "20 ₽ на баланс",
+                  "color": "#FF4D4C",
+                  "weight": 5,
+                  "chance": 5,
+                  "prizeType": "balance",
+                  "type": "balance",
+                  "prizeValue": 20,
+                  "value": 20,
+                  "image": ""
+                }
+              ],
+              "background": "",
+              "centerImage": ""
+            },
+            {
+              "id": "wheel_premium",
+              "title": "Премиум колесо",
+              "subTitle": "Платная попытка, без кулдауна",
+              "price": 10,
+              "cooldownHours": 0,
+              "paidCost": 10,
+              "freeAttempts": 0,
+              "cooldownSeconds": 0,
+              "active": true,
+              "order": 1,
+              "sectors": [
+                {
+                  "id": "premium_1",
+                  "label": "Ничего",
+                  "color": "#30343b",
+                  "weight": 60,
+                  "chance": 60,
+                  "prizeType": "nothing",
+                  "type": "nothing",
+                  "prizeValue": null,
+                  "value": null,
+                  "image": ""
+                },
+                {
+                  "id": "premium_2",
+                  "label": "25 ₽ на баланс",
+                  "color": "#E62E2D",
+                  "weight": 30,
+                  "chance": 30,
+                  "prizeType": "balance",
+                  "type": "balance",
+                  "prizeValue": 25,
+                  "value": 25,
+                  "image": ""
+                },
+                {
+                  "id": "premium_3",
+                  "label": "50 ₽ на баланс",
+                  "color": "#FF4D4C",
+                  "weight": 10,
+                  "chance": 10,
+                  "prizeType": "balance",
+                  "type": "balance",
+                  "prizeValue": 50,
+                  "value": 50,
+                  "image": ""
+                }
+              ],
+              "background": "",
+              "centerImage": ""
+            }
+          ],
+          "ads": {},
+          "socials": {
+            "youtube": "https://youtube.com",
+            "tgShop": "https://t.me",
+            "tgFounder": "https://t.me"
+          }
+        }
+      },
+      {
+        "revision": 2,
+        "at": "2026-11-28T19:58:50Z",
+        "reason": "config-wheel-nav-migration",
+        "snapshot": {
+          "socials": {
+            "youtube": "https://youtube.com",
+            "tgShop": "https://t.me",
+            "tgFounder": "https://t.me"
+          },
+          "wheels": [
+            {
+              "id": "wheel_free",
+              "title": "Бесплатное колесо",
+              "subTitle": "Одна бесплатная попытка раз в сутки",
+              "price": 0,
+              "cooldownHours": 24,
+              "paidCost": 0,
+              "freeAttempts": 1,
+              "cooldownSeconds": 86400,
+              "active": true,
+              "order": 0,
+              "sectors": [
+                {
+                  "id": "free_1",
+                  "label": "Пусто",
+                  "color": "#30343b",
+                  "weight": 70,
+                  "chance": 70,
+                  "prizeType": "nothing",
+                  "type": "nothing",
+                  "prizeValue": null,
+                  "value": null,
+                  "image": ""
+                },
+                {
+                  "id": "free_2",
+                  "label": "10 ₽ на баланс",
+                  "color": "#E62E2D",
+                  "weight": 25,
+                  "chance": 25,
+                  "prizeType": "balance",
+                  "type": "balance",
+                  "prizeValue": 10,
+                  "value": 10,
+                  "image": ""
+                },
+                {
+                  "id": "free_3",
+                  "label": "20 ₽ на баланс",
+                  "color": "#FF4D4C",
+                  "weight": 5,
+                  "chance": 5,
+                  "prizeType": "balance",
+                  "type": "balance",
+                  "prizeValue": 20,
+                  "value": 20,
+                  "image": ""
+                }
+              ],
+              "background": "",
+              "centerImage": ""
+            },
+            {
+              "id": "wheel_premium",
+              "title": "Премиум колесо",
+              "subTitle": "Платная попытка, без кулдауна",
+              "price": 10,
+              "cooldownHours": 0,
+              "paidCost": 10,
+              "freeAttempts": 0,
+              "cooldownSeconds": 0,
+              "active": true,
+              "order": 1,
+              "sectors": [
+                {
+                  "id": "premium_1",
+                  "label": "Ничего",
+                  "color": "#30343b",
+                  "weight": 60,
+                  "chance": 60,
+                  "prizeType": "nothing",
+                  "type": "nothing",
+                  "prizeValue": null,
+                  "value": null,
+                  "image": ""
+                },
+                {
+                  "id": "premium_2",
+                  "label": "25 ₽ на баланс",
+                  "color": "#E62E2D",
+                  "weight": 30,
+                  "chance": 30,
+                  "prizeType": "balance",
+                  "type": "balance",
+                  "prizeValue": 25,
+                  "value": 25,
+                  "image": ""
+                },
+                {
+                  "id": "premium_3",
+                  "label": "50 ₽ на баланс",
+                  "color": "#FF4D4C",
+                  "weight": 10,
+                  "chance": 10,
+                  "prizeType": "balance",
+                  "type": "balance",
+                  "prizeValue": 50,
+                  "value": 50,
+                  "image": ""
+                }
+              ],
+              "background": "",
+              "centerImage": ""
+            }
+          ],
+          "siteSettings": {
+            "heroImage": "",
+            "heroFit": "cover",
+            "glassVolume": 50,
+            "glassDepth": 50,
+            "nav_tabs": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "site_sections": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "glassZones": {
+              "header": true,
+              "hero": true,
+              "products": true,
+              "ranks": true,
+              "socials": true,
+              "reviews": true,
+              "modals": true,
+              "buttons": true
+            },
+            "wheelTabBg": {
+              "image": "",
+              "fit": "cover",
+              "blur": 0,
+              "overlay": 35
+            }
+          },
+          "ads": {}
+        }
+      },
+      {
+        "revision": 3,
+        "at": "2026-11-29T14:02:24Z",
+        "reason": "config-wheel-nav-migration",
+        "snapshot": {
+          "socials": {
+            "youtube": "https://youtube.com",
+            "tgShop": "https://t.me",
+            "tgFounder": "https://t.me"
+          },
+          "wheels": [
+            {
+              "id": "wheel_free",
+              "title": "Бесплатное колесо",
+              "subtitle": "Одна бесплатная попытка каждые 24 часа",
+              "description": "Одна бесплатная попытка каждые 24 часа",
+              "enabled": true,
+              "active": true,
+              "order": 0,
+              "accessMode": "free",
+              "price": 0,
+              "paidCost": 0,
+              "freeAttempts": 1,
+              "cooldownHours": 24,
+              "cooldownSeconds": 86400,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "free_empty",
+                  "label": "Пусто",
+                  "weight": 50,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#240E4E",
+                  "textColor": "#CBD5E1"
+                },
+                {
+                  "id": "free_balance_15",
+                  "label": "15 ₽ на баланс",
+                  "weight": 20,
+                  "prizeType": "balance",
+                  "prizeValue": 15,
+                  "color": "#FF2A9D",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_balance_30",
+                  "label": "30 ₽ на баланс",
+                  "weight": 15,
+                  "prizeType": "balance",
+                  "prizeValue": 30,
+                  "color": "#0072E5",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_bronze",
+                  "label": "Federico Status Light (30 дн.)",
+                  "weight": 7,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "bronze",
+                    "days": 30
+                  },
+                  "color": "#461B85",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_silver",
+                  "label": "Federico Status (7 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 7,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 7
+                  },
+                  "color": "#A9156B",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_skin",
+                  "label": "Бесплатный скин",
+                  "weight": 25,
+                  "prizeType": "free_item",
+                  "prizeValue": 1,
+                  "prizeMeta": {
+                    "productId": "skins",
+                    "quantity": 1
+                  },
+                  "color": "#240E4E",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            },
+            {
+              "id": "wheel_paid_20",
+              "title": "Премиум колесо",
+              "subtitle": "Стоимость вращения — 20 ₽ с баланса",
+              "description": "Стоимость вращения — 20 ₽ с баланса",
+              "enabled": true,
+              "active": true,
+              "order": 1,
+              "accessMode": "paid",
+              "price": 20,
+              "paidCost": 20,
+              "freeAttempts": 0,
+              "cooldownHours": 0,
+              "cooldownSeconds": 0,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "paid_empty",
+                  "label": "Ничего",
+                  "weight": 25,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#240E4E",
+                  "textColor": "#CBD5E1"
+                },
+                {
+                  "id": "paid_balance_50",
+                  "label": "50 ₽ на баланс",
+                  "weight": 35,
+                  "prizeType": "balance",
+                  "prizeValue": 50,
+                  "color": "#FF2A9D",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_silver",
+                  "label": "Federico Status (30 дн.)",
+                  "weight": 15,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 30
+                  },
+                  "color": "#0072E5",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_diamond",
+                  "label": "Federico Status Pro (7 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 7,
+                  "prizeMeta": {
+                    "rankId": "diamond",
+                    "days": 7
+                  },
+                  "color": "#461B85",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_skins_3",
+                  "label": "3 бесплатных скина",
+                  "weight": 20,
+                  "prizeType": "free_item",
+                  "prizeValue": 3,
+                  "prizeMeta": {
+                    "productId": "skins",
+                    "quantity": 3
+                  },
+                  "color": "#240E4E",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            }
+          ],
+          "ads": {},
+          "siteSettings": {
+            "heroImage": "",
+            "heroFit": "cover",
+            "glassVolume": 50,
+            "glassDepth": 50,
+            "nav_tabs": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "site_sections": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "glassZones": {
+              "header": true,
+              "hero": true,
+              "products": true,
+              "ranks": true,
+              "socials": true,
+              "reviews": true,
+              "modals": true,
+              "buttons": true
+            },
+            "wheelTabBg": {
+              "image": "",
+              "fit": "cover",
+              "blur": 0,
+              "overlay": 35
+            }
+          }
+        }
+      },
+      {
+        "revision": 4,
+        "at": "2026-11-29T14:16:30Z",
+        "reason": "config-wheel-nav-migration",
+        "snapshot": {
+          "socials": {
+            "youtube": "https://youtube.com",
+            "tgShop": "https://t.me",
+            "tgFounder": "https://t.me"
+          },
+          "ads": {},
+          "siteSettings": {
+            "heroImage": "",
+            "heroFit": "cover",
+            "glassVolume": 50,
+            "glassDepth": 50,
+            "nav_tabs": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "site_sections": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "glassZones": {
+              "header": true,
+              "hero": true,
+              "products": true,
+              "ranks": true,
+              "socials": true,
+              "reviews": true,
+              "modals": true,
+              "buttons": true
+            },
+            "wheelTabBg": {
+              "image": "",
+              "fit": "cover",
+              "blur": 0,
+              "overlay": 35
+            }
+          },
+          "wheels": [
+            {
+              "id": "wheel_free",
+              "title": "Бесплатное колесо",
+              "subtitle": "Одна бесплатная попытка каждые 24 часа",
+              "description": "Одна бесплатная попытка каждые 24 часа",
+              "enabled": true,
+              "active": true,
+              "order": 0,
+              "accessMode": "free",
+              "price": 0,
+              "paidCost": 0,
+              "freeAttempts": 1,
+              "cooldownHours": 24,
+              "cooldownSeconds": 86400,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "free_empty",
+                  "label": "Пусто",
+                  "weight": 50,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#240E4E",
+                  "textColor": "#CBD5E1"
+                },
+                {
+                  "id": "free_balance_15",
+                  "label": "15 ₽ на баланс",
+                  "weight": 20,
+                  "prizeType": "balance",
+                  "prizeValue": 15,
+                  "color": "#FF2A9D",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_balance_30",
+                  "label": "30 ₽ на баланс",
+                  "weight": 15,
+                  "prizeType": "balance",
+                  "prizeValue": 30,
+                  "color": "#0072E5",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_bronze",
+                  "label": "Federico Status Light (30 дн.)",
+                  "weight": 7,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "bronze",
+                    "days": 30
+                  },
+                  "color": "#461B85",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_silver",
+                  "label": "Federico Status (7 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 7,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 7
+                  },
+                  "color": "#A9156B",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_skin",
+                  "label": "Бесплатный скин",
+                  "weight": 25,
+                  "prizeType": "free_item",
+                  "prizeValue": 1,
+                  "prizeMeta": {
+                    "productId": "skins",
+                    "quantity": 1
+                  },
+                  "color": "#240E4E",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            },
+            {
+              "id": "wheel_paid_20",
+              "title": "Премиум колесо",
+              "subtitle": "Стоимость вращения — 20 ₽ с баланса",
+              "description": "Стоимость вращения — 20 ₽ с баланса",
+              "enabled": true,
+              "active": true,
+              "order": 1,
+              "accessMode": "paid",
+              "price": 20,
+              "paidCost": 20,
+              "freeAttempts": 0,
+              "cooldownHours": 0,
+              "cooldownSeconds": 0,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "paid_empty",
+                  "label": "Ничего",
+                  "weight": 25,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#240E4E",
+                  "textColor": "#CBD5E1"
+                },
+                {
+                  "id": "paid_balance_50",
+                  "label": "50 ₽ на баланс",
+                  "weight": 35,
+                  "prizeType": "balance",
+                  "prizeValue": 50,
+                  "color": "#FF2A9D",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_silver",
+                  "label": "Federico Status (30 дн.)",
+                  "weight": 15,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 30
+                  },
+                  "color": "#0072E5",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_diamond",
+                  "label": "Federico Status Pro (7 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 7,
+                  "prizeMeta": {
+                    "rankId": "diamond",
+                    "days": 7
+                  },
+                  "color": "#461B85",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_skins_3",
+                  "label": "3 бесплатных скина",
+                  "weight": 20,
+                  "prizeType": "free_item",
+                  "prizeValue": 3,
+                  "prizeMeta": {
+                    "productId": "skins",
+                    "quantity": 3
+                  },
+                  "color": "#240E4E",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "revision": 5,
+        "at": "2026-11-29T18:28:50Z",
+        "reason": "wheel-baseline-palette-migration",
+        "snapshot": {
+          "siteSettings": {
+            "heroImage": "",
+            "heroFit": "cover",
+            "glassVolume": 50,
+            "glassDepth": 50,
+            "nav_tabs": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "site_sections": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "glassZones": {
+              "header": true,
+              "hero": true,
+              "products": true,
+              "ranks": true,
+              "socials": true,
+              "reviews": true,
+              "modals": true,
+              "buttons": true
+            },
+            "wheelTabBg": {
+              "image": "",
+              "fit": "cover",
+              "blur": 0,
+              "overlay": 35
+            }
+          },
+          "wheels": [
+            {
+              "id": "wheel_free",
+              "title": "Бесплатное колесо",
+              "subtitle": "Одна бесплатная попытка каждые 24 часа",
+              "description": "Одна бесплатная попытка каждые 24 часа",
+              "enabled": true,
+              "active": true,
+              "order": 0,
+              "accessMode": "free",
+              "price": 0,
+              "paidCost": 0,
+              "freeAttempts": 1,
+              "cooldownHours": 24,
+              "cooldownSeconds": 86400,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "free_empty",
+                  "label": "Пусто",
+                  "weight": 50,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#E3262E",
+                  "textColor": "#CBD5E1"
+                },
+                {
+                  "id": "free_balance_15",
+                  "label": "15 ₽ на баланс",
+                  "weight": 20,
+                  "prizeType": "balance",
+                  "prizeValue": 15,
+                  "color": "#02C9D6",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_balance_30",
+                  "label": "30 ₽ на баланс",
+                  "weight": 15,
+                  "prizeType": "balance",
+                  "prizeValue": 30,
+                  "color": "#FFD12A",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_bronze",
+                  "label": "Federico Status Light (30 дн.)",
+                  "weight": 7,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "bronze",
+                    "days": 30
+                  },
+                  "color": "#14C765",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_silver",
+                  "label": "Federico Status (7 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 7,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 7
+                  },
+                  "color": "#E3262E",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_skin",
+                  "label": "Бесплатный скин",
+                  "weight": 25,
+                  "prizeType": "free_item",
+                  "prizeValue": 1,
+                  "prizeMeta": {
+                    "productId": "skins",
+                    "quantity": 1
+                  },
+                  "color": "#02C9D6",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            },
+            {
+              "id": "wheel_paid_20",
+              "title": "Премиум колесо",
+              "subtitle": "Стоимость вращения — 20 ₽ с баланса",
+              "description": "Стоимость вращения — 20 ₽ с баланса",
+              "enabled": true,
+              "active": true,
+              "order": 1,
+              "accessMode": "paid",
+              "price": 20,
+              "paidCost": 20,
+              "freeAttempts": 0,
+              "cooldownHours": 0,
+              "cooldownSeconds": 0,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "paid_empty",
+                  "label": "Ничего",
+                  "weight": 25,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#E3262E",
+                  "textColor": "#CBD5E1"
+                },
+                {
+                  "id": "paid_balance_50",
+                  "label": "50 ₽ на баланс",
+                  "weight": 35,
+                  "prizeType": "balance",
+                  "prizeValue": 50,
+                  "color": "#02C9D6",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_silver",
+                  "label": "Federico Status (30 дн.)",
+                  "weight": 15,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 30
+                  },
+                  "color": "#FFD12A",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_diamond",
+                  "label": "Federico Status Pro (7 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 7,
+                  "prizeMeta": {
+                    "rankId": "diamond",
+                    "days": 7
+                  },
+                  "color": "#14C765",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_skins_3",
+                  "label": "3 бесплатных скина",
+                  "weight": 20,
+                  "prizeType": "free_item",
+                  "prizeValue": 3,
+                  "prizeMeta": {
+                    "productId": "skins",
+                    "quantity": 3
+                  },
+                  "color": "#E3262E",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            }
+          ],
+          "ads": {},
+          "socials": {
+            "youtube": "https://youtube.com",
+            "tgShop": "https://t.me",
+            "tgFounder": "https://t.me"
+          }
+        }
+      },
+      {
+        "revision": 6,
+        "at": "2026-11-30T16:32:29Z",
+        "reason": "config-wheel-nav-migration",
+        "snapshot": {
+          "wheels": [
+            {
+              "id": "wheel_free",
+              "title": "Бесплатное колесо",
+              "subtitle": "Одна бесплатная попытка каждые 24 часа",
+              "description": "Одна бесплатная попытка каждые 24 часа",
+              "enabled": true,
+              "active": true,
+              "order": 0,
+              "accessMode": "free",
+              "price": 0,
+              "paidCost": 0,
+              "freeAttempts": 1,
+              "cooldownHours": 24,
+              "cooldownSeconds": 86400,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "free_empty",
+                  "label": "Пусто",
+                  "weight": 50,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#E3262E",
+                  "textColor": "#CBD5E1"
+                },
+                {
+                  "id": "free_balance_15",
+                  "label": "15 ₽ на баланс",
+                  "weight": 20,
+                  "prizeType": "balance",
+                  "prizeValue": 15,
+                  "color": "#02C9D6",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_balance_30",
+                  "label": "30 ₽ на баланс",
+                  "weight": 15,
+                  "prizeType": "balance",
+                  "prizeValue": 30,
+                  "color": "#FFD12A",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_bronze",
+                  "label": "Federico Status Light (30 дн.)",
+                  "weight": 7,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "bronze",
+                    "days": 30
+                  },
+                  "color": "#14C765",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_silver",
+                  "label": "Federico Status (7 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 7,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 7
+                  },
+                  "color": "#E3262E",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "free_skin",
+                  "label": "Бесплатный скин",
+                  "weight": 25,
+                  "prizeType": "free_item",
+                  "prizeValue": 1,
+                  "prizeMeta": {
+                    "productId": "skins",
+                    "quantity": 1
+                  },
+                  "color": "#02C9D6",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            },
+            {
+              "id": "wheel_paid_20",
+              "title": "Премиум колесо",
+              "subtitle": "Стоимость вращения — 20 ₽ с баланса",
+              "description": "Стоимость вращения — 20 ₽ с баланса",
+              "enabled": true,
+              "active": true,
+              "order": 1,
+              "accessMode": "paid",
+              "price": 20,
+              "paidCost": 20,
+              "freeAttempts": 0,
+              "cooldownHours": 0,
+              "cooldownSeconds": 0,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "paid_empty",
+                  "label": "Ничего",
+                  "weight": 25,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#E3262E",
+                  "textColor": "#CBD5E1"
+                },
+                {
+                  "id": "paid_balance_50",
+                  "label": "50 ₽ на баланс",
+                  "weight": 35,
+                  "prizeType": "balance",
+                  "prizeValue": 50,
+                  "color": "#02C9D6",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_silver",
+                  "label": "Federico Status (30 дн.)",
+                  "weight": 15,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 30
+                  },
+                  "color": "#FFD12A",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_diamond",
+                  "label": "Federico Status Pro (7 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 7,
+                  "prizeMeta": {
+                    "rankId": "diamond",
+                    "days": 7
+                  },
+                  "color": "#14C765",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "paid_skins_3",
+                  "label": "3 бесплатных скина",
+                  "weight": 20,
+                  "prizeType": "free_item",
+                  "prizeValue": 3,
+                  "prizeMeta": {
+                    "productId": "skins",
+                    "quantity": 3
+                  },
+                  "color": "#E3262E",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            },
+            {
+              "id": "wheel_ranks_basic",
+              "title": "Колесо званий Basic",
+              "subtitle": "Платная попытка — 50 ₽",
+              "description": "Выиграй любое звание Federico Status на 1 месяц",
+              "enabled": true,
+              "active": true,
+              "order": 2,
+              "accessMode": "paid",
+              "price": 50,
+              "paidCost": 50,
+              "freeAttempts": 0,
+              "cooldownHours": 0,
+              "cooldownSeconds": 0,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "basic_bronze",
+                  "label": "Federico Status Light (30 дн.)",
+                  "weight": 45,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "bronze",
+                    "days": 30
+                  },
+                  "color": "#B87333",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "basic_silver",
+                  "label": "Federico Status (30 дн.)",
+                  "weight": 25,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 30
+                  },
+                  "color": "#94A3B8",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "basic_gold",
+                  "label": "Federico Status Plus (30 дн.)",
+                  "weight": 15,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "gold",
+                    "days": 30
+                  },
+                  "color": "#E2AE19",
+                  "textColor": "#171717"
+                },
+                {
+                  "id": "basic_diamond",
+                  "label": "Federico Status Pro (30 дн.)",
+                  "weight": 10,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "diamond",
+                    "days": 30
+                  },
+                  "color": "#02C9D6",
+                  "textColor": "#10242A"
+                },
+                {
+                  "id": "basic_platinum",
+                  "label": "Federico Status Ultra (30 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 30,
+                  "prizeMeta": {
+                    "rankId": "platinum",
+                    "days": 30
+                  },
+                  "color": "#E5E7EB",
+                  "textColor": "#20242A"
+                }
+              ]
+            },
+            {
+              "id": "wheel_ranks_prime",
+              "title": "Колесо званий Prime",
+              "subtitle": "Платная попытка — 150 ₽",
+              "description": "Выиграй любое звание Federico Status на 3 месяца",
+              "enabled": true,
+              "active": true,
+              "order": 3,
+              "accessMode": "paid",
+              "price": 150,
+              "paidCost": 150,
+              "freeAttempts": 0,
+              "cooldownHours": 0,
+              "cooldownSeconds": 0,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "prime_bronze",
+                  "label": "Federico Status Light (90 дн.)",
+                  "weight": 45,
+                  "prizeType": "rank",
+                  "prizeValue": 90,
+                  "prizeMeta": {
+                    "rankId": "bronze",
+                    "days": 90
+                  },
+                  "color": "#B87333",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "prime_silver",
+                  "label": "Federico Status (90 дн.)",
+                  "weight": 25,
+                  "prizeType": "rank",
+                  "prizeValue": 90,
+                  "prizeMeta": {
+                    "rankId": "silver",
+                    "days": 90
+                  },
+                  "color": "#94A3B8",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "prime_gold",
+                  "label": "Federico Status Plus (90 дн.)",
+                  "weight": 15,
+                  "prizeType": "rank",
+                  "prizeValue": 90,
+                  "prizeMeta": {
+                    "rankId": "gold",
+                    "days": 90
+                  },
+                  "color": "#E2AE19",
+                  "textColor": "#171717"
+                },
+                {
+                  "id": "prime_diamond",
+                  "label": "Federico Status Pro (90 дн.)",
+                  "weight": 10,
+                  "prizeType": "rank",
+                  "prizeValue": 90,
+                  "prizeMeta": {
+                    "rankId": "diamond",
+                    "days": 90
+                  },
+                  "color": "#02C9D6",
+                  "textColor": "#10242A"
+                },
+                {
+                  "id": "prime_platinum",
+                  "label": "Federico Status Ultra (90 дн.)",
+                  "weight": 5,
+                  "prizeType": "rank",
+                  "prizeValue": 90,
+                  "prizeMeta": {
+                    "rankId": "platinum",
+                    "days": 90
+                  },
+                  "color": "#E5E7EB",
+                  "textColor": "#20242A"
+                }
+              ]
+            },
+            {
+              "id": "wheel_all_or_nothing",
+              "title": "Всё или ничего",
+              "subtitle": "Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс",
+              "description": "Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс",
+              "enabled": true,
+              "active": true,
+              "order": 4,
+              "accessMode": "paid",
+              "price": 50,
+              "paidCost": 50,
+              "freeAttempts": 0,
+              "cooldownHours": 0,
+              "cooldownSeconds": 0,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "aon_nothing",
+                  "label": "Ничего",
+                  "weight": 50,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#E3262E",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "aon_win_150",
+                  "label": "150 ₽ на баланс",
+                  "weight": 50,
+                  "prizeType": "balance",
+                  "prizeValue": 150,
+                  "color": "#14C765",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            },
+            {
+              "id": "wheel_one_percent",
+              "title": "1%",
+              "subtitle": "99% ничего и 1% шанс выиграть Federico Status Ultra навсегда",
+              "description": "99% ничего и 1% шанс выиграть Federico Status Ultra навсегда",
+              "enabled": true,
+              "active": true,
+              "order": 5,
+              "accessMode": "paid",
+              "price": 10,
+              "paidCost": 10,
+              "freeAttempts": 0,
+              "cooldownHours": 0,
+              "cooldownSeconds": 0,
+              "durationType": "permanent",
+              "backgroundImage": "",
+              "background": "",
+              "sectors": [
+                {
+                  "id": "onepct_nothing",
+                  "label": "Ничего",
+                  "weight": 99,
+                  "prizeType": "nothing",
+                  "prizeValue": 0,
+                  "color": "#E3262E",
+                  "textColor": "#FFFFFF"
+                },
+                {
+                  "id": "onepct_ultra_forever",
+                  "label": "Federico Status Ultra (навсегда)",
+                  "weight": 1,
+                  "prizeType": "rank",
+                  "prizeValue": null,
+                  "prizeMeta": {
+                    "rankId": "platinum",
+                    "days": null,
+                    "forever": true
+                  },
+                  "color": "#FFD12A",
+                  "textColor": "#FFFFFF"
+                }
+              ]
+            }
+          ],
+          "socials": {
+            "youtube": "https://youtube.com",
+            "tgShop": "https://t.me",
+            "tgFounder": "https://t.me"
+          },
+          "siteSettings": {
+            "heroImage": "",
+            "heroFit": "cover",
+            "glassVolume": 50,
+            "glassDepth": 50,
+            "nav_tabs": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "site_sections": {
+              "showcase": {
+                "label": "Витрина",
+                "visible": true,
+                "merged_with": null,
+                "order": 0,
+                "custom": false,
+                "url": ""
+              },
+              "ranks": {
+                "label": "Звания",
+                "visible": true,
+                "merged_with": null,
+                "order": 1,
+                "custom": false,
+                "url": ""
+              },
+              "wheel": {
+                "label": "Колесо фортуны",
+                "visible": true,
+                "merged_with": null,
+                "order": 2,
+                "custom": false,
+                "url": ""
+              },
+              "chats": {
+                "label": "Чаты",
+                "visible": true,
+                "merged_with": null,
+                "order": 3,
+                "custom": false,
+                "url": ""
+              }
+            },
+            "glassZones": {
+              "header": true,
+              "hero": true,
+              "products": true,
+              "ranks": true,
+              "socials": true,
+              "reviews": true,
+              "modals": true,
+              "buttons": true
+            },
+            "wheelTabBg": {
+              "image": "",
+              "fit": "cover",
+              "blur": 0,
+              "overlay": 35
+            }
+          },
+          "ads": {}
+        }
+      }
+    ],
+    "rankPricingVersion": 3,
+    "rankPerksUnlimitedVersion": 1,
+    "rankWheelDurationVersion": 1
+  },
+  "wheelHistory": [],
+  "wheelUsage": {},
+  "wheelRewards": [],
+  "socials": {
+    "youtube": "https://youtube.com",
+    "tgShop": "https://t.me",
+    "tgFounder": "https://t.me"
+  }
+}
