@@ -121,6 +121,15 @@ function actorDb(uid) {
   return env.authenticatedContext(uid).firestore();
 }
 
+async function assertAdventSucceeds(label, operation) {
+  try {
+    return await assertSucceeds(operation);
+  } catch (error) {
+    console.error(`Advent Rules success assertion failed: ${label}`);
+    throw error;
+  }
+}
+
 async function createOrderRequest(db, ownerUid, { purpose = "order", suffix = "one" } = {}) {
   const profile = profiles[ownerUid];
   const orderId = `${purpose}_${suffix}`;
@@ -417,7 +426,7 @@ async function main() {
     adventLastClaimDate: "2026-12-20",
     adventLastClaimSeasonStartYear: 2026,
   });
-  await assertSucceeds(balanceClaimBatch.commit());
+  await assertAdventSucceeds("atomic balance claim", balanceClaimBatch.commit());
   await assertSucceeds(getDocs(collection(customerDb, "users", "customer", "adventClaims")));
   await assertFails(setDoc(customerClaimRef, {
     uid: "customer", seasonStartYear: 2026, day: 1, date: "2026-12-20",
@@ -434,12 +443,12 @@ async function main() {
 
   const testCalendar = makeAdventConfig({ testMode: true });
   await assertFails(setDoc(doc(creatorDb, "config", "advent"), testCalendar));
-  await assertSucceeds(setDoc(doc(adminDb, "config", "advent"), testCalendar));
+  await assertAdventSucceeds("admin writes test calendar", setDoc(doc(adminDb, "config", "advent"), testCalendar));
   await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-21"), {
     uid: "customer", seasonStartYear: 2026, day: 2, date: "2026-12-21",
     type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
   }));
-  await assertSucceeds(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-21"), {
+  await assertAdventSucceeds("admin creates premium-spin claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-21"), {
     uid: "admin", seasonStartYear: 2026, day: 2, date: "2026-12-21",
     type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
   }));
@@ -452,7 +461,7 @@ async function main() {
     uid: "customer", seasonStartYear: 2026, day: 3, date: "2026-12-22",
     type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null, claimedAt: serverTimestamp(),
   }));
-  await assertSucceeds(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-22"), {
+  await assertAdventSucceeds("admin creates free-skin claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-22"), {
     uid: "admin", seasonStartYear: 2026, day: 3, date: "2026-12-22",
     type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null, claimedAt: serverTimestamp(),
   }));
@@ -460,11 +469,11 @@ async function main() {
     uid: "admin", seasonStartYear: 2026, day: 4, date: "2026-12-23",
     type: "credit", amount: 1, wheelId: null, creditType: "packs", rankId: null, claimedAt: serverTimestamp(),
   }));
-  await assertSucceeds(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-30"), {
+  await assertAdventSucceeds("admin creates Fedriko Status claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-30"), {
     uid: "admin", seasonStartYear: 2026, day: 11, date: "2026-12-30",
     type: "rank", amount: 3, wheelId: null, creditType: null, rankId: "silver", claimedAt: serverTimestamp(),
   }));
-  await assertSucceeds(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-02"), {
+  await assertAdventSucceeds("admin creates 15% discount claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-02"), {
     uid: "admin", seasonStartYear: 2026, day: 14, date: "2027-01-02",
     type: "discount", amount: 15, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
   }));
