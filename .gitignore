@@ -1,0 +1,14 @@
+.work/
+artifacts/
+__pycache__/
+.pytest_cache/
+
+# Capacitor / Android build products
+capacitor-apk/node_modules/
+capacitor-apk/android/.gradle/
+capacitor-apk/android/build/
+capacitor-apk/android/app/build/
+capacitor-apk/android/local.properties
+capacitor-apk/android/captures/
+capacitor-apk/android/.idea/
+capacitor-apk/android/.DS_Store

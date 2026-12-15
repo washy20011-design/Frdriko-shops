@@ -1,0 +1,98 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "capacitor-apk/**"
+      - "firestore.rules"
+      - "firebase.json"
+      - ".github/workflows/apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug-apk:
+    name: Build Fedriko Shops debug APK
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: capacitor-apk
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: capacitor-apk/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Test Firestore security rules in the emulator
+        run: |
+          if npm run test:firestore-rules > /tmp/firestore-rules.log 2>&1; then
+            cat /tmp/firestore-rules.log
+          else
+            result=$?
+            cat /tmp/firestore-rules.log
+            while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              line=${line//$'\r'/'%0D'}
+              echo "::error title=Firestore Rules emulator log::$line"
+            done < <(tail -n 20 /tmp/firestore-rules.log)
+            exit "$result"
+          fi
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          if ./android/gradlew --no-daemon -p android assembleDebug > /tmp/android-build.log 2>&1; then
+            cat /tmp/android-build.log
+          else
+            result=$?
+            cat /tmp/android-build.log
+            while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              line=${line//$'\r'/'%0D'}
+              echo "::error title=Android build log::$line"
+            done < <(tail -n 25 /tmp/android-build.log)
+            exit "$result"
+          fi
+
+      - name: Prepare APK and source archive
+        working-directory: .
+        run: |
+          mkdir -p artifacts
+          cp capacitor-apk/android/app/build/outputs/apk/debug/app-debug.apk artifacts/FedrikoShops-debug.apk
+          zip -qr artifacts/FedrikoShops-source.zip capacitor-apk firestore.rules firebase.json \
+            -x 'capacitor-apk/node_modules/*' \
+               'capacitor-apk/android/.gradle/*' \
+               'capacitor-apk/android/build/*' \
+               'capacitor-apk/android/app/build/*' \
+               'capacitor-apk/android/app/src/main/assets/public/*' \
+               'capacitor-apk/android/app/src/main/assets/capacitor.config.json' \
+               'capacitor-apk/android/app/src/main/assets/capacitor.plugins.json'
+
+      - name: Upload APK and source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: fedriko-shops-android
+          path: |
+            artifacts/FedrikoShops-debug.apk
+            artifacts/FedrikoShops-source.zip
+          if-no-files-found: error
+          retention-days: 14

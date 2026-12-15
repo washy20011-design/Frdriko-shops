@@ -1,0 +1,593 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function accountIdPath(accountId) {
+      return /databases/$(database)/documents/accountIds/$(accountId);
+    }
+
+    function recentAccountIdChange(value) {
+      return value is timestamp
+        && value > request.time - duration.value(30, 'd')
+        && value <= request.time + duration.value(10, 'm');
+    }
+
+    function validAccountIdHistoryChange(oldData, newData) {
+      let oldHistory = oldData.get('accountIdChangeHistory', []);
+      let newHistory = newData.get('accountIdChangeHistory', []);
+      let recent0 = oldHistory.size() > 0 && recentAccountIdChange(oldHistory[0]);
+      let recent1 = oldHistory.size() > 1 && recentAccountIdChange(oldHistory[1]);
+      let recent2 = oldHistory.size() > 2 && recentAccountIdChange(oldHistory[2]);
+      let retainedCount = (recent0 ? 1 : 0) + (recent1 ? 1 : 0) + (recent2 ? 1 : 0);
+      let lastStamp = newHistory.size() > 0 ? newHistory[newHistory.size() - 1] : null;
+      return oldHistory is list
+        && oldHistory.size() <= 3
+        && newHistory is list
+        && newHistory.size() == retainedCount + 1
+        && lastStamp is timestamp
+        && lastStamp > request.time - duration.value(10, 'm')
+        && lastStamp <= request.time + duration.value(10, 'm')
+        && (!recent0 || newHistory.hasAll([oldHistory[0]]))
+        && (!recent1 || newHistory.hasAll([oldHistory[1]]))
+        && (!recent2 || newHistory.hasAll([oldHistory[2]]));
+    }
+
+    function currentRole() {
+      return signedIn() && exists(userPath(request.auth.uid))
+        ? get(userPath(request.auth.uid)).data.role
+        : '';
+    }
+
+    function isStaff() {
+      return signedIn()
+        && currentRole() in ['admin', 'creator', 'moderator']
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isChatStaff() {
+      return signedIn()
+        && currentRole() in ['admin', 'creator', 'moderator', 'support']
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isPrivileged() {
+      return signedIn()
+        && currentRole() in ['admin', 'creator']
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && currentRole() == 'admin'
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isActiveAccount() {
+      return signedIn()
+        && currentRole() in ['user', 'admin', 'creator', 'moderator', 'support']
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isCustomer() {
+      return signedIn()
+        && currentRole() == 'user'
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function chatPath(chatId) {
+      return /databases/$(database)/documents/chats/$(chatId);
+    }
+
+    function orderPath(orderId) {
+      return /databases/$(database)/documents/orders/$(orderId);
+    }
+
+    function chatMessagePath(chatId, messageId) {
+      return /databases/$(database)/documents/chats/$(chatId)/messages/$(messageId);
+    }
+
+    function validChatAttachment(attachment) {
+      return attachment is map
+        && attachment.keys().hasOnly(['url', 'name', 'isImage'])
+        && attachment.url is string
+        && attachment.url.size() <= 700000
+        && attachment.url.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$')
+        && attachment.name is string
+        && attachment.name.size() <= 180
+        && attachment.isImage == true;
+    }
+
+    function validLastMessage(chatId, data) {
+      return data.get('lastMessageId', null) is string
+        && data.lastMessageId.size() > 0
+        && existsAfter(chatMessagePath(chatId, data.lastMessageId))
+        && getAfter(chatMessagePath(chatId, data.lastMessageId)).data.senderUid == request.auth.uid
+        && getAfter(chatMessagePath(chatId, data.lastMessageId)).data.text == data.lastMessageText
+        && getAfter(chatMessagePath(chatId, data.lastMessageId)).data.fromAdmin == data.lastMessageFromAdmin
+        && getAfter(chatMessagePath(chatId, data.lastMessageId)).data.time == data.lastMessageTime
+        && data.lastMessageText is string
+        && data.lastMessageText.size() <= 5000
+        && data.lastMessageFromAdmin is bool
+        && data.lastMessageAt == request.time
+        && data.lastMessageTime is string
+        && data.lastMessageTime.size() <= 24
+        && data.updatedAt == request.time;
+    }
+
+    function validSupportChatCreate(chatId) {
+      let data = request.resource.data;
+      let profile = get(userPath(request.auth.uid)).data;
+      return isActiveAccount()
+        && chatId == request.auth.uid
+        && data.keys().hasOnly([
+          'ownerUid', 'userId', 'userName', 'userEmail', 'isOrder', 'title', 'itemTitle',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.userName == profile.get('name', '')
+        && data.userEmail == profile.get('email', '')
+        && data.isOrder == false
+        && data.title == 'Поддержка / Мастер'
+        && data.itemTitle == 'Поддержка / Мастер'
+        && data.status == 'discussion'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function validOrderCreate(orderId) {
+      let data = request.resource.data;
+      let profile = get(userPath(request.auth.uid)).data;
+      return isCustomer()
+        && data.keys().hasOnly([
+          'id', 'chatId', 'ownerUid', 'userId', 'userName', 'userEmail', 'itemId', 'itemTitle',
+          'tierName', 'approxPrice', 'purpose', 'paymentMethod', 'amount', 'invoicePrice',
+          'status', 'paid', 'createdAt', 'updatedAt'
+        ])
+        && data.id == orderId
+        && data.chatId == 'order_' + orderId
+        && data.ownerUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.userName == profile.get('name', '')
+        && data.userEmail == profile.get('email', '')
+        && data.itemId is string
+        && data.itemId.size() <= 100
+        && data.itemTitle is string
+        && data.itemTitle.size() > 0
+        && data.itemTitle.size() <= 160
+        && data.tierName is string
+        && data.tierName.size() <= 80
+        && data.approxPrice is string
+        && data.approxPrice.size() <= 120
+        && data.paymentMethod == 'manual_transfer'
+        && data.paid == false
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && data.amount is number
+        && (
+          (data.purpose == 'order'
+            && data.amount == 0
+            && data.invoicePrice == null
+            && data.status == 'discussion')
+          ||
+          (data.purpose == 'topup'
+            && data.itemId == 'topup'
+            && data.itemTitle == 'Пополнение баланса'
+            && data.amount is int
+            && data.amount >= 10
+            && data.amount <= 100000
+            && data.invoicePrice == data.amount
+            && data.status == 'awaiting_payment')
+        )
+        && existsAfter(chatPath(data.chatId))
+        && getAfter(chatPath(data.chatId)).data.ownerUid == request.auth.uid
+        && getAfter(chatPath(data.chatId)).data.orderId == orderId
+        && getAfter(chatPath(data.chatId)).data.status == data.status
+        && getAfter(chatPath(data.chatId)).data.amount == data.amount
+        && getAfter(chatPath(data.chatId)).data.invoicePrice == data.invoicePrice
+        && getAfter(chatPath(data.chatId)).data.paid == false;
+    }
+
+    function validOrderChatCreate(chatId) {
+      let data = request.resource.data;
+      let orderRef = orderPath(data.get('orderId', ''));
+      return isActiveAccount()
+        && data.keys().hasOnly([
+          'ownerUid', 'userId', 'userName', 'userEmail', 'clientId', 'isOrder', 'orderId',
+          'itemId', 'itemTitle', 'tierName', 'purpose', 'paymentMethod', 'amount', 'invoicePrice',
+          'status', 'paid', 'createdAt', 'lastMessageId', 'lastMessageText',
+          'lastMessageFromAdmin', 'lastMessageTime', 'lastMessageAt', 'updatedAt'
+        ])
+        && data.orderId is string
+        && chatId == 'order_' + data.orderId
+        && data.clientId == chatId
+        && data.ownerUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.isOrder == true
+        && data.itemTitle is string
+        && data.itemTitle.size() > 0
+        && data.itemTitle.size() <= 160
+        && data.createdAt == request.time
+        && existsAfter(orderRef)
+        && getAfter(orderRef).data.ownerUid == request.auth.uid
+        && getAfter(orderRef).data.userName == data.userName
+        && getAfter(orderRef).data.userEmail == data.userEmail
+        && getAfter(orderRef).data.chatId == chatId
+        && getAfter(orderRef).data.itemId == data.itemId
+        && getAfter(orderRef).data.itemTitle == data.itemTitle
+        && getAfter(orderRef).data.tierName == data.tierName
+        && getAfter(orderRef).data.purpose == data.purpose
+        && getAfter(orderRef).data.status == data.status
+        && getAfter(orderRef).data.paymentMethod == data.paymentMethod
+        && getAfter(orderRef).data.amount == data.amount
+        && getAfter(orderRef).data.invoicePrice == data.invoicePrice
+        && getAfter(orderRef).data.paid == data.paid
+        && validLastMessage(chatId, data);
+    }
+
+    function validChatMessageCreate(chatId, messageId) {
+      let data = request.resource.data;
+      let chatRef = chatPath(chatId);
+      return signedIn()
+        && existsAfter(chatRef)
+        && data.keys().hasOnly([
+          'senderUid', 'senderName', 'text', 'fromAdmin', 'time', 'createdAt', 'attachment',
+          'isSystem', 'isInvoice', 'invoiceAmount', 'orderId', 'itemTitle'
+        ])
+        && data.senderUid == request.auth.uid
+        && data.senderName is string
+        && data.senderName == get(userPath(request.auth.uid)).data.get('name', '')
+        && data.senderName.size() <= 80
+        && data.text is string
+        && data.text.size() <= 5000
+        && data.fromAdmin == isChatStaff()
+        && data.time is string
+        && data.time.size() <= 24
+        && data.createdAt == request.time
+        && getAfter(chatRef).data.lastMessageId == messageId
+        && getAfter(chatRef).data.lastMessageText == data.text
+        && getAfter(chatRef).data.lastMessageFromAdmin == data.fromAdmin
+        && getAfter(chatRef).data.lastMessageTime == data.time
+        && (
+          isChatStaff()
+          || (isActiveAccount()
+            && getAfter(chatRef).data.ownerUid == request.auth.uid
+            && !(getAfter(chatRef).data.status in ['ready', 'closed']))
+        )
+        && (!('attachment' in data.keys()) || validChatAttachment(data.attachment))
+        && (isChatStaff() || data.keys().hasOnly(['senderUid', 'senderName', 'text', 'fromAdmin', 'time', 'createdAt', 'attachment']))
+        && (!data.get('isSystem', false) || isPrivileged())
+        && (!data.get('isInvoice', false) || validInvoiceMessage(chatId, data));
+    }
+
+    function validInvoiceMessage(chatId, data) {
+      let orderRef = orderPath(data.get('orderId', ''));
+      return isPrivileged()
+        && data.get('isInvoice', false) == true
+        && data.orderId is string
+        && data.invoiceAmount is number
+        && existsAfter(orderRef)
+        && getAfter(chatPath(chatId)).data.isOrder == true
+        && getAfter(chatPath(chatId)).data.orderId == data.orderId
+        && getAfter(orderRef).data.ownerUid == getAfter(chatPath(chatId)).data.ownerUid
+        && getAfter(orderRef).data.invoicePrice == data.invoiceAmount
+        && data.itemTitle == getAfter(orderRef).data.itemTitle;
+    }
+
+    function validChatMessageUpdate(chatId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let data = request.resource.data;
+      return signedIn()
+        && changed.hasOnly([
+          'lastMessageId', 'lastMessageText', 'lastMessageFromAdmin', 'lastMessageTime',
+          'lastMessageAt', 'updatedAt'
+        ])
+        && data.ownerUid == resource.data.ownerUid
+        && data.status == resource.data.status
+        && data.isOrder == resource.data.isOrder
+        && (isChatStaff() || (isActiveAccount() && resource.data.ownerUid == request.auth.uid))
+        && validLastMessage(chatId, data);
+    }
+
+    function validOrderChatManagerUpdate(chatId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let data = request.resource.data;
+      let orderId = resource.data.get('orderId', '');
+      let orderRef = orderPath(orderId);
+      return isPrivileged()
+        && resource.data.isOrder == true
+        && changed.hasOnly([
+          'status', 'amount', 'invoicePrice', 'paid', 'paymentMethod', 'paidAt', 'updatedAt',
+          'lastMessageId', 'lastMessageText', 'lastMessageFromAdmin', 'lastMessageTime', 'lastMessageAt'
+        ])
+        && data.ownerUid == resource.data.ownerUid
+        && data.orderId == orderId
+        && existsAfter(orderRef)
+        && getAfter(orderRef).data.ownerUid == data.ownerUid
+        && getAfter(orderRef).data.status == data.status
+        && getAfter(orderRef).data.amount == data.amount
+        && getAfter(orderRef).data.invoicePrice == data.invoicePrice
+        && getAfter(orderRef).data.paid == data.paid
+        && getAfter(orderRef).data.paymentMethod == data.paymentMethod
+        && getAfter(orderRef).data.get('paidAt', null) == data.get('paidAt', null)
+        && data.lastMessageFromAdmin == true
+        && validLastMessage(chatId, data);
+    }
+
+    function matchingOrderChatAfter(orderId, data) {
+      let chatRef = chatPath('order_' + orderId);
+      return existsAfter(chatRef)
+        && getAfter(chatRef).data.orderId == orderId
+        && getAfter(chatRef).data.ownerUid == data.ownerUid
+        && getAfter(chatRef).data.status == data.status
+        && getAfter(chatRef).data.amount == data.amount
+        && getAfter(chatRef).data.invoicePrice == data.invoicePrice
+        && getAfter(chatRef).data.paid == data.paid
+        && getAfter(chatRef).data.paymentMethod == data.paymentMethod
+        && getAfter(chatRef).data.get('paidAt', null) == data.get('paidAt', null);
+    }
+
+    function validOrderInvoiceUpdate() {
+      let oldData = resource.data;
+      let data = request.resource.data;
+      return oldData.purpose == 'order'
+        && oldData.status == 'discussion'
+        && oldData.paid == false
+        && data.status == 'awaiting_payment'
+        && data.paid == false
+        && data.paymentMethod == 'manual_transfer'
+        && data.amount is int
+        && data.amount >= 10
+        && data.amount <= 5000
+        && data.invoicePrice == data.amount
+        && data.get('paidAt', null) == null;
+    }
+
+    function validOrderPaymentUpdate() {
+      let oldData = resource.data;
+      let data = request.resource.data;
+      return oldData.status == 'awaiting_payment'
+        && oldData.paid == false
+        && data.paid == true
+        && data.paymentMethod == 'manual_transfer'
+        && data.paidAt == request.time
+        && (
+          (oldData.purpose == 'order'
+            && data.status == 'making'
+            && data.amount == oldData.invoicePrice
+            && data.invoicePrice == oldData.invoicePrice)
+          ||
+          (oldData.purpose == 'topup'
+            && data.status == 'ready'
+            && data.amount == oldData.amount
+            && data.invoicePrice == oldData.invoicePrice
+            && getAfter(userPath(oldData.ownerUid)).data.balance
+              == get(userPath(oldData.ownerUid)).data.balance + oldData.amount)
+        );
+    }
+
+    function validPaidOrderStatusUpdate() {
+      let oldData = resource.data;
+      let data = request.resource.data;
+      return oldData.purpose == 'order'
+        && oldData.paid == true
+        && oldData.status in ['making', 'ready']
+        && data.paid == true
+        && data.status in ['making', 'ready']
+        && data.amount == oldData.amount
+        && data.invoicePrice == oldData.invoicePrice
+        && data.paymentMethod == oldData.paymentMethod
+        && data.get('paidAt', null) == oldData.get('paidAt', null);
+    }
+
+    function validOrderStaffUpdate(orderId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let data = request.resource.data;
+      return isPrivileged()
+        && changed.hasOnly(['status', 'amount', 'invoicePrice', 'paid', 'paymentMethod', 'paidAt', 'updatedAt'])
+        && data.updatedAt == request.time
+        && (validOrderInvoiceUpdate() || validOrderPaymentUpdate() || validPaidOrderStatusUpdate())
+        && matchingOrderChatAfter(orderId, data);
+    }
+
+    function validUserDocument(data, uid) {
+      return data.keys().hasOnly([
+          'id', 'accountId', 'email', 'name', 'avatarUrl', 'bio', 'balance', 'rank',
+          'role', 'blocked', 'createdAt', 'updatedAt'
+        ])
+        && data.id == uid
+        && data.accountId is string
+        && data.accountId.size() >= 3
+        && data.accountId.size() <= 32
+        && data.name is string
+        && data.name.size() <= 80
+        && data.email is string
+        && data.email.size() <= 254
+        && data.avatarUrl is string
+        && data.avatarUrl.size() <= 170000
+        && data.bio is string
+        && data.bio.size() <= 500
+        && data.balance == 0
+        && data.rank == 'none'
+        && data.role == 'user'
+        && data.blocked == false
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && existsAfter(accountIdPath(data.accountId))
+        && getAfter(accountIdPath(data.accountId)).data.uid == uid;
+    }
+
+    function validOwnerProfileUpdate(uid) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return signedIn()
+        && request.auth.uid == uid
+        && changed.hasOnly([
+          'name', 'email', 'avatarUrl', 'bio', 'updatedAt',
+          'accountId', 'accountIdChangedAt', 'accountIdChangeHistory'
+        ])
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.balance == resource.data.balance
+        && request.resource.data.rank == resource.data.rank
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.blocked == resource.data.blocked
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && (request.resource.data.email == resource.data.email
+            || request.resource.data.email == request.auth.token.email)
+        && request.resource.data.avatarUrl is string
+        && request.resource.data.avatarUrl.size() <= 170000
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 500
+        && (
+          (request.resource.data.accountId == resource.data.accountId
+            && request.resource.data.get('accountIdChangeHistory', []) == resource.data.get('accountIdChangeHistory', [])
+            && request.resource.data.get('accountIdChangedAt', null) == resource.data.get('accountIdChangedAt', null))
+          ||
+          (request.resource.data.accountId != resource.data.accountId
+            && validAccountIdHistoryChange(resource.data, request.resource.data)
+            && request.resource.data.accountIdChangedAt == request.time)
+        )
+        && (request.resource.data.accountId == resource.data.accountId
+            || (request.resource.data.accountId is string
+                && request.resource.data.accountId.size() >= 3
+                && request.resource.data.accountId.size() <= 32
+                && existsAfter(accountIdPath(request.resource.data.accountId))
+                && getAfter(accountIdPath(request.resource.data.accountId)).data.uid == uid));
+    }
+
+    function validPrivilegedUserUpdate() {
+      return isPrivileged()
+        && request.resource.data.keys().hasOnly([
+          'id', 'accountId', 'email', 'name', 'avatarUrl', 'bio', 'balance', 'rank',
+          'role', 'blocked', 'createdAt', 'updatedAt', 'registeredAt', 'lastSeen',
+          'rankDiscount', 'rankUsesLeft', 'rankUnlimitedDiscount', 'rankExpiresAt',
+          'rankQueue', 'sellableRanks', 'sellRate', 'accountIdChangedAt',
+          'accountIdChangeHistory', 'freeContentUsed', 'freeSkinsUsed',
+          'freeAvatarsUsed', 'freePackLastAt', 'freeContentResetAt', 'freeContentMonth'
+        ])
+        && request.resource.data.balance is number
+        && request.resource.data.balance >= 0
+        && request.resource.data.role in ['user', 'admin', 'creator', 'moderator', 'support', 'banned'];
+    }
+
+    function validModeratorRoleUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return currentRole() == 'moderator'
+        && changed.hasOnly(['role'])
+        && resource.data.role in ['user', 'banned']
+        && request.resource.data.role in ['user', 'banned'];
+    }
+
+    match /config/{documentId} {
+      // The complete store document contains private promo and administrative state.
+      allow get, list: if documentId == 'store' && isPrivileged();
+      allow create, update, delete: if documentId == 'store' && isPrivileged();
+    }
+
+    match /public/{documentId} {
+      // Only the sanitized projection is public; the app never exposes config/store to visitors.
+      allow get, list: if documentId == 'store';
+      allow create, update, delete: if documentId == 'store' && isPrivileged();
+    }
+
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow list: if isStaff();
+      allow create: if signedIn() && request.auth.uid == uid && validUserDocument(request.resource.data, uid);
+      allow update: if validOwnerProfileUpdate(uid)
+        || validPrivilegedUserUpdate()
+        || validModeratorRoleUpdate();
+      allow delete: if currentRole() == 'admin';
+
+      match /wheelState/{wheelId} {
+        // Wallet-affecting spins/rewards are intentionally not client-writable.
+        allow read, write: if false;
+      }
+    }
+
+    match /accountIds/{accountId} {
+      // Allow existence checks for an unused ID without exposing another user's UID.
+      allow get: if signedIn()
+        && (!exists(accountIdPath(accountId)) || resource.data.uid == request.auth.uid || isStaff());
+      allow list: if isStaff();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && existsAfter(userPath(request.auth.uid))
+        && getAfter(userPath(request.auth.uid)).data.accountId == accountId;
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && existsAfter(userPath(request.auth.uid))
+        && getAfter(userPath(request.auth.uid)).data.accountId == accountId;
+      allow delete: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && existsAfter(userPath(request.auth.uid))
+        && getAfter(userPath(request.auth.uid)).data.accountId != accountId;
+    }
+
+    match /promoCodes/{promoId} {
+      // Each promo is fetched by its opaque document key; listing codes is denied to clients.
+      allow get: if !exists(/databases/$(database)/documents/promoCodes/$(promoId))
+        || isPrivileged()
+        || resource.data.public == true
+        || (signedIn() && resource.data.assignedUserId == request.auth.uid);
+      allow list: if isPrivileged();
+      allow create, update, delete: if isPrivileged();
+    }
+
+    match /reviews/{reviewId} {
+      allow get, list: if resource.data.status == 'approved' || isStaff();
+      // Review eligibility depends on a verified order and is server-only in this build.
+      allow create: if false;
+      allow update, delete: if isPrivileged();
+    }
+
+    match /configBackups/{backupId} {
+      allow read, write: if isPrivileged();
+    }
+
+    match /orders/{orderId} {
+      // Customers can create only a pending manual-transfer request for themselves.
+      // Chat-only support staff may not read orders; mutations remain privileged.
+      allow get, list: if signedIn() && (isStaff() || resource.data.ownerUid == request.auth.uid);
+      allow create: if validOrderCreate(orderId);
+      allow update: if validOrderStaffUpdate(orderId);
+      allow delete: if isAdmin();
+    }
+
+    match /chats/{chatId} {
+      allow get, list: if signedIn() && (isChatStaff() || resource.data.ownerUid == request.auth.uid);
+      allow create: if validSupportChatCreate(chatId) || validOrderChatCreate(chatId);
+      // Owners may update the display-only last-message pointer; staff can update
+      // order state only when the matching order is changed in the same commit.
+      allow update: if validChatMessageUpdate(chatId) || validOrderChatManagerUpdate(chatId);
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow get, list: if signedIn()
+          && exists(chatPath(chatId))
+          && (isChatStaff() || get(chatPath(chatId)).data.ownerUid == request.auth.uid);
+        allow create: if validChatMessageCreate(chatId, messageId);
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // All other server-owned features (including notifications, wallet rewards, and AI secrets) remain denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

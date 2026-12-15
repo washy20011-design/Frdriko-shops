@@ -1,0 +1,24 @@
+{
+  "name": "fedriko-shops-capacitor",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Autonomous Firebase/Capacitor Android frontend for Fedriko Shops",
+  "scripts": {
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "test:firestore-rules": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-fedriko-shops --config ../firebase.json --only firestore \"node tools/firestore-rules.test.mjs\""
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.1"
+  },
+  "engines": {
+    "node": ">=24.12.0"
+  }
+}

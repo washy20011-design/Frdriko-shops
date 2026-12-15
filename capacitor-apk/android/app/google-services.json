@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "393723998771",
+    "project_id": "fedriko-shops-69a15",
+    "storage_bucket": "fedriko-shops-69a15.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:393723998771:android:c30cee32bc86c1eeffa946",
+        "android_client_info": {
+          "package_name": "com.fedrikoshops.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbGdy_QO3EDVbc_fmPVjLd686indHnSGw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
