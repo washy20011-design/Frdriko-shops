@@ -41,7 +41,19 @@ jobs:
         run: npm ci
 
       - name: Test Firestore security rules in the emulator
-        run: npm run test:firestore-rules
+        run: |
+          if npm run test:firestore-rules > /tmp/firestore-rules.log 2>&1; then
+            cat /tmp/firestore-rules.log
+          else
+            result=$?
+            cat /tmp/firestore-rules.log
+            while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              line=${line//$'\r'/'%0D'}
+              echo "::error title=Firestore Rules emulator log::$line"
+            done < <(tail -n 20 /tmp/firestore-rules.log)
+            exit "$result"
+          fi
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
