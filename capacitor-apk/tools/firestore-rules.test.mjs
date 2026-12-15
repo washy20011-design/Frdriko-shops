@@ -192,16 +192,18 @@ async function sendMessage(db, chatId, senderUid, text, { fromAdmin = false, isS
 async function issueInvoice(db, uid, order) {
   const profile = profiles[uid];
   const amount = 350;
+  const orderRef = doc(db, "orders", order.orderId);
+  const chatRef = doc(db, "chats", order.chatId);
   const messageRef = doc(collection(db, "chats", order.chatId, "messages"));
   const text = `Мастер выставил счёт на оплату: ${amount} ₽.`;
   const batch = writeBatch(db);
-  batch.update(order.orderRef, {
+  batch.update(orderRef, {
     amount,
     invoicePrice: amount,
     status: "awaiting_payment",
     updatedAt: serverTimestamp(),
   });
-  batch.update(order.chatRef, {
+  batch.update(chatRef, {
     amount,
     invoicePrice: amount,
     status: "awaiting_payment",
@@ -232,6 +234,8 @@ async function issueInvoice(db, uid, order) {
 
 async function confirmPayment(db, uid, order, { amountToCredit = 0 } = {}) {
   const profile = profiles[uid];
+  const orderRef = doc(db, "orders", order.orderId);
+  const chatRef = doc(db, "chats", order.chatId);
   const isTopup = order.purpose === "topup";
   const nextStatus = isTopup ? "ready" : "making";
   const amount = isTopup ? order.amount : 350;
@@ -244,14 +248,14 @@ async function confirmPayment(db, uid, order, { amountToCredit = 0 } = {}) {
       updatedAt: serverTimestamp(),
     });
   }
-  batch.update(order.orderRef, {
+  batch.update(orderRef, {
     paid: true,
     paidAt: serverTimestamp(),
     status: nextStatus,
     paymentMethod: "manual_transfer",
     updatedAt: serverTimestamp(),
   });
-  batch.update(order.chatRef, {
+  batch.update(chatRef, {
     paid: true,
     paidAt: serverTimestamp(),
     status: nextStatus,
