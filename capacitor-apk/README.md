@@ -7,10 +7,10 @@
 1. В проекте `fedriko-shops-69a15` включите Firebase Authentication → Email/Password и создайте Firestore Database в Native mode.
 2. Опубликуйте правила из [`../firestore.rules`](../firestore.rules).
 3. Запустите APK или откройте frontend через HTTP, зарегистрируйте первый аккаунт по Email. В Firebase Console найдите его UID в Authentication и назначьте `users/{UID}.role = "admin"`. Не выдавайте роль администратора по Email на клиенте.
-4. Выполните одноразовую загрузку данных: запустите локальный HTTP-сервер из корня репозитория (`python3 -m http.server 8000`), откройте `http://localhost:8000/capacitor-apk/tools/seed-firestore.html`, войдите как созданный администратор. Утилита загрузит seed в `config/store` и безопасную публичную проекцию в `public/store`.
+4. Импортируйте каталог: запустите локальный HTTP-сервер из корня репозитория (`python3 -m http.server 8000`), откройте `http://localhost:8000/capacitor-apk/tools/seed-firestore.html` и войдите как администратор. Утилита берёт товары из `capacitor-apk/www/store_data.json`, обновляет только список `products` в `config/store` и `public/store`, сохраняя остальные поля существующих документов. Если документы отсутствуют, создаются начальные документы; пустой список товаров импортировать нельзя.
 5. Убедитесь, что в Firebase Authentication → Settings → Authorized domains разрешён домен `localhost`, если тестируете через локальный HTTP-сервер. Capacitor использует локальный origin Android WebView; проверьте его в реальном устройстве после включения Email/Password.
 
-`store_data.json` в этом репозитории — тестовая структура: в ней нет проверенных production-пользователей, заказов, промокодов или товаров. Не перезаписывайте живые данные этим seed-файлом без отдельной проверки.
+`www/store_data.json` сейчас содержит пять восстановленных карточек из встроенных данных `app.py`; четыре изображения лежат в `www/assets/products/`. Пользователи, заказы и промокоды в seed не добавлялись. Импортёр заменяет только список товаров в Firestore и сохраняет остальные поля существующих документов.
 
 ## Сборка
 

@@ -13,6 +13,8 @@ const config = {
 const app = initializeApp(config);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const configRef = doc(db, "config", "store");
+const publicStoreRef = doc(db, "public", "store");
 const form = document.getElementById("seedForm");
 const button = document.getElementById("seedButton");
 const status = document.getElementById("status");
@@ -70,14 +72,37 @@ form.addEventListener("submit", async (event) => {
     if (!userDoc.exists() || !["admin", "creator"].includes(userDoc.data().role)) {
       throw new Error("Для первичной загрузки назначьте users/{uid}.role = admin в Firebase Console.");
     }
-    status.textContent = "Чтение seed-файла…";
+    status.textContent = "Чтение каталога…";
     const response = await fetch("../www/store_data.json", { cache: "no-store" });
     if (!response.ok) throw new Error("Файл www/store_data.json не найден.");
     const store = await response.json();
-    status.textContent = "Запись config/store и public/store…";
-    await setDoc(doc(db, "config", "store"), store);
-    await setDoc(doc(db, "public", "store"), makePublicProjection(store));
-    status.textContent = "Готово. Начальный каталог и публичная проекция загружены в Firestore.";
+    if (!Array.isArray(store.products) || store.products.length === 0) {
+      throw new Error("В seed-файле нет карточек товаров. Импорт остановлен, чтобы не очистить каталог.");
+    }
+
+    const configSnapshot = await getDoc(configRef);
+    const publicSnapshot = await getDoc(publicStoreRef);
+    const mergedStore = configSnapshot.exists()
+      ? { ...configSnapshot.data(), products: store.products }
+      : store;
+    const projection = makePublicProjection(mergedStore);
+
+    status.textContent = `Загрузка ${store.products.length} карточек; остальные данные сохраняются…`;
+    if (configSnapshot.exists()) {
+      await setDoc(configRef, { products: store.products }, { merge: true });
+    } else {
+      await setDoc(configRef, store);
+    }
+    if (publicSnapshot.exists()) {
+      await setDoc(publicStoreRef, {
+        products: projection.products,
+        schemaVersion: projection.schemaVersion,
+        updatedAt: projection.updatedAt,
+      }, { merge: true });
+    } else {
+      await setDoc(publicStoreRef, projection);
+    }
+    status.textContent = `Готово. В Firestore загружено карточек: ${projection.products.length}. Остальные настройки сохранены.`;
   } catch (error) {
     status.textContent = friendlyError(error);
   } finally {
