@@ -5,7 +5,7 @@ The Android app in `capacitor-apk/` no longer depends on the Python web server. 
 ## First setup
 
 1. Confirm the Firebase project is `fedriko-shops-69a15`; enable **Email/Password** in Firebase Authentication and create the Firestore database in Native mode.
-2. Publish the rules in [`firestore.rules`](firestore.rules) using the Firebase Console or Firebase CLI. The default/fallback rule is deny-all.
+2. Publish the rules in [`firestore.rules`](firestore.rules) and indexes in [`firestore.indexes.json`](firestore.indexes.json) using the Firebase Console or Firebase CLI. The default/fallback rule is deny-all. The app-version and broadcast metadata documents are public-read/admin-write only.
 3. Deploy the trusted wheel handlers from the repository root. Cloud Functions deployment requires the project to have billing enabled (Blaze plan):
    ```sh
    npm ci --prefix functions
@@ -17,6 +17,12 @@ The Android app in `capacitor-apk/` no longer depends on the Python web server. 
 6. In Authentication → Settings → Authorized domains, allow `localhost` for browser testing. Verify the Android local origin on a device. No service-account credential is used by the app.
 
 The checked-in `store_data.json` contains the five product cards restored from `app.py` defaults and the supplied product images. User and order collections remain empty. If the wheel catalog changes in `store_data.json`, run `npm run sync:seed --prefix functions` and commit the updated `functions/wheel-seed.json` with it. For any additional live-site changes, review the export before importing it.
+
+## Hosting, interface updates, and notifications
+
+`firebase.json` serves `capacitor-apk/www` as Firebase Hosting content, and `.firebaserc` selects `fedriko-shops-69a15` by default. Deploy the Hosting bundle, Rules, and indexes from the repository root with `firebase deploy --only hosting,firestore:rules,firestore:indexes`; the Android Capacitor config loads `https://fedriko-shops-69a15.web.app` online and uses its packaged `index.html` as the error/offline fallback. The Hosting headers keep the version manifest, HTML, and JavaScript fresh for OTA reloads.
+
+The administrator settings panel saves `webVersion`, `apkVersion`, `apkUrl`, and `releaseNotes` to `config/app_version`; the APK link must be a direct HTTPS URL to a build signed with the app's existing certificate. `www/version.json` is the static fallback when the Firestore API is unavailable. The same panel can write a `title`/`body` broadcast to `config/broadcast_push`; its `createdAt` is a Firestore server timestamp. Android clients poll while the app is visible and show new broadcasts, catalog additions, balance increases, and administrator chat replies as local notifications. This is foreground polling, not FCM: delivery is not guaranteed while the app is closed or Android is restricting background work. A successful streak claim separately schedules a local reminder for 24 hours later.
 
 ## Data and trust boundaries
 
@@ -35,6 +41,6 @@ The checked-in `store_data.json` contains the five product cards restored from `
 
 ## Tests and APK workflow
 
-Run `npm ci --prefix functions`, then `cd capacitor-apk && npm ci && npm run test:offline-config && npm run test:wheel-engine && npm run test:wheel-contract && npm run test:firestore-rules`. The last command runs owner-isolation and Advent Rules tests plus wheel transaction integration tests against the Firestore Emulator. The test project ID is `demo-fedriko-shops`, so it never targets the production Firebase project. The Cloud Function unit tests can also run by themselves with `npm --prefix functions run test:engine`; the Firestore integration test requires the emulator host exported by `firebase emulators:exec`.
+Run `npm ci --prefix functions`, then `cd capacitor-apk && npm ci && npm run test:offline-config && npm run test:app-update-contract && npm run test:wheel-engine && npm run test:wheel-contract && npm run test:firestore-rules`. The last command runs owner-isolation and Advent Rules tests plus wheel transaction integration tests against the Firestore Emulator. The test project ID is `demo-fedriko-shops`, so it never targets the production Firebase project. The Cloud Function unit tests can also run by themselves with `npm --prefix functions run test:engine`; the Firestore integration test requires the emulator host exported by `firebase emulators:exec`.
 
-The GitHub Actions workflow **Android APK** installs both packages, runs the config, wheel, rules, and transaction checks, syncs the Android assets with Node 24, builds the debug APK with JDK 21, then uploads `FedrikoShops-debug.apk` plus `FedrikoShops-source.zip` as workflow artifacts. The source archive excludes installed Node modules and generated Android assets.
+The GitHub Actions workflow **Android APK** installs both packages, runs the config, app-update, wheel, rules, and transaction checks, syncs the Android assets with Node 24, builds the debug APK with JDK 21, then uploads `FedrikoShops-debug.apk` plus `FedrikoShops-source.zip` as workflow artifacts. It caches the debug keystore so subsequent sideloaded debug updates retain the same certificate; this is not a production release key. The source archive excludes installed Node modules and generated Android assets.

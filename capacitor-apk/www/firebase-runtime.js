@@ -39,8 +39,8 @@ import {
   winterIntensity,
 } from "./offline-config.js";
 
-const BUILD_VERSION = "1.6.2";
-const DEFAULT_SITE_VERSION = "1.6.6";
+const BUILD_VERSION = "1.6.7";
+const DEFAULT_SITE_VERSION = "1.6.7";
 const PROJECT_ID = "fedriko-shops-69a15";
 // Mirrored from app.py:TBANK_PHONE, the site's current manual-transfer destination.
 // This APK uses bank transfer instructions only; no online acquiring is connected.
@@ -72,6 +72,9 @@ const configRef = doc(db, "config", "store");
 const publicStoreRef = doc(db, "public", "store");
 const adventConfigRef = doc(db, "config", "advent");
 const winterConfigRef = doc(db, "config", "winter");
+const appVersionRef = doc(db, "config", "app_version");
+const broadcastPushRef = doc(db, "config", "broadcast_push");
+const FALLBACK_APP_VERSION = Object.freeze({ webVersion: DEFAULT_SITE_VERSION, apkVersion: DEFAULT_SITE_VERSION, apkUrl: "", releaseNotes: "" });
 const defaultNavTabs = {
   showcase: { label: "Витрина", visible: true, merged_with: null, order: 0, custom: false, url: "" },
   ranks: { label: "Звания", visible: true, merged_with: null, order: 1, custom: false, url: "" },
@@ -1259,11 +1262,12 @@ async function bootstrapPayload() {
   const projection = privileged ? createPublicProjection(store) : store;
   const reviews = await listReviews(6).catch(() => []);
   const current = auth.currentUser ? await getUserRecord().catch(() => null) : null;
+  const appVersion = await readAppVersionConfig().catch(() => FALLBACK_APP_VERSION);
   const wheels = (projection.wheels || []).map((wheel) => personalizeWheel(wheel, current, Boolean(auth.currentUser && current)));
   return {
     success: true,
     baseVersion: BUILD_VERSION,
-    version: projection.version || projection.settings?.appVersion || DEFAULT_SITE_VERSION,
+    version: appVersion.webVersion || DEFAULT_SITE_VERSION,
     revision: Number(projection.revision || 0),
     products: Array.isArray(projection.products) ? projection.products : [],
     ranks: Array.isArray(projection.ranks) ? projection.ranks : [],
@@ -1277,17 +1281,65 @@ async function bootstrapPayload() {
     user: current ? toPublicUser(current) : null,
   };
 }
+async function readAppVersionConfig() {
+  const snapshot = await getDoc(appVersionRef);
+  if (!snapshot.exists()) return clone(FALLBACK_APP_VERSION);
+  const data = normalizeFirestoreValue(snapshot.data() || {});
+  return {
+    webVersion: trimString(data.webVersion, 30) || FALLBACK_APP_VERSION.webVersion,
+    apkVersion: trimString(data.apkVersion, 30) || FALLBACK_APP_VERSION.apkVersion,
+    apkUrl: trimString(data.apkUrl, 2048),
+    releaseNotes: trimString(data.releaseNotes, 2000),
+  };
+}
+async function saveAppVersionConfig(raw) {
+  await requireAdmin();
+  const webVersion = trimString(raw?.webVersion, 30).replace(/^v/i, "");
+  const apkVersion = trimString(raw?.apkVersion, 30).replace(/^v/i, "");
+  const apkUrl = trimString(raw?.apkUrl, 2048);
+  const releaseNotes = trimString(raw?.releaseNotes, 2000);
+  if (!/^\d+(\.\d+){1,3}$/.test(webVersion)) throw httpError("Укажите версию интерфейса в формате 1.2.3.", 400);
+  if (!/^\d+(\.\d+){1,3}$/.test(apkVersion)) throw httpError("Укажите версию APK в формате 1.2.3.", 400);
+  if (apkUrl) {
+    let parsed;
+    try { parsed = new URL(apkUrl); } catch (_) { throw httpError("Укажите прямую HTTPS-ссылку на APK.", 400); }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw httpError("Ссылка на APK должна использовать HTTPS.", 400);
+  }
+  const config = { webVersion, apkVersion, apkUrl, releaseNotes };
+  await setDoc(appVersionRef, { ...config, updatedAt: serverTimestamp() });
+  return config;
+}
+async function sendBroadcastPush(raw) {
+  await requireAdmin();
+  const title = trimString(raw?.title, 80);
+  const body = trimString(raw?.body, 500);
+  if (!title || !body) throw httpError("Заполните заголовок и текст уведомления.", 400);
+  const push = { title, body, createdAt: serverTimestamp() };
+  await setDoc(broadcastPushRef, push);
+  return { success: true, title, body };
+}
 async function liveSyncPayload() {
   const firebaseUser = auth.currentUser;
   const role = firebaseUser ? await getCurrentRole().catch(() => "user") : "";
   const privileged = isPrivilegedRole(role);
-  const [store, current, winterEffects, adventStatus] = await Promise.all([
+  const [store, current, winterEffects, adventStatus, broadcastSnapshot, ownerChats] = await Promise.all([
     privileged ? getSeedOrPrivateStore() : readPublicStore(),
     firebaseUser ? getUserRecord().catch(() => null) : Promise.resolve(null),
     readWinterEffects(),
     adventStatusPayload({ resolvedRole: role }),
+    getDoc(broadcastPushRef).catch(() => null),
+    firebaseUser ? listRecentAdminChatMessages(firebaseUser.uid).catch(() => []) : Promise.resolve([]),
   ]);
   const projection = privileged ? createPublicProjection(store) : store;
+  const broadcastPush = broadcastSnapshot?.exists()
+    ? normalizeFirestoreValue(broadcastSnapshot.data())
+    : null;
+  const chatUpdates = ownerChats.map((chat) => ({
+    chatId: String(chat.clientId || ""),
+    lastMessageId: String(chat.lastMessageId || ""),
+    lastMessageText: String(chat.lastMessageText || "").slice(0, 500),
+    lastMessageAt: Number(chat.lastMessageAt) || 0,
+  })).filter((chat) => chat.chatId && chat.lastMessageId);
   return {
     success: true,
     revision: Number(projection.revision || 0),
@@ -1297,6 +1349,8 @@ async function liveSyncPayload() {
     user: current ? toPublicUser(current) : null,
     winterEffects,
     adventStatus,
+    broadcastPush: broadcastPush ? { title: trimString(broadcastPush.title, 80), body: trimString(broadcastPush.body, 500), createdAt: Number(broadcastPush.createdAt) || 0 } : null,
+    chatUpdates,
   };
 }
 async function listReviews(maxItems = 50) {
@@ -1704,6 +1758,16 @@ async function listChatsForOwner(uid) {
   const snapshot = await getDocs(query(collection(db, "chats"), where("ownerUid", "==", String(uid)), limit(CHAT_MESSAGE_LIMIT)));
   return snapshot.docs.map(chatListItem).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
 }
+async function listRecentAdminChatMessages(uid) {
+  const snapshot = await getDocs(query(
+    collection(db, "chats"),
+    where("ownerUid", "==", String(uid)),
+    where("lastMessageFromAdmin", "==", true),
+    orderBy("lastMessageAt", "desc"),
+    limit(20),
+  ));
+  return snapshot.docs.map((item) => ({ clientId: item.id, ...normalizeFirestoreValue(item.data()) }));
+}
 async function listAllChats() {
   const snapshot = await getDocs(query(collection(db, "chats"), limit(CHAT_MESSAGE_LIMIT)));
   return snapshot.docs.map(chatListItem).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
@@ -1986,18 +2050,23 @@ async function handleApi(input, init = {}) {
     }
     if (method === "GET" && path === "/api/bootstrap") return apiResponse(await bootstrapPayload());
     if (method === "GET" && path === "/api/live-sync") return apiResponse(await liveSyncPayload());
+    if (method === "GET" && path === "/api/app-version") {
+      return apiResponse({ success: true, config: await readAppVersionConfig() });
+    }
+    if (method === "POST" && path === "/api/app-version") {
+      return apiResponse({ success: true, config: await saveAppVersionConfig(body) });
+    }
+    if (method === "POST" && path === "/api/broadcast-push") {
+      return apiResponse(await sendBroadcastPush(body));
+    }
     if (method === "GET" && path === "/api/version") {
-      const data = await readPublicStore();
-      return apiResponse({ success: true, version: data.version || DEFAULT_SITE_VERSION });
+      const config = await readAppVersionConfig();
+      return apiResponse({ success: true, version: config.webVersion, config });
     }
     if (method === "POST" && path === "/api/version") {
-      const version = trimString(body.version, 30);
-      if (!/^\d+(\.\d+){1,3}$/.test(version)) throw new Error("Некорректный номер версии.");
-      const result = await mutateStore("version", (store) => {
-        store.siteSettings = { ...(store.siteSettings || {}), appVersion: version };
-        return store;
-      });
-      return apiResponse({ success: true, version: result.store.siteSettings.appVersion, revision: result.revision });
+      const previous = await readAppVersionConfig();
+      const config = await saveAppVersionConfig({ ...previous, webVersion: body.version });
+      return apiResponse({ success: true, version: config.webVersion, config });
     }
     if (method === "GET" && path === "/api/categories") return apiResponse({ success: true, categories: DEFAULT_CATEGORIES });
     if (method === "POST" && path === "/api/wheel/spin") {
@@ -2446,6 +2515,7 @@ onAuthStateChanged(auth, async (firebaseUser) => {
         await signOut(auth);
         return;
       }
+      void window.requestNativeNotificationPermission?.();
       if (typeof window.loadBootstrap === "function") await window.loadBootstrap();
       if (typeof window.clearStoreCache === "function") window.clearStoreCache();
       window.renderUserProfile?.(window.currentFirebaseUser);

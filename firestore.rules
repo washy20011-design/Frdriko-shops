@@ -819,13 +819,46 @@ service cloud.firestore {
         && request.resource.data.role in ['user', 'banned'];
     }
 
+    function validAppVersionDocument(data) {
+      return data.keys().hasOnly(['webVersion', 'apkVersion', 'apkUrl', 'releaseNotes', 'updatedAt'])
+        && data.keys().hasAll(['webVersion', 'apkVersion', 'apkUrl', 'releaseNotes', 'updatedAt'])
+        && data.webVersion is string
+        && data.webVersion.matches('^[0-9]+([.][0-9]+){1,3}$')
+        && data.webVersion.size() <= 30
+        && data.apkVersion is string
+        && data.apkVersion.matches('^[0-9]+([.][0-9]+){1,3}$')
+        && data.apkVersion.size() <= 30
+        && data.apkUrl is string
+        && data.apkUrl.size() <= 2048
+        && (data.apkUrl == '' || data.apkUrl.matches('^https://[^ ]+$'))
+        && data.releaseNotes is string
+        && data.releaseNotes.size() <= 2000
+        && data.updatedAt == request.time;
+    }
+
+    function validBroadcastPushDocument(data) {
+      return data.keys().hasOnly(['title', 'body', 'createdAt'])
+        && data.keys().hasAll(['title', 'body', 'createdAt'])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 80
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 500
+        && data.createdAt == request.time;
+    }
+
     match /config/{documentId} {
       // The complete store document contains private promo and administrative state.
-      // Advent and winter documents are safe to read publicly; only admin accounts may change them.
+      // These small metadata documents are public to read and admin-only to update.
       allow get, list: if (documentId == 'store' && isPrivileged())
-        || documentId in ['advent', 'winter'];
-      allow create, update, delete: if (documentId == 'store' && isPrivileged())
-        || (documentId in ['advent', 'winter'] && isAdmin());
+        || documentId in ['advent', 'winter', 'app_version', 'broadcast_push'];
+      allow create, update: if (documentId == 'store' && isPrivileged())
+        || (documentId in ['advent', 'winter'] && isAdmin())
+        || (documentId == 'app_version' && isAdmin() && validAppVersionDocument(request.resource.data))
+        || (documentId == 'broadcast_push' && isAdmin() && validBroadcastPushDocument(request.resource.data));
+      allow delete: if (documentId == 'store' && isPrivileged())
+        || (documentId in ['advent', 'winter', 'app_version', 'broadcast_push'] && isAdmin());
     }
 
     match /public/{documentId} {

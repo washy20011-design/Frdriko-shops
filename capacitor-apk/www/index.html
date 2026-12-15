@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width&#61;device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit&#61;cover" />
-<meta name="application-version" content="1.6.6" />
+<meta name="application-version" content="1.6.7" />
 <title>Fedriko Shops — Дизайн и моды для Minecraft</title>
 <script>try{const accounts=JSON.parse(localStorage.getItem('fedriko_accounts')||'{}')||{};const fields=['id','name','email','accountId','avatarUrl','rank'];const safe={};let changed=false;Object.entries(accounts).forEach(([uid,account])=>{if(!account||typeof account!=='object')return;const profile={};fields.forEach(key=>{if(account[key]!==undefined)profile[key]=account[key];});if(!profile.id)profile.id=uid;safe[uid]=profile;if(JSON.stringify(profile)!==JSON.stringify(account))changed=true;});if(changed)localStorage.setItem('fedriko_accounts',JSON.stringify(safe));}catch(_){};if(navigator.userAgent.toLowerCase().includes('firefox'))document.documentElement.classList.add('is-firefox');</script>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" />
@@ -794,7 +794,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
 
 <footer class="site-footer">
   <div class="container">
-    <p class="footer-text">Copyright 2026 · студия <span>WStable</span> · <span id="siteAppVersionText">v1.6.6</span></p>
+    <p class="footer-text">Copyright 2026 · студия <span>WStable</span> · <span id="siteAppVersionText">v1.6.7</span></p>
   </div>
 </footer>
 
@@ -1456,18 +1456,51 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
     </form>
     <h5 style="margin:18px 0 8px">Запросы на бесплатный приз</h5><div id="adminWheelRewards"></div>
   </div></div></div><div id="adminSettingsView" class="admin-view"><div class="admin-layout">
-          <div class="admin-card wide" style="grid-column: 1 / -1; max-width: 600px; margin: 0 auto;">
-            <h4>Управление версией сайта</h4>
+          <div class="admin-card wide" style="grid-column: 1 / -1; max-width: 760px; margin: 0 auto;">
+            <h4>Управление обновлениями приложения</h4>
             <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px;">
-              Укажите актуальную версию сайта. Она мгновенно изменится на сайте в футере и системных настройках.
+              Интерфейс публикуется на Firebase Hosting, APK скачивается по прямой HTTPS-ссылке. Параметры сохраняются в config/app_version.
             </p>
-            <div class="form-group">
-              <label>Номер версии сайта:</label>
-              <input type="text" id="adminCustomVersionInput" class="form-input" placeholder="Например: v1.3.0 или 1.3.0" style="font-weight: 700; font-size: 1.1rem; color: #2ecc71;">
+            <div class="admin-form-grid">
+              <div class="form-group">
+                <label for="adminCustomVersionInput">Версия веб-интерфейса</label>
+                <input type="text" id="adminCustomVersionInput" class="form-input" inputmode="decimal" placeholder="1.6.7" required>
+              </div>
+              <div class="form-group">
+                <label for="adminApkVersionInput">Версия APK</label>
+                <input type="text" id="adminApkVersionInput" class="form-input" inputmode="decimal" placeholder="1.6.7" required>
+              </div>
+              <div class="form-group wide" style="grid-column:1 / -1;">
+                <label for="adminApkUrlInput">Прямая ссылка на APK (HTTPS)</label>
+                <input type="url" id="adminApkUrlInput" class="form-input" placeholder="https://…/FedrikoShops.apk">
+              </div>
+              <div class="form-group wide" style="grid-column:1 / -1;">
+                <label for="adminReleaseNotesInput">Описание изменений</label>
+                <textarea id="adminReleaseNotesInput" class="form-textarea" maxlength="2000" placeholder="Что нового в этой версии"></textarea>
+              </div>
             </div>
+            <p id="adminAppVersionStatus" class="admin-config-status" role="status" style="min-height:1.4em;margin:8px 0;color:var(--text-muted);font-size:.82rem;">Настройки версий ещё не загружены.</p>
             <button type="button" class="btn" onclick="saveAdminSiteVersion()" style="width: 100%; padding: 12px; margin-top: 10px;">
-              Сохранить версию сайта
+              Сохранить версии и описание
             </button>
+          </div>
+          <div class="admin-card wide" style="grid-column: 1 / -1; max-width: 760px; margin: 0 auto;">
+            <h4>Отправить Push-уведомление всем</h4>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 14px;">
+              Уведомление будет записано в config/broadcast_push и появится на Android-клиентах при следующем опросе, пока приложение открыто.
+            </p>
+            <form id="adminBroadcastPushForm" onsubmit="sendAdminBroadcastPush(event)">
+              <div class="form-group">
+                <label for="adminBroadcastTitle">Заголовок</label>
+                <input id="adminBroadcastTitle" class="form-input" type="text" maxlength="80" required placeholder="Новости Fedriko Shops">
+              </div>
+              <div class="form-group">
+                <label for="adminBroadcastBody">Текст уведомления</label>
+                <textarea id="adminBroadcastBody" class="form-textarea" maxlength="500" required placeholder="Введите сообщение для пользователей"></textarea>
+              </div>
+              <p id="adminBroadcastStatus" class="admin-config-status" role="status" style="min-height:1.4em;margin:8px 0;color:var(--text-muted);font-size:.82rem;"></p>
+              <button id="adminBroadcastSubmit" type="submit" class="btn" style="width:100%;">Отправить Push-уведомление всем</button>
+            </form>
           </div>
           <div class="admin-card wide" style="grid-column: 1 / -1; max-width: 600px; margin: 0 auto;">
             <h4>Главный баннер на главной странице</h4>
@@ -1665,7 +1698,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
 })();</script>
 
 
-<script type="module" src="/firebase-runtime.js"></script><script>window.__INITIAL_BOOTSTRAP__={"success":true,"baseVersion":"1.6.2","version":"1.6.6","revision":6,"products":[],"ranks":[{"id":"bronze","title":"Federico Status Light","theme":"bronze","category":"ranks","image":"","status":"active","description":"Первая ступень привилегий: выгодная скидка на заказы.","perks":["Скидка 8% на любой заказ","Значок звания в профиле"],"prices":{"month":15,"year":100,"forever":200},"discount":8,"limitPerMonth":3,"freeContentPerMonth":0,"freeSkinsPerMonth":0,"freeAvatarsPerMonth":0,"freePackIntervalDays":0,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":200,"discount":25}]},{"id":"silver","title":"Federico Status","theme":"silver","category":"ranks","image":"","status":"active","description":"Заметно больше привилегий на каждом заказе.","perks":["Скидка 15% на любой заказ","Значок звания в профиле","3 скина или аватарки в месяц бесплатно"],"prices":{"month":50,"year":500,"forever":1000},"discount":15,"limitPerMonth":3,"freeContentPerMonth":3,"freeSkinsPerMonth":0,"freeAvatarsPerMonth":0,"freePackIntervalDays":0,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1000,"discount":25}]},{"id":"gold","title":"Federico Status Plus","theme":"gold","category":"ranks","image":"","status":"active","description":"Статус Plus с повышенной скидкой и раздельными бесплатными бонусами.","perks":["Скидка 35% на любой заказ","Значок звания в профиле","2 бесплатных скина и 2 бесплатные аватарки за 30 дней"],"prices":{"month":75,"year":750,"forever":1500},"discount":35,"limitPerMonth":15,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1500,"discount":25}],"freeContentPerMonth":0,"freeSkinsPerMonth":2,"freeAvatarsPerMonth":2,"freePackIntervalDays":0},{"id":"diamond","title":"Federico Status Pro","theme":"diamond","category":"ranks","image":"","status":"active","description":"Максимальные привилегии для постоянных клиентов.","perks":["Скидка 35% на любой заказ","Значок звания в профиле","5 скинов и 5 аватарок в месяц + 1 ресурс-пак раз в 3 месяца бесплатно"],"prices":{"month":100,"year":700,"forever":1400},"discount":35,"limitPerMonth":5,"freeContentPerMonth":0,"freeSkinsPerMonth":5,"freeAvatarsPerMonth":5,"freePackIntervalDays":90,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1400,"discount":25}]},{"id":"platinum","title":"Federico Status Ultra","theme":"platinum","category":"ranks","image":"","status":"active","description":"Высший уровень привилегий, скидок и ежемесячных бонусов.","perks":["Скидка 75% на любой заказ","Значок звания в профиле","10 бесплатных скинов и 10 бесплатных аватарок за 30 дней","Бесплатный ресурс-пак раз в месяц"],"prices":{"month":250,"year":2500,"forever":5000},"discount":75,"limitPerMonth":30,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":5000,"discount":25}],"freeContentPerMonth":0,"freeSkinsPerMonth":10,"freeAvatarsPerMonth":10,"freePackIntervalDays":30}],"ads":{},"socials":{"youtube":"https://youtube.com","tgShop":"https://t.me","tgFounder":"https://t.me"},"settings":{"heroImage":"","heroFit":"cover","glassVolume":50,"glassDepth":50,"nav_tabs":{"showcase":{"label":"Витрина","visible":true,"merged_with":null,"order":0,"custom":false,"url":""},"ranks":{"label":"Звания","visible":true,"merged_with":null,"order":1,"custom":false,"url":""},"wheel":{"label":"Колесо фортуны","visible":true,"merged_with":null,"order":2,"custom":false,"url":""},"chats":{"label":"Чаты","visible":true,"merged_with":null,"order":3,"custom":false,"url":""}},"site_sections":{"showcase":{"label":"Витрина","visible":true,"merged_with":null,"order":0,"custom":false,"url":""},"ranks":{"label":"Звания","visible":true,"merged_with":null,"order":1,"custom":false,"url":""},"wheel":{"label":"Колесо фортуны","visible":true,"merged_with":null,"order":2,"custom":false,"url":""},"chats":{"label":"Чаты","visible":true,"merged_with":null,"order":3,"custom":false,"url":""}},"glassZones":{"header":true,"hero":true,"products":true,"ranks":true,"socials":true,"reviews":true,"modals":true,"buttons":true},"wheelTabBg":{"image":"","fit":"cover","blur":0,"overlay":35}},"wheels":[{"id":"wheel_free","title":"Бесплатное колесо","subtitle":"Одна бесплатная попытка каждые 24 часа","description":"Одна бесплатная попытка каждые 24 часа","enabled":true,"active":true,"order":0,"accessMode":"free","price":0,"paidCost":0,"freeAttempts":1,"cooldownHours":24,"cooldownSeconds":86400,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"free_empty","label":"Пусто","weight":50,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#CBD5E1"},{"id":"free_balance_15","label":"15 ₽ на баланс","weight":20,"prizeType":"balance","prizeValue":15,"color":"#02C9D6","textColor":"#FFFFFF"},{"id":"free_balance_30","label":"30 ₽ на баланс","weight":15,"prizeType":"balance","prizeValue":30,"color":"#FFD12A","textColor":"#FFFFFF"},{"id":"free_bronze","label":"Federico Status Light (30 дн.)","weight":7,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"bronze","days":30},"color":"#14C765","textColor":"#FFFFFF"},{"id":"free_silver","label":"Federico Status (7 дн.)","weight":5,"prizeType":"rank","prizeValue":7,"prizeMeta":{"rankId":"silver","days":7},"color":"#E3262E","textColor":"#FFFFFF"},{"id":"free_skin","label":"Бесплатный скин","weight":25,"prizeType":"free_item","prizeValue":1,"prizeMeta":{"productId":"skins","quantity":1},"color":"#02C9D6","textColor":"#FFFFFF"}]},{"id":"wheel_paid_20","title":"Премиум колесо","subtitle":"Стоимость вращения — 20 ₽ с баланса","description":"Стоимость вращения — 20 ₽ с баланса","enabled":true,"active":true,"order":1,"accessMode":"paid","price":20,"paidCost":20,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"paid_empty","label":"Ничего","weight":25,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#CBD5E1"},{"id":"paid_balance_50","label":"50 ₽ на баланс","weight":35,"prizeType":"balance","prizeValue":50,"color":"#02C9D6","textColor":"#FFFFFF"},{"id":"paid_silver","label":"Federico Status (30 дн.)","weight":15,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"silver","days":30},"color":"#FFD12A","textColor":"#FFFFFF"},{"id":"paid_diamond","label":"Federico Status Pro (7 дн.)","weight":5,"prizeType":"rank","prizeValue":7,"prizeMeta":{"rankId":"diamond","days":7},"color":"#14C765","textColor":"#FFFFFF"},{"id":"paid_skins_3","label":"3 бесплатных скина","weight":20,"prizeType":"free_item","prizeValue":3,"prizeMeta":{"productId":"skins","quantity":3},"color":"#E3262E","textColor":"#FFFFFF"}]},{"id":"wheel_ranks_basic","title":"Колесо званий Basic","subtitle":"Платная попытка — 50 ₽","description":"Выиграй любое звание Federico Status на 1 месяц","enabled":true,"active":true,"order":2,"accessMode":"paid","price":50,"paidCost":50,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"basic_bronze","label":"Federico Status Light (30 дн.)","weight":45,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"bronze","days":30},"color":"#B87333","textColor":"#FFFFFF"},{"id":"basic_silver","label":"Federico Status (30 дн.)","weight":25,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"silver","days":30},"color":"#94A3B8","textColor":"#FFFFFF"},{"id":"basic_gold","label":"Federico Status Plus (30 дн.)","weight":15,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"gold","days":30},"color":"#E2AE19","textColor":"#171717"},{"id":"basic_diamond","label":"Federico Status Pro (30 дн.)","weight":10,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"diamond","days":30},"color":"#02C9D6","textColor":"#10242A"},{"id":"basic_platinum","label":"Federico Status Ultra (30 дн.)","weight":5,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"platinum","days":30},"color":"#E5E7EB","textColor":"#20242A"}]},{"id":"wheel_ranks_prime","title":"Колесо званий Prime","subtitle":"Платная попытка — 150 ₽","description":"Выиграй любое звание Federico Status на 3 месяца","enabled":true,"active":true,"order":3,"accessMode":"paid","price":150,"paidCost":150,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"prime_bronze","label":"Federico Status Light (90 дн.)","weight":45,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"bronze","days":90},"color":"#B87333","textColor":"#FFFFFF"},{"id":"prime_silver","label":"Federico Status (90 дн.)","weight":25,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"silver","days":90},"color":"#94A3B8","textColor":"#FFFFFF"},{"id":"prime_gold","label":"Federico Status Plus (90 дн.)","weight":15,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"gold","days":90},"color":"#E2AE19","textColor":"#171717"},{"id":"prime_diamond","label":"Federico Status Pro (90 дн.)","weight":10,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"diamond","days":90},"color":"#02C9D6","textColor":"#10242A"},{"id":"prime_platinum","label":"Federico Status Ultra (90 дн.)","weight":5,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"platinum","days":90},"color":"#E5E7EB","textColor":"#20242A"}]},{"id":"wheel_all_or_nothing","title":"Всё или ничего","subtitle":"Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс","description":"Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс","enabled":true,"active":true,"order":4,"accessMode":"paid","price":50,"paidCost":50,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"aon_nothing","label":"Ничего","weight":50,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#FFFFFF"},{"id":"aon_win_150","label":"150 ₽ на баланс","weight":50,"prizeType":"balance","prizeValue":150,"color":"#14C765","textColor":"#FFFFFF"}]},{"id":"wheel_one_percent","title":"1%","subtitle":"99% ничего и 1% шанс выиграть Federico Status Ultra навсегда","description":"99% ничего и 1% шанс выиграть Federico Status Ultra навсегда","enabled":true,"active":true,"order":5,"accessMode":"paid","price":10,"paidCost":10,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"onepct_nothing","label":"Ничего","weight":99,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#FFFFFF"},{"id":"onepct_ultra_forever","label":"Federico Status Ultra (навсегда)","weight":1,"prizeType":"rank","prizeValue":null,"prizeMeta":{"rankId":"platinum","days":null,"forever":true},"color":"#FFD12A","textColor":"#FFFFFF"}]}],"reviews":[],"reviewsTotal":0,"categories":[{"id":"mods","title":"Товары для модов"},{"id":"ranks","title":"Звания и привилегии"}],"adventCalendar":null,"winterEffects":{"intensity":0,"excavatorEventId":0,"updatedAt":0},"authenticated":false,"staff":false};</script>
+<script type="module" src="/firebase-runtime.js"></script><script>window.__INITIAL_BOOTSTRAP__={"success":true,"baseVersion":"1.6.7","version":"1.6.7","revision":6,"products":[],"ranks":[{"id":"bronze","title":"Federico Status Light","theme":"bronze","category":"ranks","image":"","status":"active","description":"Первая ступень привилегий: выгодная скидка на заказы.","perks":["Скидка 8% на любой заказ","Значок звания в профиле"],"prices":{"month":15,"year":100,"forever":200},"discount":8,"limitPerMonth":3,"freeContentPerMonth":0,"freeSkinsPerMonth":0,"freeAvatarsPerMonth":0,"freePackIntervalDays":0,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":200,"discount":25}]},{"id":"silver","title":"Federico Status","theme":"silver","category":"ranks","image":"","status":"active","description":"Заметно больше привилегий на каждом заказе.","perks":["Скидка 15% на любой заказ","Значок звания в профиле","3 скина или аватарки в месяц бесплатно"],"prices":{"month":50,"year":500,"forever":1000},"discount":15,"limitPerMonth":3,"freeContentPerMonth":3,"freeSkinsPerMonth":0,"freeAvatarsPerMonth":0,"freePackIntervalDays":0,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1000,"discount":25}]},{"id":"gold","title":"Federico Status Plus","theme":"gold","category":"ranks","image":"","status":"active","description":"Статус Plus с повышенной скидкой и раздельными бесплатными бонусами.","perks":["Скидка 35% на любой заказ","Значок звания в профиле","2 бесплатных скина и 2 бесплатные аватарки за 30 дней"],"prices":{"month":75,"year":750,"forever":1500},"discount":35,"limitPerMonth":15,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1500,"discount":25}],"freeContentPerMonth":0,"freeSkinsPerMonth":2,"freeAvatarsPerMonth":2,"freePackIntervalDays":0},{"id":"diamond","title":"Federico Status Pro","theme":"diamond","category":"ranks","image":"","status":"active","description":"Максимальные привилегии для постоянных клиентов.","perks":["Скидка 35% на любой заказ","Значок звания в профиле","5 скинов и 5 аватарок в месяц + 1 ресурс-пак раз в 3 месяца бесплатно"],"prices":{"month":100,"year":700,"forever":1400},"discount":35,"limitPerMonth":5,"freeContentPerMonth":0,"freeSkinsPerMonth":5,"freeAvatarsPerMonth":5,"freePackIntervalDays":90,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1400,"discount":25}]},{"id":"platinum","title":"Federico Status Ultra","theme":"platinum","category":"ranks","image":"","status":"active","description":"Высший уровень привилегий, скидок и ежемесячных бонусов.","perks":["Скидка 75% на любой заказ","Значок звания в профиле","10 бесплатных скинов и 10 бесплатных аватарок за 30 дней","Бесплатный ресурс-пак раз в месяц"],"prices":{"month":250,"year":2500,"forever":5000},"discount":75,"limitPerMonth":30,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":5000,"discount":25}],"freeContentPerMonth":0,"freeSkinsPerMonth":10,"freeAvatarsPerMonth":10,"freePackIntervalDays":30}],"ads":{},"socials":{"youtube":"https://youtube.com","tgShop":"https://t.me","tgFounder":"https://t.me"},"settings":{"heroImage":"","heroFit":"cover","glassVolume":50,"glassDepth":50,"nav_tabs":{"showcase":{"label":"Витрина","visible":true,"merged_with":null,"order":0,"custom":false,"url":""},"ranks":{"label":"Звания","visible":true,"merged_with":null,"order":1,"custom":false,"url":""},"wheel":{"label":"Колесо фортуны","visible":true,"merged_with":null,"order":2,"custom":false,"url":""},"chats":{"label":"Чаты","visible":true,"merged_with":null,"order":3,"custom":false,"url":""}},"site_sections":{"showcase":{"label":"Витрина","visible":true,"merged_with":null,"order":0,"custom":false,"url":""},"ranks":{"label":"Звания","visible":true,"merged_with":null,"order":1,"custom":false,"url":""},"wheel":{"label":"Колесо фортуны","visible":true,"merged_with":null,"order":2,"custom":false,"url":""},"chats":{"label":"Чаты","visible":true,"merged_with":null,"order":3,"custom":false,"url":""}},"glassZones":{"header":true,"hero":true,"products":true,"ranks":true,"socials":true,"reviews":true,"modals":true,"buttons":true},"wheelTabBg":{"image":"","fit":"cover","blur":0,"overlay":35}},"wheels":[{"id":"wheel_free","title":"Бесплатное колесо","subtitle":"Одна бесплатная попытка каждые 24 часа","description":"Одна бесплатная попытка каждые 24 часа","enabled":true,"active":true,"order":0,"accessMode":"free","price":0,"paidCost":0,"freeAttempts":1,"cooldownHours":24,"cooldownSeconds":86400,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"free_empty","label":"Пусто","weight":50,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#CBD5E1"},{"id":"free_balance_15","label":"15 ₽ на баланс","weight":20,"prizeType":"balance","prizeValue":15,"color":"#02C9D6","textColor":"#FFFFFF"},{"id":"free_balance_30","label":"30 ₽ на баланс","weight":15,"prizeType":"balance","prizeValue":30,"color":"#FFD12A","textColor":"#FFFFFF"},{"id":"free_bronze","label":"Federico Status Light (30 дн.)","weight":7,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"bronze","days":30},"color":"#14C765","textColor":"#FFFFFF"},{"id":"free_silver","label":"Federico Status (7 дн.)","weight":5,"prizeType":"rank","prizeValue":7,"prizeMeta":{"rankId":"silver","days":7},"color":"#E3262E","textColor":"#FFFFFF"},{"id":"free_skin","label":"Бесплатный скин","weight":25,"prizeType":"free_item","prizeValue":1,"prizeMeta":{"productId":"skins","quantity":1},"color":"#02C9D6","textColor":"#FFFFFF"}]},{"id":"wheel_paid_20","title":"Премиум колесо","subtitle":"Стоимость вращения — 20 ₽ с баланса","description":"Стоимость вращения — 20 ₽ с баланса","enabled":true,"active":true,"order":1,"accessMode":"paid","price":20,"paidCost":20,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"paid_empty","label":"Ничего","weight":25,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#CBD5E1"},{"id":"paid_balance_50","label":"50 ₽ на баланс","weight":35,"prizeType":"balance","prizeValue":50,"color":"#02C9D6","textColor":"#FFFFFF"},{"id":"paid_silver","label":"Federico Status (30 дн.)","weight":15,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"silver","days":30},"color":"#FFD12A","textColor":"#FFFFFF"},{"id":"paid_diamond","label":"Federico Status Pro (7 дн.)","weight":5,"prizeType":"rank","prizeValue":7,"prizeMeta":{"rankId":"diamond","days":7},"color":"#14C765","textColor":"#FFFFFF"},{"id":"paid_skins_3","label":"3 бесплатных скина","weight":20,"prizeType":"free_item","prizeValue":3,"prizeMeta":{"productId":"skins","quantity":3},"color":"#E3262E","textColor":"#FFFFFF"}]},{"id":"wheel_ranks_basic","title":"Колесо званий Basic","subtitle":"Платная попытка — 50 ₽","description":"Выиграй любое звание Federico Status на 1 месяц","enabled":true,"active":true,"order":2,"accessMode":"paid","price":50,"paidCost":50,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"basic_bronze","label":"Federico Status Light (30 дн.)","weight":45,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"bronze","days":30},"color":"#B87333","textColor":"#FFFFFF"},{"id":"basic_silver","label":"Federico Status (30 дн.)","weight":25,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"silver","days":30},"color":"#94A3B8","textColor":"#FFFFFF"},{"id":"basic_gold","label":"Federico Status Plus (30 дн.)","weight":15,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"gold","days":30},"color":"#E2AE19","textColor":"#171717"},{"id":"basic_diamond","label":"Federico Status Pro (30 дн.)","weight":10,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"diamond","days":30},"color":"#02C9D6","textColor":"#10242A"},{"id":"basic_platinum","label":"Federico Status Ultra (30 дн.)","weight":5,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"platinum","days":30},"color":"#E5E7EB","textColor":"#20242A"}]},{"id":"wheel_ranks_prime","title":"Колесо званий Prime","subtitle":"Платная попытка — 150 ₽","description":"Выиграй любое звание Federico Status на 3 месяца","enabled":true,"active":true,"order":3,"accessMode":"paid","price":150,"paidCost":150,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"prime_bronze","label":"Federico Status Light (90 дн.)","weight":45,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"bronze","days":90},"color":"#B87333","textColor":"#FFFFFF"},{"id":"prime_silver","label":"Federico Status (90 дн.)","weight":25,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"silver","days":90},"color":"#94A3B8","textColor":"#FFFFFF"},{"id":"prime_gold","label":"Federico Status Plus (90 дн.)","weight":15,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"gold","days":90},"color":"#E2AE19","textColor":"#171717"},{"id":"prime_diamond","label":"Federico Status Pro (90 дн.)","weight":10,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"diamond","days":90},"color":"#02C9D6","textColor":"#10242A"},{"id":"prime_platinum","label":"Federico Status Ultra (90 дн.)","weight":5,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"platinum","days":90},"color":"#E5E7EB","textColor":"#20242A"}]},{"id":"wheel_all_or_nothing","title":"Всё или ничего","subtitle":"Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс","description":"Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс","enabled":true,"active":true,"order":4,"accessMode":"paid","price":50,"paidCost":50,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"aon_nothing","label":"Ничего","weight":50,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#FFFFFF"},{"id":"aon_win_150","label":"150 ₽ на баланс","weight":50,"prizeType":"balance","prizeValue":150,"color":"#14C765","textColor":"#FFFFFF"}]},{"id":"wheel_one_percent","title":"1%","subtitle":"99% ничего и 1% шанс выиграть Federico Status Ultra навсегда","description":"99% ничего и 1% шанс выиграть Federico Status Ultra навсегда","enabled":true,"active":true,"order":5,"accessMode":"paid","price":10,"paidCost":10,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"onepct_nothing","label":"Ничего","weight":99,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#FFFFFF"},{"id":"onepct_ultra_forever","label":"Federico Status Ultra (навсегда)","weight":1,"prizeType":"rank","prizeValue":null,"prizeMeta":{"rankId":"platinum","days":null,"forever":true},"color":"#FFD12A","textColor":"#FFFFFF"}]}],"reviews":[],"reviewsTotal":0,"categories":[{"id":"mods","title":"Товары для модов"},{"id":"ranks","title":"Звания и привилегии"}],"adventCalendar":null,"winterEffects":{"intensity":0,"excavatorEventId":0,"updatedAt":0},"authenticated":false,"staff":false};</script>
 
 
 <script>(() => {
@@ -1942,89 +1975,472 @@ window.addEventListener("online", () => {
   loadBootstrap?.();
 });
 window.addEventListener("offline", () => showOfflineNotice(true));
-const APP_BUILD_VERSION = "1.6.2";
+const APP_BUILD_VERSION = "1.6.7";
+const APP_HOSTING_ORIGIN = "https://fedriko-shops-69a15.web.app";
 const VERSION_KEY = "fedriko_app_version";
 const VERSION_RELOAD_FLAG = "fedriko_version_reloaded";
 const VERSION_POLL_MS = 60000;
+const NOTIFICATION_CHANNEL_ID = "fedriko_shop_updates";
 let displayedVersion = APP_BUILD_VERSION;
 let versionWatcherStarted = false;
+let otaCheckInFlight = false;
+let apkUpdaterListenersReady = false;
+let apkPendingInstall = false;
+let notificationChannelReady = false;
+let nativeNotificationPermissionPromise = null;
+let latestAppVersionConfig = null;
 function normalizeVersion(v) {
-  return String(v || "")
-    .trim()
-    .replace(/^v/i, "");
+  return String(v || "").trim().replace(/^v/i, "");
+}
+function compareVersionStrings(left, right) {
+  const a = normalizeVersion(left).split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const b = normalizeVersion(right).split(".").map((part) => Number.parseInt(part, 10) || 0);
+  for (let index = 0; index < Math.max(a.length, b.length); index++) {
+    const difference = (a[index] || 0) - (b[index] || 0);
+    if (difference) return difference > 0 ? 1 : -1;
+  }
+  return 0;
 }
 function applyAppVersion(ver) {
   const clean = normalizeVersion(ver);
   if (!clean) return;
   displayedVersion = clean;
   const verEl = document.getElementById("siteAppVersionText");
-  if (verEl) verEl.innerText = `v${clean}`;
-  const input = document.getElementById("adminCustomVersionInput");
-  if (input) input.value = `v${clean}`;
-  const meta = document.querySelector('meta[name="application-version"]');
-  if (meta) meta.setAttribute("content", clean);
+  if (verEl) verEl.textContent = `v${clean}`;
+}
+function isAndroidNativeApp() {
+  try {
+    return Boolean(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.getPlatform?.() === "android");
+  } catch (_) {
+    return false;
+  }
+}
+function getNativePlugin(name) {
+  return window.Capacitor?.Plugins?.[name] || null;
 }
 async function clearAppCaches() {
   try {
-    if ("caches" in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    }
-  } catch (e) {}
+    if ("caches" in window) await Promise.all((await caches.keys()).map((key) => caches.delete(key)));
+  } catch (_) {}
   try {
-    if ("serviceWorker" in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map((r) => r.unregister()));
-    }
-  } catch (e) {}
+    if ("serviceWorker" in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((registration) => registration.unregister()));
+  } catch (_) {}
   try {
-    Object.keys(sessionStorage)
-      .filter((k) => k.startsWith("fedriko_store_cache_"))
-      .forEach((k) => sessionStorage.removeItem(k));
-  } catch (e) {}
+    Object.keys(sessionStorage).filter((key) => key.startsWith("fedriko_store_cache_")).forEach((key) => sessionStorage.removeItem(key));
+  } catch (_) {}
 }
-async function fetchServerVersion() {
-  const res = await fetch(`/api/version?_=${Date.now()}`, { cache: "no-store" });
-  const data = await res.json();
-  return data && data.success ? normalizeVersion(data.version) : null;
-}
-async function checkAppVersion(isStartup = false) {
-  let serverVer = null;
+async function fetchAppVersionConfig() {
   try {
-    serverVer = await fetchServerVersion();
-  } catch (e) {
-    return;
-  }
-  if (!serverVer) return;
-  if (isStartup) {
-    const stored = normalizeVersion(localStorage.getItem(VERSION_KEY));
-    if (stored && stored !== serverVer && !sessionStorage.getItem(VERSION_RELOAD_FLAG)) {
-      sessionStorage.setItem(VERSION_RELOAD_FLAG, serverVer);
+    const response = await fetch(`/api/app-version?_=${Date.now()}`, { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      if (data?.success && data.config) return data.config;
+    }
+  } catch (_) {}
+  try {
+    const response = await fetch(`/version.json?_=${Date.now()}`, { cache: "no-store" });
+    if (response.ok) return await response.json();
+  } catch (_) {}
+  return null;
+}
+function ensureWebUpdateBanner() {
+  let banner = document.getElementById("webUpdateBanner");
+  if (banner) return banner;
+  banner = document.createElement("aside");
+  banner.id = "webUpdateBanner";
+  banner.setAttribute("role", "status");
+  banner.setAttribute("aria-live", "polite");
+  Object.assign(banner.style, {
+    position: "fixed", zIndex: "10050", left: "50%", bottom: "max(16px, env(safe-area-inset-bottom))",
+    transform: "translateX(-50%)", width: "min(540px, calc(100vw - 24px))", display: "none",
+    alignItems: "center", justifyContent: "space-between", gap: "12px", padding: "12px 14px",
+    border: "1px solid rgba(255,255,255,.16)", borderRadius: "18px", background: "#18181f",
+    color: "#fff", boxShadow: "0 18px 50px rgba(0,0,0,.36)", font: "700 13px/1.35 system-ui,sans-serif",
+  });
+  const label = document.createElement("span");
+  label.textContent = "Доступно обновление интерфейса";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Обновить";
+  Object.assign(button.style, { border: 0, borderRadius: "999px", padding: "9px 15px", background: "#e62e2d", color: "#fff", font: "800 12px system-ui,sans-serif", cursor: "pointer", flex: "0 0 auto" });
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "Обновляем…";
+    try {
       await clearAppCaches();
-      localStorage.setItem(VERSION_KEY, serverVer);
-      location.reload();
-      return;
+      localStorage.setItem(VERSION_KEY, String(banner.dataset.version || ""));
+      const current = new URL(window.location.href);
+      if (isAndroidNativeApp() && current.searchParams.get("offline") === "1") {
+        window.location.replace(`${APP_HOSTING_ORIGIN}/?ota=${Date.now()}`);
+      } else {
+        current.searchParams.set("ota", String(Date.now()));
+        window.location.replace(current.toString());
+      }
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Обновить";
+      showAppNotice?.(error?.message || "Не удалось обновить интерфейс.", { type: "error" });
     }
-    if (sessionStorage.getItem(VERSION_RELOAD_FLAG)) {
-      sessionStorage.removeItem(VERSION_RELOAD_FLAG);
-      showAppToast(`Интерфейс обновлён до v${serverVer}`);
-    }
-    localStorage.setItem(VERSION_KEY, serverVer);
-    applyAppVersion(serverVer);
-    return;
+  });
+  banner.append(label, button);
+  document.body.appendChild(banner);
+  return banner;
+}
+function showWebUpdateBanner(version) {
+  const banner = ensureWebUpdateBanner();
+  banner.dataset.version = normalizeVersion(version);
+  banner.style.display = "flex";
+}
+function hideWebUpdateBanner() {
+  const banner = document.getElementById("webUpdateBanner");
+  if (banner) banner.style.display = "none";
+}
+function notificationIdFromKey(value) {
+  let hash = 2166136261;
+  for (const character of String(value || "")) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
   }
-  if (serverVer !== displayedVersion) {
-    showAppToast(`Доступна новая версия v${serverVer}`, {
-      actionText: "Обновить",
-      duration: 0,
-      onAction: async () => {
-        await clearAppCaches();
-        localStorage.setItem(VERSION_KEY, serverVer);
-        location.reload();
-      },
+  return ((hash >>> 0) & 0x7fffffff) || 1;
+}
+async function ensureNativeNotificationChannel() {
+  const notifications = getNativePlugin("LocalNotifications");
+  if (!notifications || notificationChannelReady || !isAndroidNativeApp()) return;
+  try {
+    await notifications.createChannel({
+      id: NOTIFICATION_CHANNEL_ID,
+      name: "Fedriko Shops",
+      description: "Новости магазина, ответы в чатах и напоминания о наградах",
+      importance: 4,
+      vibration: true,
     });
+    notificationChannelReady = true;
+  } catch (_) {}
+}
+async function requestNativeNotificationPermission() {
+  const notifications = getNativePlugin("LocalNotifications");
+  if (!notifications || !isAndroidNativeApp()) return false;
+  if (nativeNotificationPermissionPromise) return nativeNotificationPermissionPromise;
+  const pending = (async () => {
+    await ensureNativeNotificationChannel();
+    try {
+      const checked = await notifications.checkPermissions();
+      if (checked?.display === "granted") return true;
+      if (checked?.display !== "prompt" && checked?.display !== "prompt-with-rationale") return false;
+      const requested = await notifications.requestPermissions();
+      return requested?.display === "granted";
+    } catch (_) {
+      return false;
+    }
+  })();
+  nativeNotificationPermissionPromise = pending;
+  try {
+    return await pending;
+  } finally {
+    if (nativeNotificationPermissionPromise === pending) nativeNotificationPermissionPromise = null;
   }
 }
+window.requestNativeNotificationPermission = requestNativeNotificationPermission;
+async function hasNativeNotificationPermission() {
+  const notifications = getNativePlugin("LocalNotifications");
+  if (!notifications || !isAndroidNativeApp()) return false;
+  try { return (await notifications.checkPermissions())?.display === "granted"; } catch (_) { return false; }
+}
+async function notifyNativeSystem(title, body, { key = "", extra = {} } = {}) {
+  const notifications = getNativePlugin("LocalNotifications");
+  if (!notifications || !isAndroidNativeApp() || !(await hasNativeNotificationPermission())) return false;
+  try {
+    await ensureNativeNotificationChannel();
+    await notifications.schedule({
+      notifications: [{
+        id: notificationIdFromKey(key || `${title}:${body}:${Date.now()}`),
+        title: String(title || "Fedriko Shops").slice(0, 80),
+        body: String(body || "").slice(0, 500),
+        schedule: { at: new Date(Date.now() + 800), allowWhileIdle: true },
+        channelId: NOTIFICATION_CHANNEL_ID,
+        isExactNotification: false,
+        extra,
+      }],
+    });
+    return true;
+  } catch (error) {
+    console.warn("Не удалось показать системное уведомление:", error);
+    return false;
+  }
+}
+async function scheduleDailyStreakReminder(user, claimData = {}) {
+  const uid = String(user?.id || window.firebaseAuthInstance?.currentUser?.uid || "");
+  if (!uid) return false;
+  const day = Math.max(1, Number(claimData.day) || Number(user?.streakDays) || 1);
+  const claimDate = String(user?.lastStreakClaimDate || new Date().toISOString().slice(0, 10));
+  const key = `streak-reminder:${uid}:${claimDate}:${day}`;
+  const notifications = getNativePlugin("LocalNotifications");
+  if (!notifications || !isAndroidNativeApp() || !(await hasNativeNotificationPermission())) return false;
+  try {
+    await ensureNativeNotificationChannel();
+    await notifications.schedule({
+      notifications: [{
+        id: notificationIdFromKey(key),
+        title: "Завтра новая награда Fedriko Shops",
+        body: `Вернитесь за наградой дня ${day >= 7 ? 1 : day + 1} и продолжите 7-дневную серию.`,
+        schedule: { at: new Date(Date.now() + 24 * 60 * 60 * 1000), allowWhileIdle: true },
+        channelId: NOTIFICATION_CHANNEL_ID,
+        isExactNotification: false,
+        extra: { type: "daily_streak_reminder", day: day >= 7 ? 1 : day + 1 },
+      }],
+    });
+    return true;
+  } catch (error) {
+    console.warn("Не удалось запланировать напоминание о серии:", error);
+    return false;
+  }
+}
+function setupNativeNotificationActions() {
+  const notifications = getNativePlugin("LocalNotifications");
+  if (!notifications || notifications.__fedrikoActionsReady || !isAndroidNativeApp()) return;
+  notifications.__fedrikoActionsReady = true;
+  notifications.addListener("localNotificationActionPerformed", (event) => {
+    const extra = event?.notification?.extra || {};
+    if (extra.chatId) {
+      window.navigateToSpaRoute?.("chats");
+      setTimeout(() => window.openFullscreenChats?.(extra.chatId), 200);
+    } else if (extra.type === "new_product") {
+      window.navigateToSpaRoute?.("catalog");
+    } else if (extra.type === "balance_credit" || extra.type === "daily_streak_reminder") {
+      window.navigateToSpaRoute?.("profile");
+    }
+  }).catch(() => {});
+}
+function setupApkUpdaterListeners() {
+  const updater = getNativePlugin("ApkUpdater");
+  if (!updater || apkUpdaterListenersReady || !isAndroidNativeApp()) return;
+  apkUpdaterListenersReady = true;
+  updater.addListener("downloadProgress", (event) => {
+    const modal = document.getElementById("apkUpdateModal");
+    if (!modal || modal.hidden) return;
+    const progress = modal.querySelector("[data-apk-progress]");
+    const fill = modal.querySelector("[data-apk-progress-fill]");
+    const status = modal.querySelector("[data-apk-status]");
+    if (progress) progress.hidden = false;
+    const percent = Number(event?.percent);
+    if (percent >= 0) {
+      if (fill) fill.style.width = `${Math.min(100, percent)}%`;
+      if (status) status.textContent = `Загрузка APK: ${Math.min(100, percent)}%`;
+    } else if (status) {
+      const megabytes = (Number(event?.downloadedBytes) || 0) / (1024 * 1024);
+      status.textContent = `Загружено ${megabytes.toFixed(1)} МБ…`;
+    }
+  }).catch(() => {});
+  updater.addListener("installPermissionRequired", () => {
+    apkPendingInstall = true;
+    const status = document.querySelector("#apkUpdateModal [data-apk-status]");
+    if (status) status.textContent = "Разрешите установку Fedriko Shops в настройках Android — после возврата откроется установщик.";
+  }).catch(() => {});
+  updater.addListener("installPermissionDenied", (event) => {
+    apkPendingInstall = true;
+    const status = document.querySelector("#apkUpdateModal [data-apk-status]");
+    const button = document.querySelector("#apkUpdateModal [data-apk-install]");
+    if (status) status.textContent = event?.message || "Разрешение не выдано. Нажмите кнопку, чтобы попробовать снова.";
+    if (button) { button.disabled = false; button.textContent = "Повторить установку"; }
+  }).catch(() => {});
+  updater.addListener("installStarted", () => {
+    apkPendingInstall = false;
+    const status = document.querySelector("#apkUpdateModal [data-apk-status]");
+    if (status) status.textContent = "Открывается системный установщик Android…";
+  }).catch(() => {});
+  updater.addListener("downloadFailed", (event) => {
+    apkPendingInstall = false;
+    setApkUpdateError(event?.message);
+  }).catch(() => {});
+  updater.addListener("installFailed", (event) => setApkUpdateError(event?.message)).catch(() => {});
+}
+function setApkUpdateError(message) {
+  const status = document.querySelector("#apkUpdateModal [data-apk-status]");
+  const button = document.querySelector("#apkUpdateModal [data-apk-install]");
+  if (status) status.textContent = String(message || "Не удалось установить обновление.");
+  if (button) { button.disabled = false; button.textContent = apkPendingInstall ? "Повторить установку" : "Повторить загрузку"; }
+}
+function createApkUpdateModal() {
+  let overlay = document.getElementById("apkUpdateModal");
+  if (overlay) return overlay;
+  overlay = document.createElement("div");
+  overlay.id = "apkUpdateModal";
+  overlay.hidden = true;
+  Object.assign(overlay.style, { position: "fixed", inset: "0", zIndex: "10060", display: "none", alignItems: "center", justifyContent: "center", padding: "20px", background: "rgba(0,0,0,.72)" });
+  const card = document.createElement("section");
+  Object.assign(card.style, { width: "min(480px, 100%)", padding: "24px", border: "1px solid rgba(255,255,255,.14)", borderRadius: "24px", background: "#15151c", color: "#fff", boxShadow: "0 26px 80px rgba(0,0,0,.5)", font: "14px/1.5 system-ui,sans-serif" });
+  const title = document.createElement("h2");
+  title.textContent = "Доступно крупное обновление приложения";
+  Object.assign(title.style, { margin: "0 0 8px", fontSize: "20px", lineHeight: "1.25" });
+  const version = document.createElement("p");
+  version.dataset.apkVersion = "";
+  Object.assign(version.style, { margin: "0 0 10px", color: "#fb7775", fontWeight: "800" });
+  const notes = document.createElement("p");
+  notes.dataset.apkNotes = "";
+  Object.assign(notes.style, { margin: "0 0 14px", color: "rgba(255,255,255,.78)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" });
+  const status = document.createElement("p");
+  status.dataset.apkStatus = "";
+  status.setAttribute("role", "status");
+  Object.assign(status.style, { minHeight: "22px", margin: "0 0 9px", color: "#b9c4d3", fontSize: "12px" });
+  const progress = document.createElement("div");
+  progress.dataset.apkProgress = "";
+  progress.hidden = true;
+  Object.assign(progress.style, { height: "9px", margin: "0 0 17px", overflow: "hidden", borderRadius: "999px", background: "rgba(255,255,255,.12)" });
+  const fill = document.createElement("div");
+  fill.dataset.apkProgressFill = "";
+  Object.assign(fill.style, { width: "0%", height: "100%", borderRadius: "inherit", background: "linear-gradient(90deg,#f05252,#e62e2d)", transition: "width .15s ease" });
+  progress.appendChild(fill);
+  const actions = document.createElement("div");
+  Object.assign(actions.style, { display: "grid", gridTemplateColumns: "1fr auto", gap: "9px" });
+  const install = document.createElement("button");
+  install.type = "button";
+  install.dataset.apkInstall = "";
+  install.textContent = "Обновить и установить";
+  Object.assign(install.style, { minHeight: "44px", padding: "10px 14px", border: 0, borderRadius: "999px", background: "#e62e2d", color: "#fff", font: "800 13px system-ui,sans-serif", cursor: "pointer" });
+  install.addEventListener("click", () => downloadAndInstallApk());
+  const later = document.createElement("button");
+  later.type = "button";
+  later.textContent = "Позже";
+  Object.assign(later.style, { minHeight: "44px", padding: "10px 14px", border: "1px solid rgba(255,255,255,.2)", borderRadius: "999px", background: "transparent", color: "#fff", font: "700 12px system-ui,sans-serif", cursor: "pointer" });
+  later.addEventListener("click", dismissApkUpdateDialog);
+  actions.append(install, later);
+  card.append(title, version, notes, status, progress, actions);
+  overlay.appendChild(card);
+  document.body.appendChild(overlay);
+  return overlay;
+}
+function showApkUpdateDialog(config, currentVersion) {
+  if (!config?.apkUrl || !config?.apkVersion) return;
+  const targetVersion = normalizeVersion(config.apkVersion);
+  if (compareVersionStrings(targetVersion, currentVersion) <= 0) return;
+  let dismissedAt = 0;
+  try { dismissedAt = Number(localStorage.getItem(`fedriko_apk_update_dismissed_${targetVersion}`)) || 0; } catch (_) {}
+  if (dismissedAt && Date.now() - dismissedAt < 12 * 60 * 60 * 1000) return;
+  const overlay = createApkUpdateModal();
+  overlay.dataset.version = targetVersion;
+  overlay.querySelector("[data-apk-version]").textContent = `Версия ${currentVersion || "?"} → ${targetVersion}`;
+  overlay.querySelector("[data-apk-notes]").textContent = String(config.releaseNotes || "Улучшения стабильности и новые возможности магазина.");
+  overlay.querySelector("[data-apk-status]").textContent = "Скачайте APK, затем подтвердите установку в Android.";
+  overlay.querySelector("[data-apk-progress]").hidden = true;
+  const fill = overlay.querySelector("[data-apk-progress-fill]");
+  if (fill) fill.style.width = "0%";
+  const button = overlay.querySelector("[data-apk-install]");
+  button.disabled = false;
+  button.textContent = "Обновить и установить";
+  overlay.hidden = false;
+  overlay.style.display = "flex";
+}
+function dismissApkUpdateDialog() {
+  const overlay = document.getElementById("apkUpdateModal");
+  if (!overlay) return;
+  try { localStorage.setItem(`fedriko_apk_update_dismissed_${overlay.dataset.version || "unknown"}`, String(Date.now())); } catch (_) {}
+  overlay.hidden = true;
+  overlay.style.display = "none";
+}
+async function downloadAndInstallApk() {
+  const config = latestAppVersionConfig;
+  const updater = getNativePlugin("ApkUpdater");
+  const overlay = createApkUpdateModal();
+  const button = overlay.querySelector("[data-apk-install]");
+  const progress = overlay.querySelector("[data-apk-progress]");
+  const fill = overlay.querySelector("[data-apk-progress-fill]");
+  const status = overlay.querySelector("[data-apk-status]");
+  if (!updater || !config?.apkUrl) {
+    setApkUpdateError("Обновление недоступно: проверьте прямую ссылку APK в настройках.");
+    return;
+  }
+  setupApkUpdaterListeners();
+  button.disabled = true;
+  if (apkPendingInstall) {
+    progress.hidden = true;
+    button.textContent = "Открываем установщик…";
+    status.textContent = "Повторная попытка установки ранее загруженного APK…";
+    try {
+      const result = await updater.installPending();
+      if (result?.permissionRequired) {
+        status.textContent = "Разрешите установку Fedriko Shops в настройках Android — после возврата откроется установщик.";
+        button.textContent = "Ожидание разрешения…";
+      } else {
+        status.textContent = "Открывается системный установщик Android…";
+        button.textContent = "Открываем установщик…";
+      }
+    } catch (error) {
+      setApkUpdateError(error?.message || "Не удалось открыть установщик Android.");
+    }
+    return;
+  }
+  button.textContent = "Загрузка…";
+  progress.hidden = false;
+  if (fill) fill.style.width = "0%";
+  status.textContent = "Подключение к серверу обновлений…";
+  try {
+    const result = await updater.downloadAndInstall({ url: config.apkUrl });
+    apkPendingInstall = Boolean(result?.downloaded);
+    if (result?.permissionRequired) {
+      status.textContent = "Разрешите установку Fedriko Shops в настройках Android — после возврата откроется установщик.";
+      button.textContent = "Ожидание разрешения…";
+    } else {
+      status.textContent = "Загрузка завершена. Открывается системный установщик Android…";
+      button.textContent = "Открываем установщик…";
+    }
+  } catch (error) {
+    setApkUpdateError(error?.message || "Не удалось загрузить APK обновления.");
+  }
+}
+async function checkAppVersion() {
+  if (otaCheckInFlight) return;
+  otaCheckInFlight = true;
+  try {
+    const config = await fetchAppVersionConfig();
+    if (!config) return;
+    latestAppVersionConfig = {
+      webVersion: normalizeVersion(config.webVersion || config.version || APP_BUILD_VERSION),
+      apkVersion: normalizeVersion(config.apkVersion || ""),
+      apkUrl: String(config.apkUrl || "").trim(),
+      releaseNotes: String(config.releaseNotes || ""),
+    };
+    const localWebVersion = normalizeVersion(document.querySelector('meta[name="application-version"]')?.content || APP_BUILD_VERSION);
+    displayedVersion = localWebVersion || APP_BUILD_VERSION;
+    const webIsNewer = compareVersionStrings(latestAppVersionConfig.webVersion, localWebVersion) > 0;
+    if (webIsNewer) showWebUpdateBanner(latestAppVersionConfig.webVersion);
+    else hideWebUpdateBanner();
+    if (isAndroidNativeApp()) {
+      const updater = getNativePlugin("ApkUpdater");
+      if (updater) {
+        setupApkUpdaterListeners();
+        try {
+          const installed = await updater.getAppVersion();
+          const currentApkVersion = normalizeVersion(installed?.versionName || "0.0.0");
+          showApkUpdateDialog(latestAppVersionConfig, currentApkVersion);
+        } catch (_) {}
+      }
+    }
+    try { localStorage.setItem(VERSION_KEY, localWebVersion); } catch (_) {}
+  } catch (_) {
+  } finally {
+    otaCheckInFlight = false;
+  }
+}
+function tryRecoverHostedInterface() {
+  if (!isAndroidNativeApp()) return;
+  let offlineFallback = false;
+  try { offlineFallback = new URL(window.location.href).searchParams.get("offline") === "1"; } catch (_) {}
+  if (!offlineFallback || !navigator.onLine) return;
+  if (window.__fedrikoHostingRecoveryInFlight) return;
+  window.__fedrikoHostingRecoveryInFlight = true;
+  fetch(`${APP_HOSTING_ORIGIN}/version.json?_=${Date.now()}`, { cache: "no-store" })
+    .then((response) => { if (!response.ok) throw new Error("Hosting is not available"); return response.json(); })
+    .then(() => window.location.replace(`${APP_HOSTING_ORIGIN}/?recovered=${Date.now()}`))
+    .catch(() => { window.__fedrikoHostingRecoveryInFlight = false; });
+}
+function initHostingFallbackRecovery() {
+  if (!isAndroidNativeApp() || window.__fedrikoHostingRecoveryInitialized) return;
+  window.__fedrikoHostingRecoveryInitialized = true;
+  tryRecoverHostedInterface();
+  window.addEventListener("online", tryRecoverHostedInterface);
+  window.setInterval(tryRecoverHostedInterface, 15000);
+}
+
 function ensureAppNoticeStack() {
   let stack = document.getElementById("appNoticeStack");
   if (!stack) {
@@ -2183,10 +2599,16 @@ function showAppToast(message, options = {}) {
   return showAppNotice(message, { type: options.type || "info", ...options });
 }
 function initAppVersion() {
-  applyAppVersion(displayedVersion);
-  if (versionWatcherStarted) return;
-  versionWatcherStarted = true;
-  registerBackgroundPoll("version", () => checkAppVersion(false), VERSION_POLL_MS);
+  applyAppVersion(displayedVersion || APP_BUILD_VERSION);
+  void requestNativeNotificationPermission();
+  initHostingFallbackRecovery();
+  setupNativeNotificationActions();
+  setupApkUpdaterListeners();
+  if (!versionWatcherStarted) {
+    versionWatcherStarted = true;
+    registerBackgroundPoll("version", checkAppVersion, VERSION_POLL_MS);
+  }
+  void checkAppVersion();
 }
 async function fetchServerError(res) {
   try {
@@ -2196,30 +2618,98 @@ async function fetchServerError(res) {
     return `Ошибка сервера (${res.status})`;
   }
 }
+async function loadAdminAppVersionConfig() {
+  const status = document.getElementById("adminAppVersionStatus");
+  if (status) status.textContent = "Загрузка настроек версий…";
+  let config = null;
+  try {
+    const response = await fetch(`/api/app-version?_=${Date.now()}`, { cache: "no-store" });
+    const data = await response.json();
+    if (!response.ok || !data?.success) throw new Error(data?.error || "Не удалось загрузить настройки версий.");
+    config = data.config;
+  } catch (error) {
+    try {
+      const response = await fetch(`/version.json?_=${Date.now()}`, { cache: "no-store" });
+      if (response.ok) config = await response.json();
+    } catch (_) {}
+    if (!config && status) status.textContent = error?.message || "Не удалось загрузить настройки версий.";
+  }
+  if (!config) return;
+  const webInput = document.getElementById("adminCustomVersionInput");
+  const apkInput = document.getElementById("adminApkVersionInput");
+  const urlInput = document.getElementById("adminApkUrlInput");
+  const notesInput = document.getElementById("adminReleaseNotesInput");
+  if (webInput) webInput.value = normalizeVersion(config.webVersion || APP_BUILD_VERSION);
+  if (apkInput) apkInput.value = normalizeVersion(config.apkVersion || "1.6.7");
+  if (urlInput) urlInput.value = String(config.apkUrl || "");
+  if (notesInput) notesInput.value = String(config.releaseNotes || "");
+  latestAppVersionConfig = { ...config };
+  if (status) status.textContent = "Настройки версий загружены.";
+}
 async function saveAdminSiteVersion() {
-  const input = document.getElementById("adminCustomVersionInput");
-  const ver = normalizeVersion(input.value);
-  if (!/^\d+(\.\d+){1,3}$/.test(ver)) {
-    showAppNotice("Неверный формат версии. Пример: 1.2.0");
+  const webVersion = normalizeVersion(document.getElementById("adminCustomVersionInput")?.value);
+  const apkVersion = normalizeVersion(document.getElementById("adminApkVersionInput")?.value);
+  const apkUrl = String(document.getElementById("adminApkUrlInput")?.value || "").trim();
+  const releaseNotes = String(document.getElementById("adminReleaseNotesInput")?.value || "").trim();
+  const status = document.getElementById("adminAppVersionStatus");
+  if (!/^\d+(\.\d+){1,3}$/.test(webVersion) || !/^\d+(\.\d+){1,3}$/.test(apkVersion)) {
+    showAppNotice("Версии интерфейса и APK должны быть в формате 1.2.3.", { type: "error" });
     return;
   }
+  if (apkUrl && !/^https:\/\//i.test(apkUrl)) {
+    showAppNotice("Для APK укажите прямую ссылку, начинающуюся с https://", { type: "error" });
+    return;
+  }
+  if (status) status.textContent = "Сохранение…";
   try {
-    const res = await fetch("/api/version", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: ver }) });
-    if (!res.ok) {
-      showAppNotice(await fetchServerError(res));
-      return;
-    }
-    const data = await parseJsonOrThrow(res);
-    if (!data.success) {
-      showAppNotice(data.error || "Ошибка сохранения версии");
-      return;
-    }
-    localStorage.setItem(VERSION_KEY, ver);
-    applyAppVersion(ver);
-    showAppNotice(`Версия v${ver} опубликована. Остальные пользователи получат уведомление об обновлении.`, { type: "success" });
+    const response = await fetch("/api/app-version", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ webVersion, apkVersion, apkUrl, releaseNotes }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.success) throw new Error(data?.error || "Не удалось сохранить версии приложения.");
+    latestAppVersionConfig = data.config;
+    localStorage.setItem(VERSION_KEY, normalizeVersion(document.querySelector('meta[name="application-version"]')?.content || APP_BUILD_VERSION));
+    if (status) status.textContent = "Версии и описание изменений сохранены в config/app_version.";
+    showAppNotice("Настройки обновлений сохранены.", { type: "success" });
     clearAdminDirty("settings");
-  } catch (e) {
-    showAppNotice("Ошибка соединения с сервером: " + (e.message || e));
+    await checkAppVersion();
+  } catch (error) {
+    if (status) status.textContent = error?.message || "Не удалось сохранить настройки.";
+    showAppNotice(error?.message || "Ошибка соединения с сервером.", { type: "error" });
+  }
+}
+async function sendAdminBroadcastPush(event) {
+  event?.preventDefault?.();
+  const titleInput = document.getElementById("adminBroadcastTitle");
+  const bodyInput = document.getElementById("adminBroadcastBody");
+  const status = document.getElementById("adminBroadcastStatus");
+  const button = document.getElementById("adminBroadcastSubmit");
+  const title = String(titleInput?.value || "").trim();
+  const body = String(bodyInput?.value || "").trim();
+  if (!title || !body) {
+    showAppNotice("Заполните заголовок и текст Push-уведомления.", { type: "error" });
+    return;
+  }
+  if (button) button.disabled = true;
+  if (status) status.textContent = "Отправка…";
+  try {
+    const response = await fetch("/api/broadcast-push", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, body }),
+    });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.success) throw new Error(data?.error || "Не удалось отправить уведомление.");
+    if (status) status.textContent = "Рассылка записана в config/broadcast_push; активные Android-клиенты увидят её при следующем опросе.";
+    showAppNotice("Рассылка сохранена; активные Android-клиенты получат её при следующем опросе.", { type: "success" });
+    clearAdminDirty("settings");
+  } catch (error) {
+    if (status) status.textContent = error?.message || "Ошибка отправки.";
+    showAppNotice(error?.message || "Не удалось отправить уведомление.", { type: "error" });
+  } finally {
+    if (button) button.disabled = false;
   }
 }
 function getOrCreateClientChatId() {
@@ -5560,6 +6050,7 @@ function switchAdminView(view, options = {}) {
   else if (view === "nav") fillNavTabsAdminFields(currentSiteSettings?.nav_tabs);
   else if (view === "settings") {
     initAppVersion();
+    loadAdminAppVersionConfig();
     fillHeroAdminFields();
     loadAdminAdventConfig();
     loadWinterEffects(true);
@@ -5606,7 +6097,7 @@ function saveCurrentAdminView() {
   else if (view === "settings") {
     if (id.startsWith("adminAdvent")) saveAdminAdventConfig();
     else if (id === "adminWinterIntensity") saveAdminWinterEffects();
-    else if (id === "adminCustomVersionInput") saveAdminSiteVersion();
+    else if (["adminCustomVersionInput", "adminApkVersionInput", "adminApkUrlInput", "adminReleaseNotesInput"].includes(id)) saveAdminSiteVersion();
     else if (id.toLowerCase().includes("hero")) saveHeroSettings();
     else if (id === "adminGlassVolume" || id === "adminGlassDepth") saveLiquidGlassSettings();
     else showAppToast("Для этого поля используйте кнопку сохранения в его секции.");
@@ -8554,6 +9045,7 @@ async function claimDailyStreakReward(event) {
     renderUserProfile(user);
     renderProfileSection();
     if (Number(data.reward?.spins) > 0) window.loadWheels?.();
+    void scheduleDailyStreakReminder(data.state, data);
     const rewardText = String(data.reward?.title || `Награда дня ${data.day}`);
     showAppNotice?.(`Награда дня ${data.day} получена: ${rewardText}${data.reward?.promoCode ? ` · код ${data.reward.promoCode} показан в профиле` : ""}`, { type: "success" });
   } catch (error) {
@@ -9158,7 +9650,32 @@ function preserveLiveUiPosition(callback) {
 function applyPolledProducts(products) {
   if (!Array.isArray(products)) return false;
   const cached = Array.isArray(window.cachedProducts) ? window.cachedProducts : readStoreCache("products");
-  if (!livePollValueChanged(products, Array.isArray(cached) ? cached : null)) return false;
+  const productsChanged = livePollValueChanged(products, Array.isArray(cached) ? cached : null);
+  const productIds = products.map((item) => String(item?.id || "")).filter(Boolean);
+  const notificationKey = "fedriko_seen_catalog_products";
+  let known = null;
+  try {
+    const stored = localStorage.getItem(notificationKey);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) known = new Set(parsed.map(String));
+    }
+  } catch (_) {}
+  if (known && productsChanged) {
+    products.filter((item) => {
+      const id = String(item?.id || "");
+      return id && !known.has(id) && !item?.hidden;
+    }).slice(0, 3).forEach((item) => {
+      const id = String(item.id);
+      void notifyNativeSystem("Новый товар в Fedriko Shops", String(item.title || "Новый товар появился в каталоге."), {
+        key: `product:${id}`,
+        extra: { type: "new_product", productId: id },
+      });
+    });
+  }
+  const mergedIds = [...new Set([...(known ? [...known] : []), ...productIds])].slice(-500);
+  try { localStorage.setItem(notificationKey, JSON.stringify(mergedIds)); } catch (_) {}
+  if (!productsChanged) return false;
   const grid = document.getElementById("productsGrid");
   if (liveSyncWouldOverwriteInput(grid)) return false;
   preserveLiveUiPosition(() => {
@@ -9209,6 +9726,13 @@ function applyPolledUser(user) {
   if (!livePollValueChanged(nextSnapshot, previousSnapshot)) return false;
   const previousBalance = sameUser ? Number(current.balance) || 0 : null;
   const nextBalance = Number(nextUser.balance) || 0;
+  if (previousBalance !== null && nextBalance > previousBalance) {
+    const credited = nextBalance - previousBalance;
+    void notifyNativeSystem("Баланс пополнен", `На ваш баланс Fedriko Shops зачислено +${new Intl.NumberFormat("ru-RU").format(credited)} ₽.`, {
+      key: `balance:${user.id}:${nextBalance}:${Date.now()}`,
+      extra: { type: "balance_credit" },
+    });
+  }
   const profileFieldsChanged = !sameUser
     || stableJsonSnapshot(liveProfileRenderSnapshot(current)) !== stableJsonSnapshot(liveProfileRenderSnapshot(nextUser));
   window.currentFirebaseUser = nextUser;
@@ -9265,6 +9789,55 @@ function applyPolledAdminAdventConfig(config) {
   if (status) status.textContent = "Настройки обновлены";
   return true;
 }
+function processLiveBroadcastNotification(data) {
+  const push = data?.broadcastPush;
+  if (!push?.title || !push?.body) return;
+  const createdAt = Number(push.createdAt) || 0;
+  if (!createdAt) return;
+  const key = `${createdAt}:${String(push.title)}:${String(push.body)}`;
+  let previous = "";
+  try { previous = localStorage.getItem("fedriko_seen_broadcast_push") || ""; } catch (_) {}
+  if (previous === key) return;
+  if (previous || Date.now() - createdAt <= 7 * 24 * 60 * 60 * 1000) {
+    void notifyNativeSystem(push.title, push.body, { key: `broadcast:${key}`, extra: { type: "broadcast" } });
+  }
+  try { localStorage.setItem("fedriko_seen_broadcast_push", key); } catch (_) {}
+}
+function processLiveAdminChatNotifications(data) {
+  const uid = String(data?.user?.id || window.currentFirebaseUser?.id || "");
+  if (!uid || !Array.isArray(data?.chatUpdates)) return;
+  const storageKey = `fedriko_seen_admin_chats_${uid}`;
+  let raw = null;
+  try { raw = localStorage.getItem(storageKey); } catch (_) {}
+  let seen = {};
+  try { const parsed = raw ? JSON.parse(raw) : {}; if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) seen = parsed; } catch (_) {}
+  const firstPoll = !raw;
+  const now = Date.now();
+  let firstPollNotices = 0;
+  const updates = [...data.chatUpdates].sort((a, b) => (Number(b.lastMessageAt) || 0) - (Number(a.lastMessageAt) || 0));
+  for (const chat of updates) {
+    const chatId = String(chat?.chatId || "");
+    const messageId = String(chat?.lastMessageId || "");
+    if (!chatId || !messageId) continue;
+    const oldMessageId = String(seen[chatId] || "");
+    const messageAt = Number(chat.lastMessageAt) || 0;
+    const isNew = oldMessageId ? oldMessageId !== messageId : firstPoll && messageAt > 0 && now - messageAt < 48 * 60 * 60 * 1000 && firstPollNotices < 3;
+    if (isNew) {
+      if (!oldMessageId) firstPollNotices++;
+      void notifyNativeSystem("Ответ в чате Fedriko Shops", String(chat.lastMessageText || "Персонал ответил на ваше сообщение."), {
+        key: `chat:${uid}:${chatId}:${messageId}`,
+        extra: { type: "admin_chat_reply", chatId },
+      });
+    }
+    seen[chatId] = messageId;
+  }
+  const entries = Object.entries(seen).slice(-100);
+  try { localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(entries))); } catch (_) {}
+}
+function processLiveSystemNotifications(data) {
+  processLiveBroadcastNotification(data);
+  processLiveAdminChatNotifications(data);
+}
 async function pollLiveSyncData() {
   if (document.hidden || liveSyncPollInFlight || navigator.onLine === false) return;
   liveSyncPollInFlight = true;
@@ -9279,6 +9852,7 @@ async function pollLiveSyncData() {
     if (currentUid !== requestUid) return;
     if (data.authenticated && (!requestUid || (data.user?.id && String(data.user.id) !== requestUid))) return;
     if (!data.authenticated && requestUid) return;
+    processLiveSystemNotifications(data);
     if (Array.isArray(data.products)) applyPolledProducts(data.products);
     if (Array.isArray(data.ranks)) applyPolledRanks(data.ranks);
     if (data.authenticated && data.user) applyPolledUser(data.user);

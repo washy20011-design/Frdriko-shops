@@ -2,6 +2,11 @@
   "appId": "com.fedrikoshops.app",
   "appName": "Fedriko Shops",
   "webDir": "www",
+  "server": {
+    "url": "https://fedriko-shops-69a15.web.app",
+    "errorPath": "index.html?offline=1",
+    "cleartext": false
+  },
   "android": {
     "allowMixedContent": false
   }

@@ -481,6 +481,26 @@ async function main() {
 
   await assertSucceeds(getDoc(doc(customerDb, "config", "advent")));
   await assertSucceeds(getDoc(doc(customerDb, "config", "winter")));
+  await assertSucceeds(getDoc(doc(customerDb, "config", "app_version")));
+  await assertSucceeds(getDoc(doc(customerDb, "config", "broadcast_push")));
+  await assertSucceeds(setDoc(doc(adminDb, "config", "app_version"), {
+    webVersion: "1.6.7", apkVersion: "1.6.7", apkUrl: "https://updates.example.test/FedrikoShops.apk",
+    releaseNotes: "Обновление приложения", updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(customerDb, "config", "app_version"), {
+    webVersion: "9.9.9", apkVersion: "9.9.9", apkUrl: "", releaseNotes: "Подмена", updatedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(adminDb, "config", "app_version"), {
+    webVersion: "not-a-version", apkVersion: "1.6.7", apkUrl: "http://updates.example.test/app.apk",
+    releaseNotes: "Некорректная версия", updatedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(adminDb, "config", "broadcast_push"), {
+    title: "Новости Fedriko Shops", body: "Появилось обновление.", createdAt: serverTimestamp(),
+  }));
+  await assertSucceeds(getDoc(doc(customerDb, "config", "broadcast_push")));
+  await assertFails(setDoc(doc(customerDb, "config", "broadcast_push"), {
+    title: "Подмена", body: "Нельзя писать от имени администратора.", createdAt: serverTimestamp(),
+  }));
   await assertFails(getDoc(doc(customerDb, "config", "store")));
   await assertFails(setDoc(doc(customerDb, "config", "winter"), { mode: "blizzard", intensity: 4 }));
   await assertFails(setDoc(doc(creatorDb, "config", "winter"), { mode: "blizzard", intensity: 4 }));

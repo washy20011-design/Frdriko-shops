@@ -40,6 +40,14 @@ jobs:
           java-version: "21"
           cache: gradle
 
+      # Keep the debug certificate stable across sideloaded OTA builds.
+      # This is for debug APK updates only, not a production release key.
+      - name: Restore stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: fedriko-android-debug-keystore-v1
+
       - name: Install JavaScript dependencies
         run: npm ci
 
@@ -54,6 +62,9 @@ jobs:
 
       - name: Check wheel spin API contract
         run: npm run test:wheel-contract
+
+      - name: Check app update and notification contract
+        run: npm run test:app-update-contract
 
       - name: Test Firestore security rules in the emulator
         run: |
@@ -96,7 +107,7 @@ jobs:
         run: |
           mkdir -p artifacts
           cp capacitor-apk/android/app/build/outputs/apk/debug/app-debug.apk artifacts/FedrikoShops-debug.apk
-          zip -qr artifacts/FedrikoShops-source.zip capacitor-apk functions firestore.rules firebase.json FIRESTORE_DEPLOY.md \
+          zip -qr artifacts/FedrikoShops-source.zip capacitor-apk functions .firebaserc firestore.rules firestore.indexes.json firebase.json FIRESTORE_DEPLOY.md \
             -x 'capacitor-apk/node_modules/*' \
                'functions/node_modules/*' \
                'capacitor-apk/android/.gradle/*' \
