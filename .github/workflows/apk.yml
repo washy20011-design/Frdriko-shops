@@ -59,7 +59,19 @@ jobs:
         run: npx cap sync android
 
       - name: Build debug APK
-        run: ./android/gradlew --no-daemon -p android assembleDebug
+        run: |
+          if ./android/gradlew --no-daemon -p android assembleDebug > /tmp/android-build.log 2>&1; then
+            cat /tmp/android-build.log
+          else
+            result=$?
+            cat /tmp/android-build.log
+            while IFS= read -r line; do
+              line=${line//'%'/'%25'}
+              line=${line//$'\r'/'%0D'}
+              echo "::error title=Android build log::$line"
+            done < <(tail -n 25 /tmp/android-build.log)
+            exit "$result"
+          fi
 
       - name: Prepare APK and source archive
         working-directory: .
