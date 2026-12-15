@@ -7,6 +7,7 @@
     "android:add": "cap add android",
     "android:sync": "cap sync android",
     "android:debug": "cap sync android && cd android && ./gradlew assembleDebug",
+    "test:offline-config": "node tools/offline-config.test.mjs",
     "test:firestore-rules": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-fedriko-shops --config ../firebase.json --only firestore \"node tools/firestore-rules.test.mjs\""
   },
   "dependencies": {

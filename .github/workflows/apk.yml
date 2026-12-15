@@ -40,6 +40,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Test Advent configuration and reward validation
+        run: npm run test:offline-config
+
       - name: Test Firestore security rules in the emulator
         run: |
           if npm run test:firestore-rules > /tmp/firestore-rules.log 2>&1; then

@@ -71,6 +71,25 @@ async function seedProfiles() {
 
 function makeAdventConfig({ testMode = false } = {}) {
   const now = Date.now();
+  const rewards = [
+    { type: "balance", amount: 20, title: "+20 ₽ на баланс" },
+    { type: "balance", amount: 10, title: "+10 ₽ на баланс" },
+    { type: "credit", amount: 1, creditType: "skins", title: "Бесплатный скин" },
+    { type: "credit", amount: 1, creditType: "avatars", title: "Бесплатная аватарка" },
+    { type: "spins", amount: 1, wheelId: "wheel_paid_20", title: "Прокрут Премиум" },
+    { type: "spins", amount: 1, wheelId: "wheel_ranks_basic", title: "Прокрут колеса званий" },
+    { type: "balance", amount: 15, title: "+15 ₽ на баланс" },
+    { type: "credit", amount: 2, creditType: "skins", title: "2 бесплатных скина" },
+    { type: "credit", amount: 3, creditType: "avatars", title: "3 бесплатные аватарки" },
+    { type: "spins", amount: 2, wheelId: "wheel_paid_20", title: "2 прокрута Премиум" },
+    { type: "rank", amount: 3, rankId: "silver", title: "Fedriko Status на 3 дня" },
+    { type: "balance", amount: 5, title: "+5 ₽ на баланс" },
+    { type: "credit", amount: 1, creditType: "packs", title: "Бесплатный ресурс-пак" },
+    { type: "discount", amount: 15, title: "Скидка 15% на следующую покупку" },
+    { type: "credit", amount: 1, creditType: "skins", title: "Бесплатный скин" },
+    { type: "disabled", amount: 0, title: "Награда дня 16 — настройте в панели" },
+    { type: "disabled", amount: 0, title: "Награда дня 17 — настройте в панели" },
+  ];
   return {
     enabled: true,
     startYear: 2026,
@@ -79,20 +98,20 @@ function makeAdventConfig({ testMode = false } = {}) {
     seasonEndDate: "2027-01-05",
     timezone: "Europe/Samara",
     testMode,
-    days: Array.from({ length: 17 }, (_, index) => {
+    days: rewards.map((reward, index) => {
       const day = index + 1;
-      const isSpin = day === 2;
       return {
+        ...reward,
         day,
         date: new Date(Date.UTC(2026, 11, 19 + day)).toISOString().slice(0, 10),
         opensAt: Timestamp.fromMillis(now - 60 * 60 * 1000),
         closesAt: Timestamp.fromMillis(now + 60 * 60 * 1000),
-        title: isSpin ? "Прокрутка" : "25 ₽ на баланс",
-        type: isSpin ? "spins" : "balance",
-        amount: isSpin ? 1 : 25,
-        wheelId: isSpin ? "wheel_paid_20" : null,
+        wheelId: reward.wheelId || null,
+        creditType: reward.creditType || null,
+        rankId: reward.rankId || null,
         enabled: true,
-        wide: [10, 12, 17].includes(day),
+        claimable: day <= 15 && reward.type !== "disabled",
+        wide: day === 12,
       };
     }),
   };
@@ -388,12 +407,12 @@ async function main() {
     day: 1,
     date: "2026-12-20",
     type: "balance",
-    amount: 25,
+    amount: 20,
     wheelId: null,
     claimedAt: serverTimestamp(),
   });
   balanceClaimBatch.update(customerProfileRef, {
-    balance: topup.amount + 25,
+    balance: topup.amount + 20,
     updatedAt: serverTimestamp(),
     adventLastClaimDate: "2026-12-20",
     adventLastClaimSeasonStartYear: 2026,
@@ -402,16 +421,16 @@ async function main() {
   await assertSucceeds(getDocs(collection(customerDb, "users", "customer", "adventClaims")));
   await assertFails(setDoc(customerClaimRef, {
     uid: "customer", seasonStartYear: 2026, day: 1, date: "2026-12-20",
-    type: "balance", amount: 25, wheelId: null, claimedAt: serverTimestamp(),
+    type: "balance", amount: 20, wheelId: null, claimedAt: serverTimestamp(),
   }));
   await assertFails(updateDoc(customerProfileRef, {
-    balance: topup.amount + 50,
+    balance: topup.amount + 40,
     updatedAt: serverTimestamp(),
     adventLastClaimDate: "2026-12-21",
     adventLastClaimSeasonStartYear: 2026,
   }));
   const rewardedUser = await getDoc(customerProfileRef);
-  assert.equal(rewardedUser.data().balance, topup.amount + 25, "an eligible advent claim credits only the configured balance reward");
+  assert.equal(rewardedUser.data().balance, topup.amount + 20, "an eligible advent claim credits only the configured balance reward");
 
   const testCalendar = makeAdventConfig({ testMode: true });
   await assertFails(setDoc(doc(creatorDb, "config", "advent"), testCalendar));
@@ -429,6 +448,35 @@ async function main() {
     type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
   }));
 
+  await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-22"), {
+    uid: "customer", seasonStartYear: 2026, day: 3, date: "2026-12-22",
+    type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null, claimedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-22"), {
+    uid: "admin", seasonStartYear: 2026, day: 3, date: "2026-12-22",
+    type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null, claimedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-23"), {
+    uid: "admin", seasonStartYear: 2026, day: 4, date: "2026-12-23",
+    type: "credit", amount: 1, wheelId: null, creditType: "packs", rankId: null, claimedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-30"), {
+    uid: "admin", seasonStartYear: 2026, day: 11, date: "2026-12-30",
+    type: "rank", amount: 3, wheelId: null, creditType: null, rankId: "silver", claimedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-02"), {
+    uid: "admin", seasonStartYear: 2026, day: 14, date: "2027-01-02",
+    type: "discount", amount: 15, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-04"), {
+    uid: "admin", seasonStartYear: 2026, day: 16, date: "2027-01-04",
+    type: "balance", amount: 50, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-05"), {
+    uid: "admin", seasonStartYear: 2026, day: 17, date: "2027-01-05",
+    type: "balance", amount: 50, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
+  }));
+
   await createSupportChat(customerDb, "customer");
   await assertSucceeds(sendMessage(supportDb, "customer", "support", "Поддержка на связи.", { fromAdmin: true }));
   await assertFails(sendMessage(supportDb, "customer", "support", "Оплата подтверждена.", { fromAdmin: true, isSystem: true }));
@@ -437,7 +485,7 @@ async function main() {
 
   await assertSucceeds(getDoc(doc(adminDb, "orders", order.orderId)));
   await assertSucceeds(getDocs(query(collection(adminDb, "chats"), limit(10))));
-  console.log("Firestore Rules Emulator tests passed: private store access, admin-only config, immutable advent claims, atomic balance rewards, test-mode admin checks, customer isolation, top-up credit, and staff chat access.");
+  console.log("Firestore Rules Emulator tests passed: private store access, admin-only config, immutable Advent claims for balance/items/ranks/discounts/spins, atomic balance rewards, unavailable days 16–17, test-mode admin checks, customer isolation, top-up credit, and staff chat access.");
 }
 
 try {

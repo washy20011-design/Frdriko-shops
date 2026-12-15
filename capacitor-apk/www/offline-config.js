@@ -8,24 +8,36 @@ export const WINTER_INTENSITIES = Object.freeze({
 });
 
 const DEFAULT_ADVENT_REWARDS = Object.freeze([
-  { type: "spins", amount: 1, wheelId: "wheel_paid_20", title: "Прокрутка Премиум-колеса" },
-  { type: "balance", amount: 10, title: "10 ₽ на баланс" },
-  { type: "spins", amount: 1, wheelId: "wheel_ranks_basic", title: "Прокрутка колеса званий" },
-  { type: "balance", amount: 15, title: "15 ₽ на баланс" },
-  { type: "spins", amount: 1, wheelId: "wheel_paid_20", title: "Прокрутка Премиум-колеса" },
-  { type: "balance", amount: 20, title: "20 ₽ на баланс" },
-  { type: "spins", amount: 1, wheelId: "wheel_ranks_basic", title: "Прокрутка колеса званий" },
-  { type: "balance", amount: 25, title: "25 ₽ на баланс" },
-  { type: "spins", amount: 2, wheelId: "wheel_paid_20", title: "Две прокрутки Премиум-колеса" },
-  { type: "balance", amount: 30, title: "30 ₽ на баланс" },
-  { type: "spins", amount: 1, wheelId: "wheel_ranks_basic", title: "Прокрутка колеса званий" },
-  { type: "balance", amount: 50, title: "50 ₽ на баланс" },
-  { type: "spins", amount: 2, wheelId: "wheel_paid_20", title: "Две прокрутки Премиум-колеса" },
-  { type: "balance", amount: 40, title: "40 ₽ на баланс" },
-  { type: "spins", amount: 2, wheelId: "wheel_ranks_basic", title: "Две прокрутки колеса званий" },
-  { type: "balance", amount: 60, title: "60 ₽ на баланс" },
-  { type: "balance", amount: 100, title: "Главный подарок: 100 ₽ на баланс" },
+  { type: "balance", amount: 20, title: "+20 ₽ на баланс", icon: "star" },
+  { type: "balance", amount: 10, title: "+10 ₽ на баланс", icon: "star" },
+  { type: "credit", amount: 1, creditType: "skins", title: "Бесплатный скин", icon: "card" },
+  { type: "credit", amount: 1, creditType: "avatars", title: "Бесплатная аватарка", icon: "card" },
+  { type: "spins", amount: 1, wheelId: "wheel_paid_20", title: "Прокрут Премиум", icon: "star" },
+  { type: "spins", amount: 1, wheelId: "wheel_ranks_basic", title: "Прокрут колеса званий", icon: "star" },
+  { type: "balance", amount: 15, title: "+15 ₽ на баланс", icon: "star" },
+  { type: "credit", amount: 2, creditType: "skins", title: "2 бесплатных скина", icon: "card" },
+  { type: "credit", amount: 3, creditType: "avatars", title: "3 бесплатные аватарки", icon: "card" },
+  { type: "spins", amount: 2, wheelId: "wheel_paid_20", title: "2 прокрута Премиум", icon: "star" },
+  { type: "rank", amount: 3, rankId: "silver", title: "Fedriko Status на 3 дня", icon: "status" },
+  { type: "balance", amount: 5, title: "+5 ₽ на баланс", icon: "star" },
+  { type: "credit", amount: 1, creditType: "packs", title: "Бесплатный ресурс-пак", icon: "card" },
+  { type: "discount", amount: 15, title: "Скидка 15% на следующую покупку", icon: "card" },
+  { type: "credit", amount: 1, creditType: "skins", title: "Бесплатный скин", icon: "card" },
+  { type: "disabled", amount: 0, title: "Награда дня 16 — настройте в панели", icon: "card" },
+  { type: "disabled", amount: 0, title: "Награда дня 17 — настройте в панели", icon: "card" },
 ]);
+
+const ADVENT_DAY_TONES = Object.freeze(["red", "green", "blue", "orange", "purple"]);
+const ADVENT_REWARD_TYPES = Object.freeze(["balance", "credit", "spins", "rank", "discount", "disabled"]);
+const ADVENT_CREDIT_TYPES = Object.freeze(["skins", "avatars", "packs"]);
+const ADVENT_RANK_IDS = Object.freeze(["bronze", "silver", "gold", "diamond", "platinum"]);
+const ADVENT_ICON_TYPES = Object.freeze(["star", "card", "status"]);
+
+function defaultAdventIcon(type) {
+  if (type === "balance" || type === "spins") return "star";
+  if (type === "rank") return "status";
+  return "card";
+}
 
 function trimString(value, max = 100) {
   return String(value ?? "").trim().slice(0, max);
@@ -128,23 +140,52 @@ export function buildAdventConfig(raw, { timestampFromMillis = (value) => value 
     const day = index + 1;
     if (!source || Number(source.day) !== day) throw new Error("Дни календаря должны идти по порядку от 1 до 17.");
     const type = String(source.type || "");
-    if (!["balance", "spins"].includes(type)) {
-      throw new Error(`Для дня ${day} доступны только награды балансом или прокрутками.`);
+    if (!ADVENT_REWARD_TYPES.includes(type) || (type === "disabled" && day <= 15)) {
+      throw new Error(`Для дня ${day} выберите поддерживаемый тип награды.`);
     }
-    const amount = Number(source.amount);
-    const maxAmount = type === "balance" ? 100000 : 100;
-    if (!Number.isInteger(amount) || amount < 1 || amount > maxAmount) {
+    const amount = type === "disabled" ? 0 : Number(type === "discount" ? (source.amount ?? source.percent) : source.amount);
+    const maxAmount = {
+      balance: 100000,
+      credit: 100,
+      spins: 100,
+      rank: 365,
+      discount: 100,
+      disabled: 0,
+    }[type];
+    if (type !== "disabled" && (!Number.isInteger(amount) || amount < 1 || amount > maxAmount)) {
       throw new Error(`Проверьте количество награды в дне ${day}.`);
     }
+
     const wheelId = type === "spins" ? String(source.wheelId || "") : null;
     if (type === "spins" && !["wheel_paid_20", "wheel_ranks_basic"].includes(wheelId)) {
       throw new Error(`Для дня ${day} выберите доступное колесо.`);
     }
+    const creditType = type === "credit" ? String(source.creditType || "") : null;
+    if (type === "credit" && !ADVENT_CREDIT_TYPES.includes(creditType)) {
+      throw new Error(`Для дня ${day} выберите тип бесплатного товара.`);
+    }
+    const rankId = type === "rank" ? String(source.rankId || "") : null;
+    if (type === "rank" && !ADVENT_RANK_IDS.includes(rankId)) {
+      throw new Error(`Для дня ${day} выберите доступное звание.`);
+    }
+    const icon = trimString(source.icon, 16) || defaultAdventIcon(type);
+    if (!ADVENT_ICON_TYPES.includes(icon)) throw new Error(`Для дня ${day} выберите доступную иконку.`);
+
     const date = dates[index];
     const nextDate = dateForAdventDay(startYear, day + 1);
     const opensAtMillis = zonedMidnightMillis(date, timezone);
     const closesAtMillis = zonedMidnightMillis(nextDate, timezone);
-    const fallbackTitle = type === "balance" ? `${amount} ₽ на баланс` : `${amount} прокрут. колеса`;
+    const fallbackTitle = type === "balance"
+      ? `${amount} ₽ на баланс`
+      : type === "spins"
+        ? `${amount} прокрут. колеса`
+        : type === "credit"
+          ? `Бесплатный товар: ${creditType}`
+          : type === "rank"
+            ? `Звание ${rankId} на ${amount} дн.`
+            : type === "discount"
+              ? `Скидка ${amount}% на следующую покупку`
+              : `Награда дня ${day} — настройте в панели`;
     return {
       day,
       date,
@@ -153,9 +194,15 @@ export function buildAdventConfig(raw, { timestampFromMillis = (value) => value 
       title: trimString(source.title, 100) || fallbackTitle,
       type,
       amount,
+      ...(type === "discount" ? { percent: amount } : {}),
       wheelId,
+      creditType,
+      rankId,
+      icon,
+      tone: ADVENT_DAY_TONES[index % ADVENT_DAY_TONES.length],
       enabled: source.enabled !== false,
-      wide: [10, 12, 17].includes(day),
+      claimable: day <= 15 && type !== "disabled",
+      wide: day === 12,
     };
   });
   return {
@@ -177,6 +224,9 @@ export function createDefaultAdventConfig({ timestampFromMillis = (value) => val
     type: reward.type,
     amount: reward.amount,
     ...(reward.wheelId ? { wheelId: reward.wheelId } : {}),
+    ...(reward.creditType ? { creditType: reward.creditType } : {}),
+    ...(reward.rankId ? { rankId: reward.rankId } : {}),
+    icon: reward.icon,
     enabled: true,
   }));
   return buildAdventConfig(

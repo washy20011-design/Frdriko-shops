@@ -337,11 +337,23 @@ async function adventStatusPayload({ resolvedRole } = {}) {
     claims = snapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }));
   }
   const claimedByDate = new Map(claims.map((claim) => [String(claim.date || claim.id), claim]));
-  const bonuses = { spins: {} };
+  const bonuses = { skins: 0, avatars: 0, packs: 0, spins: {}, discounts: [], rank: null, rankExpiresAt: 0 };
   for (const claim of claims) {
-    if (claim.type !== "spins" || !claim.wheelId) continue;
-    const wheelId = String(claim.wheelId);
-    bonuses.spins[wheelId] = (Number(bonuses.spins[wheelId]) || 0) + Math.max(0, Number(claim.amount) || 0);
+    const amount = Math.max(0, Number(claim.amount) || 0);
+    if (claim.type === "spins" && claim.wheelId) {
+      const wheelId = String(claim.wheelId);
+      bonuses.spins[wheelId] = (Number(bonuses.spins[wheelId]) || 0) + amount;
+    } else if (claim.type === "credit" && ["skins", "avatars", "packs"].includes(claim.creditType)) {
+      bonuses[claim.creditType] += amount;
+    } else if (claim.type === "discount") {
+      bonuses.discounts.push({ id: String(claim.date || claim.id), percent: amount });
+    } else if (claim.type === "rank" && claim.rankId) {
+      const expiresAt = timestampMillis(claim.claimedAt) + amount * 86400000;
+      if (expiresAt > bonuses.rankExpiresAt) {
+        bonuses.rank = String(claim.rankId);
+        bonuses.rankExpiresAt = expiresAt;
+      }
+    }
   }
   const now = Date.now();
   const days = config.days.map((day) => {
@@ -349,6 +361,7 @@ async function adventStatusPayload({ resolvedRole } = {}) {
     let status = "locked";
     if (!config.enabled || !day.enabled) status = "disabled";
     else if (claim) status = "claimed";
+    else if (day.claimable !== true) status = now < Number(day.opensAt) ? "locked" : "disabled";
     else if (config.testMode) status = isAdmin ? "available" : "disabled";
     else if (now < Number(day.opensAt)) status = "locked";
     else if (now >= Number(day.closesAt)) status = "expired";
@@ -372,6 +385,9 @@ async function adventStatusPayload({ resolvedRole } = {}) {
 function assertAdventClaimWindow(config, day, isAdmin, now = Date.now()) {
   if (!config.enabled) throw Object.assign(new Error("Подарочный календарь сейчас выключен."), { status: 409 });
   if (!day || !day.enabled) throw Object.assign(new Error("Для этого дня награда не настроена."), { status: 409 });
+  if (day.claimable !== true || day.type === "disabled") {
+    throw Object.assign(new Error("Эта награда пока недоступна."), { status: 409 });
+  }
   if (config.testMode) {
     if (!isAdmin) throw Object.assign(new Error("Тестовый режим доступен только администраторам."), { status: 403 });
     return;
@@ -406,7 +422,14 @@ async function claimAdventReward(body) {
     const config = normalizeAdventConfig(normalizeFirestoreValue(configSnapshot.data()));
     const day = config.days[dayNumber - 1];
     assertAdventClaimWindow(config, day, isAdmin);
-    if (day.date !== requestedDay.date || day.type !== requestedDay.type || day.amount !== requestedDay.amount) {
+    if (
+      day.date !== requestedDay.date ||
+      day.type !== requestedDay.type ||
+      day.amount !== requestedDay.amount ||
+      day.wheelId !== requestedDay.wheelId ||
+      day.creditType !== requestedDay.creditType ||
+      day.rankId !== requestedDay.rankId
+    ) {
       throw Object.assign(new Error("Настройки календаря изменились. Обновите календарь и повторите попытку."), { status: 409 });
     }
     const claim = {
@@ -417,6 +440,8 @@ async function claimAdventReward(body) {
       type: day.type,
       amount: day.amount,
       wheelId: day.wheelId,
+      creditType: day.creditType,
+      rankId: day.rankId,
       claimedAt: serverTimestamp(),
     };
     transaction.set(claimRef, claim);
@@ -432,7 +457,14 @@ async function claimAdventReward(body) {
         adventLastClaimSeasonStartYear: config.seasonStartYear,
       });
     }
-    claimedReward = { title: day.title, type: day.type, amount: day.amount, wheelId: day.wheelId };
+    claimedReward = {
+      title: day.title,
+      type: day.type,
+      amount: day.amount,
+      wheelId: day.wheelId,
+      creditType: day.creditType,
+      rankId: day.rankId,
+    };
   });
   const status = await adventStatusPayload();
   return { success: true, reward: claimedReward, ...(balance === undefined ? {} : { balance }), status };

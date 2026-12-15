@@ -487,7 +487,8 @@ service cloud.firestore {
       return isActiveAccount()
         && uid == request.auth.uid
         && data.keys().hasOnly([
-          'uid', 'seasonStartYear', 'day', 'date', 'type', 'amount', 'wheelId', 'claimedAt'
+          'uid', 'seasonStartYear', 'day', 'date', 'type', 'amount',
+          'wheelId', 'creditType', 'rankId', 'claimedAt'
         ])
         && data.uid == uid
         && data.seasonStartYear == calendar.seasonStartYear
@@ -500,25 +501,43 @@ service cloud.firestore {
         && data.date == reward.date
         && calendar.enabled == true
         && reward.enabled == true
-        && reward.type in ['balance', 'spins']
+        && reward.get('claimable', reward.day <= 15) == true
+        && reward.type in ['balance', 'spins', 'credit', 'rank', 'discount']
         && data.type == reward.type
         && data.amount is int
         && data.amount == reward.amount
         && reward.amount is int
-        && reward.amount >= 1
-        && data.wheelId == reward.get('wheelId', null)
+        && data.get('wheelId', null) == reward.get('wheelId', null)
+        && data.get('creditType', null) == reward.get('creditType', null)
+        && data.get('rankId', null) == reward.get('rankId', null)
         && data.claimedAt == request.time
         && claimWindowOpen
         && (
           (reward.type == 'balance'
+            && reward.amount >= 1
             && reward.amount <= 100000
             && getAfter(userPath(uid)).data.balance == get(userPath(uid)).data.balance + reward.amount
             && getAfter(userPath(uid)).data.adventLastClaimDate == reward.date
             && getAfter(userPath(uid)).data.adventLastClaimSeasonStartYear == calendar.seasonStartYear)
           ||
           (reward.type == 'spins'
+            && reward.amount >= 1
             && reward.amount <= 100
             && reward.wheelId in ['wheel_paid_20', 'wheel_ranks_basic'])
+          ||
+          (reward.type == 'credit'
+            && reward.amount >= 1
+            && reward.amount <= 100
+            && reward.creditType in ['skins', 'avatars', 'packs'])
+          ||
+          (reward.type == 'rank'
+            && reward.amount >= 1
+            && reward.amount <= 365
+            && reward.rankId in ['bronze', 'silver', 'gold', 'diamond', 'platinum'])
+          ||
+          (reward.type == 'discount'
+            && reward.amount >= 1
+            && reward.amount <= 100)
         );
     }
 
@@ -595,7 +614,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
 
       match /adventClaims/{claimId} {
-        // Immutable claim receipts prevent repeat grants; balance claims must update the wallet atomically.
+        // Immutable receipts prevent repeat grants; balance claims also require an atomic wallet credit.
         allow get, list: if signedIn() && request.auth.uid == uid;
         allow create: if validAdventClaimCreate(uid, claimId);
         allow update, delete: if false;

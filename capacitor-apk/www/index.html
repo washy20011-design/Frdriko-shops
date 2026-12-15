@@ -98,7 +98,7 @@ body.theme-light .header-advent-btn{color:#a8162c;}
 .advent-hero p{color:#75424f;margin:0;max-width:620px;font-size:.9rem;}
 .advent-day-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0;}
 .advent-day-card{position:relative;display:flex;min-height:150px;flex-direction:column;justify-content:space-between;overflow:hidden;padding:13px;border-radius:19px;border:1px solid rgba(180,46,72,.14);background:linear-gradient(145deg,#fff,#fff0f3);box-shadow:0 9px 24px rgba(139,36,59,.08);color:#3b2730;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;}
-.advent-day-card.wide{grid-column:span 2;min-height:168px;background:linear-gradient(125deg,#ffd5df,#fff1f4 58%,#ffdee6);}
+.advent-day-card.wide{grid-column:1/-1;min-height:168px;background:linear-gradient(125deg,#ffd5df,#fff1f4 58%,#ffdee6);}
 .advent-day-card.available{border-color:rgba(221,37,67,.48);box-shadow:0 0 0 2px rgba(230,46,45,.10),0 12px 30px rgba(230,46,45,.18);animation:adventPulse 2.1s ease-in-out infinite;}
 .advent-day-card.claimed{background:linear-gradient(145deg,#e7f8ef,#f7fff9);border-color:rgba(30,150,82,.25);}
 .advent-day-card.locked,.advent-day-card.expired,.advent-day-card.disabled{filter:saturate(.62);}
@@ -129,7 +129,7 @@ body.theme-light .header-advent-btn{color:#a8162c;}
 .holiday-snow-switch input:checked+span::after{transform:translateX(20px);}
 @keyframes adventPulse{0%,100%{box-shadow:0 0 0 1px rgba(230,46,45,.08),0 9px 22px rgba(230,46,45,.12)}50%{box-shadow:0 0 0 4px rgba(230,46,45,.1),0 14px 32px rgba(230,46,45,.22)}}
 @media(max-width:720px){.advent-day-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.advent-day-card{min-height:138px;padding:10px}.advent-day-card.wide{min-height:150px}.advent-admin-days{grid-template-columns:1fr}}
-@media(max-width:440px){.advent-day-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.advent-modal-content{padding:10px!important}.advent-hero{padding:18px 15px}.advent-day-card.wide{grid-column:span 2}}
+@media(max-width:440px){.advent-day-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.advent-modal-content{padding:10px!important}.advent-hero{padding:18px 15px}.advent-day-card.wide{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.advent-day-card.available{animation:none}}
 /* Winter interaction, mobile rendering and calendar polish */
 #holidaySnowCanvas{z-index:800!important;contain:strict;will-change:contents}
@@ -142,14 +142,12 @@ body.holiday-snow-off .holiday-snow-cap{display:none!important}
 .advent-modal-content{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#fff!important;box-shadow:0 20px 65px rgba(70,35,48,.22)!important;scrollbar-gutter:stable;padding:0 22px 20px!important}
 .advent-modal-content>.ui-modal-head{position:sticky;top:0;z-index:20;min-height:58px;margin:0 -22px;padding:8px 22px;background:#fff!important;color:#251820!important;border-bottom:1px solid rgba(0,0,0,.06);box-shadow:0 4px 12px rgba(25,18,22,.07)}
 .advent-modal-content>.advent-hero{margin-top:18px}
-.advent-day-card[data-day="12"]{background:radial-gradient(circle at 86% 18%,rgba(255,226,132,.66),transparent 28%),linear-gradient(118deg,#691326 0%,#d58b1f 28%,#f7cf63 45%,#b01835 68%,#5a0b20 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.58),0 0 0 1px rgba(255,210,102,.72),0 0 30px rgba(239,170,49,.4),0 15px 28px rgba(102,13,36,.24)!important}
-.advent-day-card[data-day="12"] .advent-day-icon{color:#a31534;background:linear-gradient(145deg,#fff7d9,#f5c75f);box-shadow:0 0 0 2px rgba(255,241,190,.55),0 0 18px rgba(255,215,91,.56)}
 .advent-day-card{color:#fff;border-color:rgba(255,255,255,.42);background:linear-gradient(145deg,#ed2844 0%,#950d2a 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 12px 26px rgba(90,13,32,.18)}
 .advent-day-card.wide{background:linear-gradient(115deg,#bf1231,#f0404c 54%,#8e1330);}
-.advent-day-card.advent-tone-1{background:linear-gradient(145deg,#20b875,#075c49)}.advent-day-card.advent-tone-1.wide{background:linear-gradient(115deg,#138a5f,#26c67b,#075c49)}
-.advent-day-card.advent-tone-2{background:linear-gradient(145deg,#337cf2,#1b287a)}.advent-day-card.advent-tone-2.wide{background:linear-gradient(115deg,#1e53b5,#468cf3,#1b287a)}
-.advent-day-card.advent-tone-3{background:linear-gradient(145deg,#ffb434,#cc5410)}.advent-day-card.advent-tone-3.wide{background:linear-gradient(115deg,#da8214,#ffc247,#a63e18)}
-.advent-day-card.advent-tone-4{background:linear-gradient(145deg,#a65bef,#5323a0)}.advent-day-card.advent-tone-4.wide{background:linear-gradient(115deg,#7534bf,#b965ee,#48208d)}
+.advent-day-card.advent-tone-green{background:linear-gradient(145deg,#20b875,#075c49)}.advent-day-card.advent-tone-green.wide{background:linear-gradient(115deg,#138a5f,#26c67b,#075c49)}
+.advent-day-card.advent-tone-blue{background:linear-gradient(145deg,#337cf2,#1b287a)}.advent-day-card.advent-tone-blue.wide{background:linear-gradient(115deg,#1e53b5,#468cf3,#1b287a)}
+.advent-day-card.advent-tone-orange{background:linear-gradient(145deg,#ffb434,#cc5410)}.advent-day-card.advent-tone-orange.wide{background:linear-gradient(115deg,#da8214,#ffc247,#a63e18)}
+.advent-day-card.advent-tone-purple{background:linear-gradient(145deg,#a65bef,#5323a0)}.advent-day-card.advent-tone-purple.wide{background:linear-gradient(115deg,#7534bf,#b965ee,#48208d)}
 .advent-day-card.claimed{background:linear-gradient(145deg,#1ca76b,#07563e)!important;color:#fff}
 .advent-day-card.available{border-color:#fff!important;box-shadow:0 0 0 2px rgba(255,255,255,.48),0 12px 32px rgba(153,14,44,.24)}
 .advent-day-card.locked,.advent-day-card.expired,.advent-day-card.disabled{filter:saturate(.76) brightness(.87)}
@@ -189,8 +187,58 @@ html body.theme-light #spaNav .spa-nav-btn:not(.active){color:#1d1d1f!important}
 html body.theme-light #spaNav .spa-nav-btn:hover{color:#1d1d1f!important;background:rgba(0,0,0,.05)!important}
 html body .advent-modal-content>.ui-modal-head{background:rgba(255,255,255,.62)!important;backdrop-filter:blur(18px) saturate(160%)!important;-webkit-backdrop-filter:blur(18px) saturate(160%)!important;border-bottom:1px solid rgba(255,255,255,.55)!important}
 </style>
+<style id="apk-liquid-glass-calendar">
+/* Keep only the full-width fixed wrappers transparent; glass lives on their capsules. */
+html body.theme-dark .site-header,html body.theme-dark .site-header.scrolled,html body.theme-light .site-header,html body.theme-light .site-header.scrolled{background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html body .advent-modal-content>.ui-modal-head{background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.advent-bonus-panel[hidden]{display:none!important}
+.advent-day-card.advent-tone-red{background:linear-gradient(145deg,#ed2844 0%,#950d2a 100%)}
+
+/* Liquid Glass capsule surfaces: an opaque-enough fallback remains when backdrop filters are absent. */
+html body.theme-dark .header-island,html body.theme-dark #profileBalanceGroup,html body.theme-dark #authLoginBtn,html body.theme-dark #adventCalendarNav,html body.theme-dark #notifBell,html body.theme-dark #headerRightIsland .btn-settings,html body.theme-dark #spaNavWrap,html body.theme-dark #spaNav .spa-nav-btn,html body.theme-dark #adventCalendarModal .ui-modal-head .modal-close{background-color:rgba(255,255,255,.09)!important;background-image:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.035) 48%,rgba(255,255,255,.12))!important;border:1px solid rgba(255,255,255,.48)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.68),inset 0 -1px 0 rgba(255,255,255,.12),0 8px 22px rgba(0,0,0,.24)!important;backdrop-filter:blur(20px) saturate(180%)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important}
+html body.theme-light .header-island,html body.theme-light #profileBalanceGroup,html body.theme-light #authLoginBtn,html body.theme-light #adventCalendarNav,html body.theme-light #notifBell,html body.theme-light #headerRightIsland .btn-settings,html body.theme-light #spaNavWrap,html body.theme-light #spaNav .spa-nav-btn,html body.theme-light #adventCalendarModal .ui-modal-head .modal-close{background-color:rgba(255,255,255,.48)!important;background-image:linear-gradient(145deg,rgba(255,255,255,.88),rgba(255,255,255,.38) 48%,rgba(255,255,255,.66))!important;border:1px solid rgba(255,255,255,.88)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(255,255,255,.34),0 8px 22px rgba(15,23,42,.12)!important;backdrop-filter:blur(20px) saturate(180%)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important}
+html body #headerLeftIsland,html body #headerRightIsland,html body #profileBalanceGroup,html body #authLoginBtn,html body #adventCalendarNav,html body #notifBell,html body #headerRightIsland .btn-settings,html body #spaNavWrap,html body #spaNav .spa-nav-btn,html body #adventCalendarModal .ui-modal-head .modal-close{position:relative;isolation:isolate}
+html body .header-island{overflow:visible!important}
+html body .header-island::before,html body #profileBalanceGroup::before,html body #authLoginBtn::before,html body #adventCalendarNav::before,html body #notifBell::before,html body #headerRightIsland .btn-settings::before,html body #spaNav .spa-nav-btn::before,html body #adventCalendarModal .ui-modal-head .modal-close::before{content:"";position:absolute;inset:1px;z-index:0;pointer-events:none;border-radius:inherit;background:linear-gradient(120deg,rgba(255,255,255,.46),rgba(255,255,255,.12) 28%,transparent 55%,rgba(255,255,255,.22));background-size:220% 180%;background-position:0% 0%;opacity:.74;transition:background-position .45s ease,opacity .25s ease}
+html body #headerLeftIsland>*,html body #headerRightIsland>*,html body #profileBalanceGroup>*,html body #authLoginBtn>*,html body #adventCalendarNav>*,html body #headerRightIsland .btn-settings>*,html body #spaNav .spa-nav-btn>*,html body #adventCalendarModal .ui-modal-head .modal-close>*{position:relative;z-index:1}
+html body #headerRightIsland .notif-anchor{z-index:3!important}
+html body #notifBell>svg{position:relative;z-index:1}
+html body #notifBell>.notif-badge{z-index:2}
+html body #spaNavWrap.liquid-glass::before{filter:none;backdrop-filter:blur(20px) saturate(180%) brightness(1.05);-webkit-backdrop-filter:blur(20px) saturate(180%) brightness(1.05)}
+html body #spaNavWrap.liquid-glass::after{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.08) 37%,rgba(255,255,255,.3) 73%,rgba(255,255,255,.68))}
+html body.theme-light #spaNav .spa-nav-btn:not(.active),html body.theme-light #spaNav .spa-nav-btn:hover{color:#1d1d1f!important}
+html body.theme-dark #spaNav .spa-nav-btn:not(.active){color:rgba(255,255,255,.94)!important}
+html body #adventCalendarModal .ui-modal-head .modal-close{color:#9c1834!important}
+@supports (filter:url(#liquid-glass-shader)){
+  html body .header-island::before,html body #profileBalanceGroup::before,html body #authLoginBtn::before,html body #adventCalendarNav::before,html body #notifBell::before,html body #headerRightIsland .btn-settings::before,html body #spaNav .spa-nav-btn::before,html body #adventCalendarModal .ui-modal-head .modal-close::before,html body #spaNavWrap.liquid-glass::after{filter:url(#liquid-glass-shader)}
+}
+@supports (not (backdrop-filter:blur(1px))) and (not (-webkit-backdrop-filter:blur(1px))){
+  html body.theme-dark .header-island,html body.theme-dark #profileBalanceGroup,html body.theme-dark #authLoginBtn,html body.theme-dark #adventCalendarNav,html body.theme-dark #notifBell,html body.theme-dark #headerRightIsland .btn-settings,html body.theme-dark #spaNavWrap,html body.theme-dark #spaNav .spa-nav-btn,html body.theme-dark #adventCalendarModal .ui-modal-head .modal-close{background-color:rgba(24,24,30,.88)!important}
+  html body.theme-light .header-island,html body.theme-light #profileBalanceGroup,html body.theme-light #authLoginBtn,html body.theme-light #adventCalendarNav,html body.theme-light #notifBell,html body.theme-light #headerRightIsland .btn-settings,html body.theme-light #spaNavWrap,html body.theme-light #spaNav .spa-nav-btn,html body.theme-light #adventCalendarModal .ui-modal-head .modal-close{background-color:rgba(255,255,255,.92)!important}
+}
+@keyframes apkLiquidGlassSheen{0%{background-position:-140% 0%;opacity:.18}55%{opacity:.88}100%{background-position:150% 0%;opacity:.58}}
+html body :is(.header-island,#profileBalanceGroup,#authLoginBtn,#adventCalendarNav,#notifBell,#headerRightIsland .btn-settings,#spaNav .spa-nav-btn,#adventCalendarModal .ui-modal-head .modal-close):active::before{animation:apkLiquidGlassSheen .58s ease-out both}
+html.liquid-glass-scrolling body :is(.header-island,#profileBalanceGroup,#authLoginBtn,#adventCalendarNav,#notifBell,#headerRightIsland .btn-settings,#spaNav .spa-nav-btn,#adventCalendarModal .ui-modal-head .modal-close)::before{animation:apkLiquidGlassSheen .58s ease-out both}
+html.liquid-glass-scrolling body #spaNavWrap.liquid-glass::after{animation:apkLiquidGlassSheen .58s ease-out both}
+@media(prefers-reduced-motion:reduce){html body :is(.header-island,#profileBalanceGroup,#authLoginBtn,#adventCalendarNav,#notifBell,#headerRightIsland .btn-settings,#spaNav .spa-nav-btn,#adventCalendarModal .ui-modal-head .modal-close)::before,html body #spaNavWrap.liquid-glass::after{animation:none!important;transition:none!important}}
+@media(max-width:768px){html body #spaNavWrap,html body .header-island,html body #profileBalanceGroup,html body #authLoginBtn,html body #adventCalendarNav,html body #notifBell,html body #headerRightIsland .btn-settings,html body #spaNav .spa-nav-btn,html body #adventCalendarModal .ui-modal-head .modal-close{backdrop-filter:blur(20px) saturate(180%)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important}}
+</style>
 </head>
 <body class="theme-dark glass-standard">
+<svg id="liquid-glass-shader-defs" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
+  <defs>
+    <filter id="liquid-glass-shader" x="-18%" y="-18%" width="136%" height="136%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="soft-alpha"/>
+      <feComposite in="SourceAlpha" in2="soft-alpha" operator="out" result="glass-edge"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.018 0.024" numOctaves="2" seed="17" result="fluid-map"/>
+      <feGaussianBlur in="fluid-map" stdDeviation="1.4" result="soft-fluid-map"/>
+      <feDisplacementMap in="glass-edge" in2="soft-fluid-map" scale="12" xChannelSelector="R" yChannelSelector="G" result="refracted-edge"/>
+      <feGaussianBlur in="refracted-edge" stdDeviation="0.35" result="soft-refracted-edge"/>
+      <feComposite in="soft-refracted-edge" in2="SourceGraphic" operator="over"/>
+    </filter>
+  </defs>
+</svg>
+<script>(function(){var sheenTimer=0;window.addEventListener('scroll',function(){document.documentElement.classList.add('liquid-glass-scrolling');window.clearTimeout(sheenTimer);sheenTimer=window.setTimeout(function(){document.documentElement.classList.remove('liquid-glass-scrolling');},220);},{passive:true});})();</script>
 <canvas id="holidaySnowCanvas" aria-hidden="true"></canvas>
 <script>(function(){try{document.body.classList.add('holiday-snow-caps');if(localStorage.getItem('fedriko_holiday_snow')==='0')document.body.classList.add('holiday-snow-off');}catch(_){document.body.classList.add('holiday-snow-caps');}})();</script>
 <script>(function(){try{var mode=localStorage.getItem('fedriko_gfx_mode')||'normal';if(mode==='custom'){['gfx-no-blur','gfx-no-glow','gfx-no-float','gfx-spring-anim'].forEach(function(cls){if(localStorage.getItem('fedriko_gfx_'+cls)==='1')document.body.classList.add(cls);});}
@@ -858,8 +906,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
 <div class="modal-overlay" id="adventCalendarModal" hidden onclick="closeAdventCalendar(event)">
   <div class="modal-content advent-modal-content" role="dialog" aria-modal="true" aria-labelledby="adventCalendarTitle" onclick="event.stopPropagation()">
     <div class="ui-modal-head"><h2 class="modal-title" id="adventCalendarTitle" style="margin:0">Новогодний календарь подарков</h2><button type="button" class="modal-close" aria-label="Закрыть календарь" onclick="closeAdventCalendar()"><span data-ui-icon="close"></span></button></div>
-    <div class="advent-hero"><h2>Считай дни до праздника</h2><p id="adventCalendarSubtitle">Открывайте подарок в свой календарный день. Все награды начисляются сразу на аккаунт.</p></div>
-    <div id="adventBonusPanel" class="advent-bonus-panel" aria-live="polite"></div>
+    <div id="adventBonusPanel" class="advent-bonus-panel" aria-live="polite" hidden></div>
     <div id="adventCalendarGrid" class="advent-day-grid" aria-live="polite"><p class="admin-list-empty">Загрузка календаря...</p></div>
     <p id="adventCalendarNotice" role="status" style="min-height:1.4em;color:var(--text-secondary);font-size:.86rem"></p>
   </div>
@@ -1247,7 +1294,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
           </div>
           <div class="admin-card wide" style="grid-column:1/-1">
             <h4>Подарочный календарь</h4>
-            <p style="color:var(--text-secondary);margin:0 0 12px">Настройте 17-дневный сезон, награды балансом или прокрутками и безопасный тестовый режим. Тестовый режим даёт право проверять любые дни только администраторам и не отключает защиту от повторного получения.</p>
+            <p style="color:var(--text-secondary);margin:0 0 12px">Настройте 17-дневный сезон: баланс, бесплатные товары, прокрутки, звание или скидку. Награды 16-го и 17-го дней можно подготовить в панели, но кнопка получения для них останется «Недоступно». Тестовый режим доступен только администраторам и не отключает защиту от повторного получения.</p>
             <div class="advent-settings-row">
               <label><input type="checkbox" id="adminAdventEnabled"> Календарь включён</label>
               <label><input type="checkbox" id="adminAdventTestMode"> Тестовый режим только для администраторов</label>
@@ -2725,7 +2772,7 @@ function closeAdventCalendar(event) {
   document.body.classList.remove("modal-open");
 }
 function adventCacheKey() {
-  return `fedriko_advent_status_v2_${String(window.currentFirebaseUser?.id || "guest").replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+  return `fedriko_advent_status_v3_${String(window.currentFirebaseUser?.id || "guest").replace(/[^a-zA-Z0-9_-]/g, "_")}`;
 }
 async function loadAdventCalendar() {
   const grid = document.getElementById("adventCalendarGrid"),
@@ -2753,6 +2800,7 @@ function adventStatusLabel(day) {
   if (day.status === "available") return "Доступно сегодня";
   if (day.status === "locked") return "Откроется через";
   if (day.status === "expired") return "День завершён";
+  if (day.status === "disabled") return "Недоступно";
   return "Скоро";
 }
 function adventDateLabel(value) {
@@ -2760,51 +2808,21 @@ function adventDateLabel(value) {
   return Number.isNaN(date.getTime()) ? String(value || "") : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" }).format(date);
 }
 function adventRewardSvg(day) {
-  const type = day.type,
-    kind = day.creditType;
+  const icon = String(day.icon || (day.type === "balance" || day.type === "spins" ? "star" : day.type === "rank" ? "status" : "card"));
   const wrap = (content) => `<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">${content}</svg>`;
-  if (type === "balance")
-    return wrap(
-      '<circle cx="24" cy="24" r="17" fill="url(#adventCoin)" stroke="#a66508" stroke-width="2"/><text x="24" y="32" text-anchor="middle" font-size="22" font-weight="900" fill="#9b5710">₽</text><defs><linearGradient id="adventCoin" gradientUnits="userSpaceOnUse" x1="10" y1="8" x2="38" y2="40"><stop stop-color="#fff2a6"/><stop offset=".5" stop-color="#ffc34c"/><stop offset="1" stop-color="#e88b18"/></linearGradient></defs>',
-    );
-  if (type === "spins")
-    return wrap(
-      '<circle cx="24" cy="24" r="17" fill="#fff" stroke="#871b30" stroke-width="2"/><path d="M24 7a17 17 0 0 1 16 11l-16 6V7Z" fill="#dd233e"/><path d="M40 18a17 17 0 0 1-6 20L24 24l16-6Z" fill="#ffd05b"/><path d="M34 38a17 17 0 0 1-20 0l10-14 10 14Z" fill="#4cae7c"/><path d="M14 38a17 17 0 0 1-6-20l16 6-10 14Z" fill="#438de0"/><path d="M8 18A17 17 0 0 1 24 7v17L8 18Z" fill="#a45be4"/><circle cx="24" cy="24" r="5" fill="#fff" stroke="#871b30" stroke-width="2"/>',
-    );
-  if (type === "rank")
-    return wrap(
-      '<path d="m8 16 9 8 7-14 7 14 9-8-3 19H11L8 16Z" fill="#ffd35e" stroke="#95531a" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="18" r="2" fill="#d42e43"/><circle cx="24" cy="14" r="2" fill="#d42e43"/><circle cx="31" cy="18" r="2" fill="#d42e43"/><path d="M13 39h22" stroke="#95531a" stroke-width="3" stroke-linecap="round"/>',
-    );
-  if (type === "discount")
-    return wrap(
-      '<path d="M7 12a4 4 0 0 1 4-4h24l7 7v20a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4V12Z" fill="#fff" stroke="#98223a" stroke-width="2"/><circle cx="14" cy="16" r="2" fill="#98223a"/><path d="m17 32 14-16" stroke="#de2847" stroke-width="3" stroke-linecap="round"/><circle cx="18" cy="30" r="3" fill="#f4b94b" stroke="#98223a"/><circle cx="30" cy="18" r="3" fill="#f4b94b" stroke="#98223a"/>',
-    );
-  if (type === "bundle")
-    return wrap(
-      '<circle cx="17" cy="27" r="11" fill="#ffca50" stroke="#a66508" stroke-width="2"/><path d="M17 19v16m4-12c-1-3-8-3-8 1 0 4 9 1 9 6 0 4-6 5-9 2" stroke="#9b5710" stroke-width="2"/><path d="M27 14h14v21H27z" fill="#fff" stroke="#9e1b32" stroke-width="2"/><path d="M34 14v21m-7-13h14" stroke="#d92b46" stroke-width="3"/><path d="M34 14c-8 0-7-8-2-7 3 1 2 7 2 7Zm0 0c8 0 7-8 2-7-3 1-2 7-2 7Z" fill="#f36b75" stroke="#9e1b32"/>',
-    );
-  if (type === "credit" && kind === "avatars")
-    return wrap(
-      '<circle cx="24" cy="17" r="8" fill="#eeb997" stroke="#713b32" stroke-width="2"/><path d="M10 40c1-9 6-14 14-14s13 5 14 14" fill="#4b78bd" stroke="#28477a" stroke-width="2"/><path d="m35 7 2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1 2-4Z" fill="#ffd45d" stroke="#a66e12"/>',
-    );
-  if (type === "credit" && kind === "packs")
-    return wrap(
-      '<path d="m8 16 16-8 16 8v21l-16 7-16-7V16Z" fill="#eaf6ff" stroke="#315a79" stroke-width="2"/><path d="m8 16 16 8 16-8M24 24v20" stroke="#315a79" stroke-width="2"/><path d="m24 12 4 7-4 6-4-6 4-7Z" fill="#f5bb43" stroke="#a16a14"/>',
-    );
-  if (type === "credit")
-    return wrap(
-      '<path d="M8 11h32v29H8z" fill="#eef6ff" stroke="#3e5977" stroke-width="2"/><path d="M8 18h32M18 11v29M29 11v29M8 29h32" stroke="#5c83ac" stroke-width="2"/><path d="m19 5 5 5 5-5" stroke="#d22e49" stroke-width="3" stroke-linecap="round"/>',
-    );
-  return wrap('<path d="m8 17 9 7 7-13 7 13 9-7-3 21H11L8 17Z" fill="#ffc94d" stroke="#91273b" stroke-width="2"/>');
+  if (icon === "status") {
+    return wrap('<path d="m24 5.5 4.4 11.1 12 .9-9.2 7.8 3 11.7L24 30.5l-10.2 6.5 3-11.7-9.2-7.8 12-.9L24 5.5Z" fill="#9d1835" stroke="#781128" stroke-width="1.7" stroke-linejoin="round"/>');
+  }
+  if (icon === "card") {
+    return wrap('<rect x="7.5" y="11" width="33" height="26" rx="4.5" fill="#fff" stroke="#a31936" stroke-width="2.4"/><path d="M8.5 18.5h31M14 27h10" stroke="#a31936" stroke-width="2.5" stroke-linecap="round"/>');
+  }
+  return wrap('<path d="m24 5.5 4.1 11.6 12 .9-9.2 7.8 3 11.7L24 30.7l-9.9 6.8 3-11.7-9.2-7.8 12-.9L24 5.5Z" fill="none" stroke="#a31936" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 17.5v12M18 23.5h12" stroke="#a31936" stroke-width="1.8" stroke-linecap="round"/>');
 }
 function renderAdventCalendar(data) {
   const grid = document.getElementById("adventCalendarGrid"),
-    bonus = document.getElementById("adventBonusPanel"),
-    subtitle = document.getElementById("adventCalendarSubtitle");
+    bonus = document.getElementById("adventBonusPanel");
   if (!grid) return;
   const bonuses = data.bonuses || {};
-  if (subtitle)
-    subtitle.textContent = `Сезон ${adventDateLabel(data.seasonStartDate)} — ${adventDateLabel(data.seasonEndDate)} · часовой пояс ${data.timezone || "Europe/Samara"}. Забирайте награду только в день её открытия.`;
   const bonusRows = [];
   for (const [key, label] of [
     ["skins", "Бесплатные скины"],
@@ -2812,10 +2830,7 @@ function renderAdventCalendar(data) {
     ["packs", "Бесплатные ресурс-паки"],
   ]) {
     const count = Math.max(0, Number(bonuses[key]) || 0);
-    if (count)
-      bonusRows.push(
-        `<div class="advent-bonus-item"><span>${label}: <strong>${count}</strong></span><button class="btn-secondary" type="button" data-advent-redeem="${key}">Использовать</button></div>`,
-      );
+    if (count) bonusRows.push(`<div class="advent-bonus-item"><span>${label}: <strong>${count}</strong></span></div>`);
   }
   const spins = bonuses.spins || {};
   for (const [key, label] of [
@@ -2823,51 +2838,41 @@ function renderAdventCalendar(data) {
     ["wheel_ranks_basic", "Колесо званий"],
   ]) {
     const count = Math.max(0, Number(spins[key]) || 0);
-    if (count)
-      bonusRows.push(
-        `<div class="advent-bonus-item"><span>${label}: <strong>${count} прокрут.</strong></span><button class="btn-secondary" type="button" onclick="navigateToSpaRoute('wheel')">Открыть колесо</button></div>`,
-      );
+    if (count) bonusRows.push(`<div class="advent-bonus-item"><span>${label}: <strong>${count} прокрут.</strong></span></div>`);
   }
-  const discounts = Array.isArray(bonuses.discounts) ? bonuses.discounts : [];
-  discounts.forEach((item) => {
-    const selected = bonuses.selectedDiscountId === item.id;
-    bonusRows.push(
-      `<div class="advent-bonus-item"><span>Скидка <strong>${Number(item.percent) || 0}%</strong>${selected ? " · выбрана" : ""}</span><button class="btn-secondary" type="button" data-advent-discount="${escapeHtml(item.id || "")}">${selected ? "Отменить" : "Применить"}</button></div>`,
-    );
+  (Array.isArray(bonuses.discounts) ? bonuses.discounts : []).forEach((item) => {
+    bonusRows.push(`<div class="advent-bonus-item"><span>Скидка <strong>${Number(item.percent) || 0}%</strong> на следующую покупку</span></div>`);
   });
   if (bonuses.rank && bonuses.rank !== "none") {
+    const rankLabels = { bronze: "Federico Status Light", silver: "Fedriko Status", gold: "Federico Status Plus", diamond: "Federico Status Pro", platinum: "Federico Status Ultra" };
     const rankEnd = bonuses.rankExpiresAt ? ` · до ${new Date(Number(bonuses.rankExpiresAt)).toLocaleDateString("ru-RU")}` : "";
-    bonusRows.push(
-      `<div class="advent-bonus-item"><span>Активное звание: <strong>${escapeHtml(String(bonuses.rank))}</strong>${rankEnd}</span><button class="btn-secondary" type="button" onclick="navigateToSpaRoute('ranks')">Профиль</button></div>`,
-    );
+    bonusRows.push(`<div class="advent-bonus-item"><span>Звание: <strong>${escapeHtml(rankLabels[bonuses.rank] || String(bonuses.rank))}</strong>${rankEnd}</span></div>`);
   }
-  if (!bonusRows.length) bonusRows.push('<div class="advent-bonus-item"><span>Полученные бонусы появятся здесь.</span></div>');
-  if (bonus) bonus.innerHTML = bonusRows.join("");
+  if (bonus) {
+    bonus.innerHTML = bonusRows.join("");
+    bonus.hidden = bonusRows.length === 0;
+  }
+  const tones = ["red", "green", "blue", "orange", "purple"];
+  const validIcons = ["star", "card", "status"];
   grid.innerHTML = (data.days || [])
     .map((day) => {
-      const icon = day.status === "claimed" ? "check" : day.status === "locked" || day.status === "expired" || day.status === "disabled" ? "card" : "gift";
-      const action =
-        day.status === "available"
-          ? `<button class="advent-day-action" type="button" data-advent-claim="${Number(day.day)}">Получить</button>`
+      const dayNumber = Number(day.day) || 1;
+      const tone = tones.includes(day.tone) ? day.tone : tones[(dayNumber - 1) % tones.length];
+      const icon = validIcons.includes(day.icon) ? day.icon : day.type === "balance" || day.type === "spins" ? "star" : day.type === "rank" ? "status" : "card";
+      const canClaim = day.claimable !== false && day.type !== "disabled";
+      const action = !canClaim || day.status === "disabled"
+        ? '<button class="advent-day-action" type="button" disabled>Недоступно</button>'
+        : day.status === "available"
+          ? `<button class="advent-day-action" type="button" data-advent-claim="${dayNumber}">Получить</button>`
           : day.status === "claimed"
             ? '<button class="advent-day-action" type="button" disabled>Получено</button>'
             : `<button class="advent-day-action" type="button" disabled>${day.status === "locked" ? "Закрыто" : "Недоступно"}</button>`;
-      return `<article data-day="${Number(day.day)}" class="advent-day-card advent-tone-${((Number(day.day) || 1) - 1) % 5} advent-reward-${escapeHtml(day.type || "gift")} ${escapeHtml(day.status || "locked")}${day.wide ? " wide" : ""}"><div class="advent-day-top"><div><div class="advent-day-number">${Number(day.day)}</div><div class="advent-day-date">${escapeHtml(adventDateLabel(day.date))}</div></div><span class="advent-day-icon advent-icon-${escapeHtml(day.type || "gift")}">${adventRewardSvg(day)}</span></div><div><div class="advent-day-title">${escapeHtml(day.title || "Награда")}</div><div class="advent-day-status" data-advent-countdown="${Number(day.unlockAt) || 0}">${escapeHtml(adventStatusLabel(day))}</div>${action}</div></article>`;
+      return `<article data-day="${dayNumber}" class="advent-day-card advent-tone-${tone} advent-reward-${escapeHtml(day.type || "disabled")} ${escapeHtml(day.status || "locked")}${day.wide ? " wide" : ""}"><div class="advent-day-top"><div><div class="advent-day-number">${dayNumber}</div><div class="advent-day-date">${escapeHtml(adventDateLabel(day.date))}</div></div><span class="advent-day-icon advent-icon-${icon}">${adventRewardSvg({ ...day, icon })}</span></div><div><div class="advent-day-title">${escapeHtml(day.title || "Награда")}</div><div class="advent-day-status" data-advent-countdown="${Number(day.unlockAt) || 0}">${escapeHtml(adventStatusLabel(day))}</div>${action}</div></article>`;
     })
     .join("");
   grid.onclick = async (event) => {
     const claim = event.target.closest("[data-advent-claim]");
-    if (claim) {
-      await claimAdventDay(Number(claim.dataset.adventClaim), claim);
-      return;
-    }
-    const redeem = event.target.closest("[data-advent-redeem]");
-    if (redeem) {
-      await redeemAdventCredit(redeem.dataset.adventRedeem, redeem);
-      return;
-    }
-    const discount = event.target.closest("[data-advent-discount]");
-    if (discount) await selectAdventDiscount(discount.dataset.adventDiscount, discount);
+    if (claim) await claimAdventDay(Number(claim.dataset.adventClaim), claim);
   };
   updateAdventCountdowns();
 }
@@ -5401,27 +5406,53 @@ async function loadAdminAdventConfig() {
 function renderAdminAdventDays(days) {
   const box = document.getElementById("adminAdventDays");
   if (!box) return;
-  const wheelOptions = [
-    ["wheel_paid_20", "Колесо Премиум"],
-    ["wheel_ranks_basic", "Колесо званий Basic"],
-  ];
+  const subOptionsByType = {
+    credit: [["skins", "Скины"], ["avatars", "Аватарки"], ["packs", "Ресурс-паки"]],
+    spins: [["wheel_paid_20", "Колесо Премиум"], ["wheel_ranks_basic", "Колесо званий Basic"]],
+    rank: [["silver", "Fedriko Status"]],
+  };
   box.innerHTML = (days || [])
     .map((day) => {
-      const dayNo = Number(day.day) || 1,
-        type = String(day.type || "balance"),
-        wheel = String(day.wheelId || "wheel_paid_20");
-      return `<section class="advent-admin-day" data-advent-admin-day="${dayNo}"><strong style="grid-column:1/-1">День ${dayNo}${[10, 12, 17].includes(dayNo) ? " · широкая карточка" : ""}</strong><label style="grid-column:1/-1">Название<input class="form-input" data-advent-title maxlength="100" value="${escapeHtml(day.title || "")}"></label><label>Тип награды<select class="form-select" data-advent-type><option value="balance" ${type === "balance" ? "selected" : ""}>Баланс</option><option value="spins" ${type === "spins" ? "selected" : ""}>Прокрутки</option></select></label><label>Количество ₽ / прокруток<input class="form-input" data-advent-amount type="number" min="1" max="100000" value="${Number(day.amount ?? day.percent) || 0}"></label><label data-advent-sub-wrap>Вид награды<select class="form-select" data-advent-sub>${wheelOptions.map(([id, label]) => `<option value="${id}" ${wheel === id ? "selected" : ""}>${label}</option>`).join("")}</select></label><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-advent-enabled ${day.enabled ? "checked" : ""}> День активен</label></section>`;
+      const dayNo = Number(day.day) || 1;
+      const type = String(day.type || (dayNo >= 16 ? "disabled" : "balance"));
+      const sub = type === "spins" ? String(day.wheelId || "wheel_paid_20") : type === "rank" ? String(day.rankId || "silver") : String(day.creditType || "skins");
+      const initialSubOptions = subOptionsByType[type] || [];
+      const disabledOption = dayNo >= 16 ? `<option value="disabled" ${type === "disabled" ? "selected" : ""}>Не настроено</option>` : "";
+      const units = type === "balance" ? "Сумма, ₽" : type === "discount" ? "Скидка, %" : type === "rank" ? "Срок, дней" : type === "disabled" ? "Количество" : "Количество";
+      const max = type === "balance" ? 100000 : type === "rank" ? 365 : type === "discount" ? 100 : type === "disabled" ? 0 : 100;
+      return `<section class="advent-admin-day" data-advent-admin-day="${dayNo}"><strong style="grid-column:1/-1">День ${dayNo}${dayNo === 12 ? " · широкая карточка" : dayNo >= 16 ? " · кнопка «Недоступно»" : ""}</strong><label style="grid-column:1/-1">Название<input class="form-input" data-advent-title maxlength="100" value="${escapeHtml(day.title || "")}"></label><label>Тип награды<select class="form-select" data-advent-type><option value="balance" ${type === "balance" ? "selected" : ""}>Баланс</option><option value="credit" ${type === "credit" ? "selected" : ""}>Бесплатный товар</option><option value="spins" ${type === "spins" ? "selected" : ""}>Прокрутки</option><option value="rank" ${type === "rank" ? "selected" : ""}>Звание</option><option value="discount" ${type === "discount" ? "selected" : ""}>Скидка</option>${disabledOption}</select></label><label data-advent-amount-label>${units}<input class="form-input" data-advent-amount type="number" min="${type === "disabled" ? 0 : 1}" max="${max}" value="${Number(day.amount ?? day.percent) || 0}" ${type === "disabled" ? "disabled" : ""}></label><label data-advent-sub-wrap>Тип / объект<select class="form-select" data-advent-sub>${initialSubOptions.map(([id, label]) => `<option value="${id}" ${sub === id ? "selected" : ""}>${label}</option>`).join("")}</select></label><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-advent-enabled ${day.enabled ? "checked" : ""}> День активен</label></section>`;
     })
     .join("");
-  box.querySelectorAll("[data-advent-type]").forEach((select) =>
-    select.addEventListener("change", () => {
-      const wrap = select.closest("[data-advent-admin-day]")?.querySelector("[data-advent-sub-wrap]");
-      if (wrap) wrap.hidden = select.value !== "spins";
-    }),
-  );
+  const updateRewardControls = (select, resetSub = false) => {
+    const section = select.closest("[data-advent-admin-day]");
+    const type = select.value;
+    const subWrap = section?.querySelector("[data-advent-sub-wrap]");
+    const subSelect = section?.querySelector("[data-advent-sub]");
+    const amount = section?.querySelector("[data-advent-amount]");
+    const amountLabel = section?.querySelector("[data-advent-amount-label]");
+    const subDefaults = { credit: "skins", spins: "wheel_paid_20", rank: "silver" };
+    const amountLabels = { balance: "Сумма, ₽", credit: "Количество", spins: "Количество", rank: "Срок, дней", discount: "Скидка, %", disabled: "Количество" };
+    const amountMaxima = { balance: 100000, credit: 100, spins: 100, rank: 365, discount: 100, disabled: 0 };
+    const availableSubOptions = subOptionsByType[type] || [];
+    if (subWrap) subWrap.hidden = availableSubOptions.length === 0;
+    if (subSelect && availableSubOptions.length) {
+      const priorValue = resetSub ? subDefaults[type] : subSelect.value;
+      const selectedValue = availableSubOptions.some(([id]) => id === priorValue) ? priorValue : subDefaults[type];
+      subSelect.innerHTML = availableSubOptions.map(([id, label]) => `<option value="${id}">${label}</option>`).join("");
+      subSelect.value = selectedValue;
+    }
+    if (amount) {
+      amount.min = type === "disabled" ? "0" : "1";
+      amount.max = String(amountMaxima[type] ?? 100);
+      amount.disabled = type === "disabled";
+      if (type === "disabled") amount.value = "0";
+      else if (Number(amount.value) < 1) amount.value = "1";
+    }
+    if (amountLabel) amountLabel.firstChild.textContent = amountLabels[type] || "Количество";
+  };
   box.querySelectorAll("[data-advent-type]").forEach((select) => {
-    const wrap = select.closest("[data-advent-admin-day]")?.querySelector("[data-advent-sub-wrap]");
-    if (wrap) wrap.hidden = select.value !== "spins";
+    select.addEventListener("change", () => updateRewardControls(select, true));
+    updateRewardControls(select);
   });
 }
 async function saveAdminAdventConfig() {
@@ -5438,10 +5469,12 @@ async function saveAdminAdventConfig() {
           title: card.querySelector("[data-advent-title]").value.trim(),
           type,
           enabled: card.querySelector("[data-advent-enabled]").checked,
-          wide: [10, 12, 17].includes(day),
+          wide: day === 12,
         };
-      if (type === "balance" || type === "spins") item.amount = raw;
+      item.amount = type === "disabled" ? 0 : raw;
+      if (type === "credit") item.creditType = sub;
       if (type === "spins") item.wheelId = sub;
+      if (type === "rank") item.rankId = sub;
       return item;
     });
     const payload = {
