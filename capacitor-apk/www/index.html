@@ -173,6 +173,13 @@ body.holiday-snow-off .holiday-snow-cap{display:none!important}
 .wheel-attempts-pill{min-height:clamp(48px,10vw,64px);padding:8px 10px;border:2px solid #a91524!important;border-radius:999px!important;background:linear-gradient(180deg,#fff 0%,#f6f2f2 100%)!important;color:#51121a!important;font-size:clamp(11px,2.8vw,15px);font-weight:850;box-shadow:inset 0 1px 0 #fff,0 3px 8px rgba(91,0,12,.12)!important}
 body.theme-dark .wheel-attempts-pill{background:linear-gradient(180deg,#fff 0%,#f6f2f2 100%)!important;color:#51121a!important}
 @media(max-width:360px){.wheel-action-bar{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important;gap:7px}.wheel-attempts-pill{padding-inline:6px;font-size:10.5px}.wheel-spin-button.btn{font-size:15px}}
+/* Fixed, safe-area-aware glass header for the standalone APK. */
+html body .site-header,html body .site-header.scrolled,html body.theme-light .site-header,html body.theme-light .site-header.scrolled{position:fixed!important;inset:0 0 auto!important;z-index:1000;width:100%;margin:0 auto;padding:calc(var(--safe-top) + 6px) 0 8px;pointer-events:none;background:rgba(8,8,11,.82)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.13)!important;box-shadow:0 10px 28px rgba(0,0,0,.24)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+html body #spaNavWrap,html body.theme-light #spaNavWrap{border:1px solid rgba(255,255,255,.18)!important;border-radius:999px!important;background:rgba(255,255,255,.07)!important;box-shadow:0 6px 20px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+html body > main{padding-top:calc(var(--safe-top) + 78px)}
+@media(max-width:900px){html body > main{padding-top:calc(var(--safe-top) + 140px)}}
+@media(max-width:520px){html body > main{padding-top:calc(var(--safe-top) + 150px)}}
+@media(max-width:340px){html body > main{padding-top:calc(var(--safe-top) + 190px)}}
 </style>
 </head>
 <body class="theme-dark glass-standard">
@@ -1232,7 +1239,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
           </div>
           <div class="admin-card wide" style="grid-column:1/-1">
             <h4>Подарочный календарь</h4>
-            <p style="color:var(--text-secondary);margin:0 0 12px">Настройте сезон, награды и безопасный тестовый режим. Тестовый режим даёт право проверять любые дни только администраторам и не отключает защиту от повторного получения.</p>
+            <p style="color:var(--text-secondary);margin:0 0 12px">Настройте 17-дневный сезон, награды балансом или прокрутками и безопасный тестовый режим. Тестовый режим даёт право проверять любые дни только администраторам и не отключает защиту от повторного получения.</p>
             <div class="advent-settings-row">
               <label><input type="checkbox" id="adminAdventEnabled"> Календарь включён</label>
               <label><input type="checkbox" id="adminAdventTestMode"> Тестовый режим только для администраторов</label>
@@ -2622,7 +2629,9 @@ async function loadWinterEffects(renderAdmin = true) {
     }
   } catch (_) {
     try {
-      holidaySnowIntensity = Math.max(0, Math.min(4, Number(localStorage.getItem("fedriko_winter_intensity")) || 2));
+      const cachedValue = localStorage.getItem("fedriko_winter_intensity"),
+        cachedIntensity = cachedValue === null ? NaN : Number(cachedValue);
+      holidaySnowIntensity = Number.isFinite(cachedIntensity) ? Math.max(0, Math.min(4, cachedIntensity)) : 2;
     } catch (_) {
       holidaySnowIntensity = 2;
     }
@@ -2639,7 +2648,10 @@ async function saveAdminWinterEffects() {
       }),
       data = await response.json();
     if (!response.ok || !data.success) throw new Error(data.error || "Не удалось сохранить настройки снега");
-    holidaySnowIntensity = Number(data.intensity);
+    holidaySnowIntensity = Math.max(0, Math.min(4, Number(data.intensity) || 0));
+    try {
+      localStorage.setItem("fedriko_winter_intensity", String(holidaySnowIntensity));
+    } catch (_) {}
     if (status) status.textContent = `Сохранено: ${holidaySnowModes[holidaySnowIntensity]}`;
     if (holidaySnowIntensity === 0) {
       if (holidaySnowFrame) cancelAnimationFrame(holidaySnowFrame);
@@ -5381,21 +5393,20 @@ function renderAdminAdventDays(days) {
   box.innerHTML = (days || [])
     .map((day) => {
       const dayNo = Number(day.day) || 1,
-        type = String(day.type || "disabled"),
-        credit = String(day.creditType || "skins"),
+        type = String(day.type || "balance"),
         wheel = String(day.wheelId || "wheel_paid_20");
-      return `<section class="advent-admin-day" data-advent-admin-day="${dayNo}"><strong style="grid-column:1/-1">День ${dayNo}${[10, 12, 17].includes(dayNo) ? " · широкая карточка" : ""}</strong><label style="grid-column:1/-1">Название<input class="form-input" data-advent-title maxlength="100" value="${escapeHtml(day.title || "")}"></label><label>Тип награды<select class="form-select" data-advent-type><option value="balance" ${type === "balance" ? "selected" : ""}>Баланс</option><option value="credit" ${type === "credit" ? "selected" : ""}>Бесплатный товар</option><option value="spins" ${type === "spins" ? "selected" : ""}>Прокруты</option><option value="rank" ${type === "rank" ? "selected" : ""}>Звание</option><option value="discount" ${type === "discount" ? "selected" : ""}>Скидка</option><option value="bundle" ${type === "bundle" ? "selected" : ""}>Баланс + подарок</option><option value="disabled" ${type === "disabled" ? "selected" : ""}>Не настроено</option></select></label><label>Количество / дни / %<input class="form-input" data-advent-amount type="number" min="0" max="100000" value="${Number(day.amount ?? day.percent) || 0}"></label><label data-advent-sub-wrap>Вид награды<select class="form-select" data-advent-sub><option value="skins" ${credit === "skins" ? "selected" : ""}>Скины</option><option value="avatars" ${credit === "avatars" ? "selected" : ""}>Аватарки</option><option value="packs" ${credit === "packs" ? "selected" : ""}>Ресурс-паки</option>${wheelOptions.map(([id, label]) => `<option value="${id}" ${wheel === id ? "selected" : ""}>${label}</option>`).join("")}<option value="silver" ${day.rankId === "silver" ? "selected" : ""}>Fedriko Status</option></select></label><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-advent-enabled ${day.enabled ? "checked" : ""}> День активен</label></section>`;
+      return `<section class="advent-admin-day" data-advent-admin-day="${dayNo}"><strong style="grid-column:1/-1">День ${dayNo}${[10, 12, 17].includes(dayNo) ? " · широкая карточка" : ""}</strong><label style="grid-column:1/-1">Название<input class="form-input" data-advent-title maxlength="100" value="${escapeHtml(day.title || "")}"></label><label>Тип награды<select class="form-select" data-advent-type><option value="balance" ${type === "balance" ? "selected" : ""}>Баланс</option><option value="spins" ${type === "spins" ? "selected" : ""}>Прокрутки</option></select></label><label>Количество ₽ / прокруток<input class="form-input" data-advent-amount type="number" min="1" max="100000" value="${Number(day.amount ?? day.percent) || 0}"></label><label data-advent-sub-wrap>Вид награды<select class="form-select" data-advent-sub>${wheelOptions.map(([id, label]) => `<option value="${id}" ${wheel === id ? "selected" : ""}>${label}</option>`).join("")}</select></label><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-advent-enabled ${day.enabled ? "checked" : ""}> День активен</label></section>`;
     })
     .join("");
   box.querySelectorAll("[data-advent-type]").forEach((select) =>
     select.addEventListener("change", () => {
       const wrap = select.closest("[data-advent-admin-day]")?.querySelector("[data-advent-sub-wrap]");
-      if (wrap) wrap.hidden = !["credit", "spins", "rank", "bundle"].includes(select.value);
+      if (wrap) wrap.hidden = select.value !== "spins";
     }),
   );
   box.querySelectorAll("[data-advent-type]").forEach((select) => {
     const wrap = select.closest("[data-advent-admin-day]")?.querySelector("[data-advent-sub-wrap]");
-    if (wrap) wrap.hidden = !["credit", "spins", "rank", "bundle"].includes(select.value);
+    if (wrap) wrap.hidden = select.value !== "spins";
   });
 }
 async function saveAdminAdventConfig() {
@@ -5414,12 +5425,8 @@ async function saveAdminAdventConfig() {
           enabled: card.querySelector("[data-advent-enabled]").checked,
           wide: [10, 12, 17].includes(day),
         };
-      if (type === "balance" || type === "credit" || type === "spins" || type === "rank" || type === "bundle") item.amount = raw;
-      if (type === "discount") item.percent = raw;
-      if (type === "credit" || type === "bundle") item.creditType = sub;
-      if (type === "bundle") item.creditAmount = 1;
+      if (type === "balance" || type === "spins") item.amount = raw;
       if (type === "spins") item.wheelId = sub;
-      if (type === "rank") item.rankId = sub;
       return item;
     });
     const payload = {

@@ -1,6 +1,7 @@
 import { initializeApp } from "../www/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut } from "../www/firebase-auth.js";
-import { doc, getDoc, getFirestore, setDoc } from "../www/firebase-firestore.js";
+import { doc, getDoc, getFirestore, setDoc, Timestamp } from "../www/firebase-firestore.js";
+import { createDefaultAdventConfig } from "../www/offline-config.js";
 
 // Keep this public payment destination in sync with app.py:TBANK_PHONE.
 const siteTransferDetails = { bankName: "Т-Банк", phone: "+79879067951" };
@@ -17,6 +18,8 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const configRef = doc(db, "config", "store");
 const publicStoreRef = doc(db, "public", "store");
+const adventConfigRef = doc(db, "config", "advent");
+const winterConfigRef = doc(db, "config", "winter");
 const form = document.getElementById("seedForm");
 const button = document.getElementById("seedButton");
 const status = document.getElementById("status");
@@ -72,7 +75,7 @@ form.addEventListener("submit", async (event) => {
     const password = document.getElementById("password").value;
     const credential = await signInWithEmailAndPassword(auth, email, password);
     const userDoc = await getDoc(doc(db, "users", credential.user.uid));
-    if (!userDoc.exists() || !["admin", "creator"].includes(userDoc.data().role)) {
+    if (!userDoc.exists() || String(userDoc.data().role || "").toLowerCase() !== "admin") {
       throw new Error("Для первичной загрузки назначьте users/{uid}.role = admin в Firebase Console.");
     }
     status.textContent = "Чтение каталога…";
@@ -106,7 +109,23 @@ form.addEventListener("submit", async (event) => {
     } else {
       await setDoc(publicStoreRef, projection);
     }
-    status.textContent = `Готово. В Firestore загружено карточек: ${projection.products.length}. Остальные настройки сохранены.`;
+
+    const adventSnapshot = await getDoc(adventConfigRef);
+    if (!adventSnapshot.exists()) {
+      const advent = createDefaultAdventConfig({ timestampFromMillis: (value) => Timestamp.fromMillis(value) });
+      await setDoc(adventConfigRef, { ...advent, updatedAt: Timestamp.now() });
+    }
+    const winterSnapshot = await getDoc(winterConfigRef);
+    if (!winterSnapshot.exists()) {
+      await setDoc(winterConfigRef, {
+        mode: "off",
+        intensity: 0,
+        excavatorTriggeredAt: null,
+        excavatorEventId: 0,
+        updatedAt: Timestamp.now(),
+      });
+    }
+    status.textContent = `Готово. Загружено карточек: ${projection.products.length}; настройки календаря и зимнего эффекта проверены.`;
   } catch (error) {
     status.textContent = friendlyError(error);
   } finally {

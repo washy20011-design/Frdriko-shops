@@ -13,6 +13,14 @@ service cloud.firestore {
       return /databases/$(database)/documents/accountIds/$(accountId);
     }
 
+    function adventConfigPath() {
+      return /databases/$(database)/documents/config/advent;
+    }
+
+    function adventClaimPath(uid, date) {
+      return /databases/$(database)/documents/users/$(uid)/adventClaims/$(date);
+    }
+
     function recentAccountIdChange(value) {
       return value is timestamp
         && value > request.time - duration.value(30, 'd')
@@ -47,31 +55,31 @@ service cloud.firestore {
 
     function isStaff() {
       return signedIn()
-        && currentRole() in ['admin', 'creator', 'moderator']
+        && currentRole() in ['admin', 'ADMIN', 'creator', 'CREATOR', 'moderator', 'MODERATOR']
         && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
     }
 
     function isChatStaff() {
       return signedIn()
-        && currentRole() in ['admin', 'creator', 'moderator', 'support']
+        && currentRole() in ['admin', 'ADMIN', 'creator', 'CREATOR', 'moderator', 'MODERATOR', 'support', 'SUPPORT']
         && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
     }
 
     function isPrivileged() {
       return signedIn()
-        && currentRole() in ['admin', 'creator']
+        && currentRole() in ['admin', 'ADMIN', 'creator', 'CREATOR']
         && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
     }
 
     function isAdmin() {
       return signedIn()
-        && currentRole() == 'admin'
+        && currentRole() in ['admin', 'ADMIN']
         && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
     }
 
     function isActiveAccount() {
       return signedIn()
-        && currentRole() in ['user', 'admin', 'creator', 'moderator', 'support']
+        && currentRole() in ['user', 'admin', 'ADMIN', 'creator', 'CREATOR', 'moderator', 'MODERATOR', 'support', 'SUPPORT']
         && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
     }
 
@@ -466,6 +474,77 @@ service cloud.firestore {
                 && getAfter(accountIdPath(request.resource.data.accountId)).data.uid == uid));
     }
 
+    function validAdventClaimCreate(uid, claimId) {
+      let data = request.resource.data;
+      let calendar = get(adventConfigPath()).data;
+      let reward = calendar.days[data.day - 1];
+      let claimWindowOpen = (calendar.testMode == true && isAdmin())
+        || (calendar.testMode != true
+          && reward.opensAt is timestamp
+          && reward.closesAt is timestamp
+          && request.time >= reward.opensAt
+          && request.time < reward.closesAt);
+      return isActiveAccount()
+        && uid == request.auth.uid
+        && data.keys().hasOnly([
+          'uid', 'seasonStartYear', 'day', 'date', 'type', 'amount', 'wheelId', 'claimedAt'
+        ])
+        && data.uid == uid
+        && data.seasonStartYear == calendar.seasonStartYear
+        && data.day is int
+        && data.day >= 1
+        && data.day <= 17
+        && reward.day == data.day
+        && reward.date is string
+        && claimId == reward.date
+        && data.date == reward.date
+        && calendar.enabled == true
+        && reward.enabled == true
+        && reward.type in ['balance', 'spins']
+        && data.type == reward.type
+        && data.amount is int
+        && data.amount == reward.amount
+        && reward.amount is int
+        && reward.amount >= 1
+        && data.wheelId == reward.get('wheelId', null)
+        && data.claimedAt == request.time
+        && claimWindowOpen
+        && (
+          (reward.type == 'balance'
+            && reward.amount <= 100000
+            && getAfter(userPath(uid)).data.balance == get(userPath(uid)).data.balance + reward.amount
+            && getAfter(userPath(uid)).data.adventLastClaimDate == reward.date
+            && getAfter(userPath(uid)).data.adventLastClaimSeasonStartYear == calendar.seasonStartYear)
+          ||
+          (reward.type == 'spins'
+            && reward.amount <= 100
+            && reward.wheelId in ['wheel_paid_20', 'wheel_ranks_basic'])
+        );
+    }
+
+    function validAdventBalanceUpdate(uid) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let date = request.resource.data.get('adventLastClaimDate', 'invalid-advent-date');
+      let claimRef = adventClaimPath(uid, date);
+      return signedIn()
+        && request.auth.uid == uid
+        && changed.hasOnly([
+          'balance', 'updatedAt', 'adventLastClaimDate', 'adventLastClaimSeasonStartYear'
+        ])
+        && changed.hasAll(['balance', 'updatedAt', 'adventLastClaimDate'])
+        && !exists(claimRef)
+        && existsAfter(claimRef)
+        && request.resource.data.balance == resource.data.balance + getAfter(claimRef).data.amount
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.adventLastClaimDate == getAfter(claimRef).data.date
+        && request.resource.data.get('adventLastClaimSeasonStartYear', 0) == getAfter(claimRef).data.seasonStartYear
+        && getAfter(claimRef).data.uid == uid
+        && getAfter(claimRef).data.type == 'balance'
+        && getAfter(claimRef).data.amount is int
+        && getAfter(claimRef).data.amount >= 1
+        && getAfter(claimRef).data.claimedAt == request.time;
+    }
+
     function validPrivilegedUserUpdate() {
       return isPrivileged()
         && request.resource.data.keys().hasOnly([
@@ -474,7 +553,8 @@ service cloud.firestore {
           'rankDiscount', 'rankUsesLeft', 'rankUnlimitedDiscount', 'rankExpiresAt',
           'rankQueue', 'sellableRanks', 'sellRate', 'accountIdChangedAt',
           'accountIdChangeHistory', 'freeContentUsed', 'freeSkinsUsed',
-          'freeAvatarsUsed', 'freePackLastAt', 'freeContentResetAt', 'freeContentMonth'
+          'freeAvatarsUsed', 'freePackLastAt', 'freeContentResetAt', 'freeContentMonth',
+          'adventLastClaimDate', 'adventLastClaimSeasonStartYear'
         ])
         && request.resource.data.balance is number
         && request.resource.data.balance >= 0
@@ -491,8 +571,11 @@ service cloud.firestore {
 
     match /config/{documentId} {
       // The complete store document contains private promo and administrative state.
-      allow get, list: if documentId == 'store' && isPrivileged();
-      allow create, update, delete: if documentId == 'store' && isPrivileged();
+      // Advent and winter documents are safe to read publicly; only admin accounts may change them.
+      allow get, list: if (documentId == 'store' && isPrivileged())
+        || documentId in ['advent', 'winter'];
+      allow create, update, delete: if (documentId == 'store' && isPrivileged())
+        || (documentId in ['advent', 'winter'] && isAdmin());
     }
 
     match /public/{documentId} {
@@ -506,9 +589,17 @@ service cloud.firestore {
       allow list: if isStaff();
       allow create: if signedIn() && request.auth.uid == uid && validUserDocument(request.resource.data, uid);
       allow update: if validOwnerProfileUpdate(uid)
+        || validAdventBalanceUpdate(uid)
         || validPrivilegedUserUpdate()
         || validModeratorRoleUpdate();
-      allow delete: if currentRole() == 'admin';
+      allow delete: if isAdmin();
+
+      match /adventClaims/{claimId} {
+        // Immutable claim receipts prevent repeat grants; balance claims must update the wallet atomically.
+        allow get, list: if signedIn() && request.auth.uid == uid;
+        allow create: if validAdventClaimCreate(uid, claimId);
+        allow update, delete: if false;
+      }
 
       match /wheelState/{wheelId} {
         // Wallet-affecting spins/rewards are intentionally not client-writable.
@@ -585,7 +676,7 @@ service cloud.firestore {
       }
     }
 
-    // All other server-owned features (including notifications, wallet rewards, and AI secrets) remain denied.
+    // Other server-owned features (including wheel payouts, notifications, and AI secrets) remain denied.
     match /{document=**} {
       allow read, write: if false;
     }

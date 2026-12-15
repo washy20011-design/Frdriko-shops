@@ -29,6 +29,14 @@ import {
   where,
   writeBatch,
 } from "./firebase-firestore.js";
+import {
+  buildAdventConfig,
+  createDefaultAdventConfig,
+  normalizeAdventConfig,
+  normalizeWinterMode,
+  timestampMillis,
+  winterIntensity,
+} from "./offline-config.js";
 
 const BUILD_VERSION = "1.6.2";
 const DEFAULT_SITE_VERSION = "1.6.6";
@@ -61,6 +69,8 @@ window.__fedrikoFirestore = { app, auth, db };
 
 const configRef = doc(db, "config", "store");
 const publicStoreRef = doc(db, "public", "store");
+const adventConfigRef = doc(db, "config", "advent");
+const winterConfigRef = doc(db, "config", "winter");
 const defaultNavTabs = {
   showcase: { label: "Витрина", visible: true, merged_with: null, order: 0, custom: false, url: "" },
   ranks: { label: "Звания", visible: true, merged_with: null, order: 1, custom: false, url: "" },
@@ -127,14 +137,20 @@ function safeId(value, prefix = "item") {
 function trimString(value, max = 500) {
   return String(value ?? "").trim().slice(0, max);
 }
+function canonicalRole(role) {
+  return String(role || "").trim().toLowerCase();
+}
 function isStaffRole(role) {
-  return ["admin", "creator", "moderator"].includes(String(role || ""));
+  return ["admin", "creator", "moderator"].includes(canonicalRole(role));
 }
 function isChatStaffRole(role) {
-  return isStaffRole(role) || String(role || "") === "support";
+  return isStaffRole(role) || canonicalRole(role) === "support";
 }
 function isPrivilegedRole(role) {
-  return ["admin", "creator"].includes(String(role || ""));
+  return ["admin", "creator"].includes(canonicalRole(role));
+}
+function isAdminRole(role) {
+  return canonicalRole(role) === "admin";
 }
 function toPublicUser(user) {
   const source = normalizeFirestoreValue(user || {});
@@ -145,6 +161,7 @@ function toPublicUser(user) {
   for (const key of Object.keys(result)) {
     if (/(password|token|secret|hash|session|credential)/i.test(key)) delete result[key];
   }
+  if (result.role !== undefined) result.role = canonicalRole(result.role) || "user";
   return result;
 }
 
@@ -189,9 +206,9 @@ async function getCurrentRole(force = false) {
   if (!user) return "";
   try {
     const snapshot = await getDoc(doc(db, "users", user.uid));
-    return snapshot.exists() ? String(snapshot.data().role || "user") : "user";
+    return snapshot.exists() ? canonicalRole(snapshot.data().role || "user") : "user";
   } catch (error) {
-    if (!force && window.currentFirebaseUser?.id === user.uid) return String(window.currentFirebaseUser.role || "user");
+    if (!force && window.currentFirebaseUser?.id === user.uid) return canonicalRole(window.currentFirebaseUser.role || "user");
     throw error;
   }
 }
@@ -205,6 +222,12 @@ async function requireStaff({ privileged = false } = {}) {
   if (privileged ? !isPrivilegedRole(role) : !isStaffRole(role)) {
     throw Object.assign(new Error("Недостаточно прав для этого действия."), { status: 403 });
   }
+  return { user, role };
+}
+async function requireAdmin() {
+  const user = await requireAuthenticated();
+  const role = await getCurrentRole(true);
+  if (!isAdminRole(role)) throw Object.assign(new Error("Настройки может менять только администратор."), { status: 403 });
   return { user, role };
 }
 async function getSeedOrPrivateStore() {
@@ -262,6 +285,157 @@ async function readPublicStore() {
   } catch (_) {}
   const seed = await readSeedStore();
   return normalizeFirestoreValue(createPublicProjection(normalizeStore(seed, seed)));
+}
+function storedAdventConfig(config) {
+  return buildAdventConfig(config, { timestampFromMillis: (value) => Timestamp.fromMillis(value) });
+}
+async function readAdventConfig({ ensureStored = false } = {}) {
+  const snapshot = await getDoc(adventConfigRef);
+  if (snapshot.exists()) return normalizeAdventConfig(normalizeFirestoreValue(snapshot.data()));
+
+  let initial = createDefaultAdventConfig();
+  try {
+    const legacy = (await readPublicStore()).adventCalendar;
+    if (legacy) initial = normalizeAdventConfig(legacy);
+  } catch (_) {}
+
+  if (ensureStored) {
+    const config = storedAdventConfig(initial);
+    await setDoc(adventConfigRef, { ...config, updatedAt: serverTimestamp() });
+    return normalizeAdventConfig(config);
+  }
+  return initial;
+}
+function normalizeWinterEffects(raw = {}) {
+  const mode = normalizeWinterMode(raw.mode ?? raw.intensity ?? "off");
+  const excavatorTriggeredAt = timestampMillis(raw.excavatorTriggeredAt);
+  return {
+    mode,
+    intensity: winterIntensity(mode),
+    excavatorTriggeredAt,
+    excavatorEventId: Number(raw.excavatorEventId) || excavatorTriggeredAt || 0,
+    updatedAt: timestampMillis(raw.updatedAt),
+  };
+}
+async function readWinterEffects() {
+  const snapshot = await getDoc(winterConfigRef);
+  if (snapshot.exists()) return normalizeWinterEffects(normalizeFirestoreValue(snapshot.data()));
+  try {
+    return normalizeWinterEffects((await readPublicStore()).winterEffects || {});
+  } catch (_) {
+    return normalizeWinterEffects();
+  }
+}
+async function adventStatusPayload() {
+  const config = await readAdventConfig();
+  const uid = auth.currentUser?.uid || "";
+  const role = uid ? await getCurrentRole().catch(() => "user") : "";
+  const isAdmin = isAdminRole(role);
+  let claims = [];
+  if (uid) {
+    const snapshot = await getDocs(collection(db, "users", uid, "adventClaims"));
+    claims = snapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }));
+  }
+  const claimedByDate = new Map(claims.map((claim) => [String(claim.date || claim.id), claim]));
+  const bonuses = { spins: {} };
+  for (const claim of claims) {
+    if (claim.type !== "spins" || !claim.wheelId) continue;
+    const wheelId = String(claim.wheelId);
+    bonuses.spins[wheelId] = (Number(bonuses.spins[wheelId]) || 0) + Math.max(0, Number(claim.amount) || 0);
+  }
+  const now = Date.now();
+  const days = config.days.map((day) => {
+    const claim = claimedByDate.get(day.date);
+    let status = "locked";
+    if (!config.enabled || !day.enabled) status = "disabled";
+    else if (claim) status = "claimed";
+    else if (config.testMode) status = isAdmin ? "available" : "disabled";
+    else if (now < Number(day.opensAt)) status = "locked";
+    else if (now >= Number(day.closesAt)) status = "expired";
+    else status = "available";
+    return { ...day, status, unlockAt: Number(day.opensAt) || 0, claimedAt: claim?.claimedAt || 0 };
+  });
+  return {
+    success: true,
+    calendar: config,
+    enabled: config.enabled,
+    testMode: config.testMode,
+    startYear: config.startYear,
+    seasonStartYear: config.seasonStartYear,
+    seasonStartDate: config.seasonStartDate,
+    seasonEndDate: config.seasonEndDate,
+    timezone: config.timezone,
+    days,
+    bonuses,
+  };
+}
+function assertAdventClaimWindow(config, day, isAdmin, now = Date.now()) {
+  if (!config.enabled) throw Object.assign(new Error("Подарочный календарь сейчас выключен."), { status: 409 });
+  if (!day || !day.enabled) throw Object.assign(new Error("Для этого дня награда не настроена."), { status: 409 });
+  if (config.testMode) {
+    if (!isAdmin) throw Object.assign(new Error("Тестовый режим доступен только администраторам."), { status: 403 });
+    return;
+  }
+  if (now < Number(day.opensAt)) throw Object.assign(new Error("Этот подарок ещё закрыт."), { status: 409 });
+  if (now >= Number(day.closesAt)) throw Object.assign(new Error("Время получения этой награды уже закончилось."), { status: 409 });
+}
+async function claimAdventReward(body) {
+  const user = await requireAuthenticated();
+  const role = await getCurrentRole(true);
+  const isAdmin = isAdminRole(role);
+  const dayNumber = Number(body.day);
+  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 17) throw Object.assign(new Error("Укажите день календаря от 1 до 17."), { status: 400 });
+
+  const initialConfig = await readAdventConfig();
+  const requestedDay = initialConfig.days[dayNumber - 1];
+  assertAdventClaimWindow(initialConfig, requestedDay, isAdmin);
+  const userRef = doc(db, "users", user.uid);
+  const claimRef = doc(db, "users", user.uid, "adventClaims", requestedDay.date);
+  let balance;
+  let claimedReward;
+  await runTransaction(db, async (transaction) => {
+    const [configSnapshot, userSnapshot, claimSnapshot] = await Promise.all([
+      transaction.get(adventConfigRef),
+      transaction.get(userRef),
+      transaction.get(claimRef),
+    ]);
+    if (!configSnapshot.exists()) throw Object.assign(new Error("Сначала сохраните или инициализируйте настройки календаря в админ-панели."), { status: 503 });
+    if (!userSnapshot.exists()) throw Object.assign(new Error("Профиль пользователя не найден."), { status: 404 });
+    if (claimSnapshot.exists()) throw Object.assign(new Error("Эта награда уже получена."), { status: 409 });
+
+    const config = normalizeAdventConfig(normalizeFirestoreValue(configSnapshot.data()));
+    const day = config.days[dayNumber - 1];
+    assertAdventClaimWindow(config, day, isAdmin);
+    if (day.date !== requestedDay.date || day.type !== requestedDay.type || day.amount !== requestedDay.amount) {
+      throw Object.assign(new Error("Настройки календаря изменились. Обновите календарь и повторите попытку."), { status: 409 });
+    }
+    const claim = {
+      uid: user.uid,
+      seasonStartYear: config.seasonStartYear,
+      day: day.day,
+      date: day.date,
+      type: day.type,
+      amount: day.amount,
+      wheelId: day.wheelId,
+      claimedAt: serverTimestamp(),
+    };
+    transaction.set(claimRef, claim);
+    if (day.type === "balance") {
+      const oldBalance = Number(userSnapshot.data().balance || 0);
+      if (!Number.isSafeInteger(oldBalance) || oldBalance < 0) throw Object.assign(new Error("Баланс аккаунта содержит некорректные данные."), { status: 409 });
+      balance = oldBalance + day.amount;
+      if (!Number.isSafeInteger(balance)) throw Object.assign(new Error("Превышен допустимый размер баланса."), { status: 409 });
+      transaction.update(userRef, {
+        balance,
+        updatedAt: serverTimestamp(),
+        adventLastClaimDate: day.date,
+        adventLastClaimSeasonStartYear: config.seasonStartYear,
+      });
+    }
+    claimedReward = { title: day.title, type: day.type, amount: day.amount, wheelId: day.wheelId };
+  });
+  const status = await adventStatusPayload();
+  return { success: true, reward: claimedReward, ...(balance === undefined ? {} : { balance }), status };
 }
 function exportSnapshot(store) {
   const result = {};
@@ -550,7 +724,8 @@ window.sendPasswordResetFromSettings = async () => {
 };
 
 function normalizeRole(role) {
-  return ["user", "admin", "creator", "moderator", "banned"].includes(String(role)) ? String(role) : "user";
+  const normalized = canonicalRole(role);
+  return ["user", "admin", "creator", "moderator", "banned"].includes(normalized) ? normalized : "user";
 }
 function safeUrl(value, allowLocal = true) {
   if (typeof value !== "string") return false;
@@ -1707,12 +1882,70 @@ async function handleApi(input, init = {}) {
       return apiResponse({ success: true });
     }
     if (method === "GET" && path === "/api/winter-effects") {
-      const data = await readPublicStore();
-      return apiResponse({ success: true, ...(data.winterEffects || { intensity: 0, excavatorEventId: 0, updatedAt: 0 }) });
+      return apiResponse({ success: true, ...(await readWinterEffects()) });
     }
-    if (method === "GET" && path === "/api/advent/status") {
-      const data = await readPublicStore();
-      return apiResponse({ success: true, calendar: data.adventCalendar || null, days: [], enabled: Boolean(data.adventCalendar?.enabled) });
+    if (method === "POST" && path === "/api/admin/winter-effects") {
+      await requireAdmin();
+      let mode;
+      try {
+        mode = normalizeWinterMode(body.mode ?? body.intensity);
+      } catch (error) {
+        error.status = 400;
+        throw error;
+      }
+      let saved;
+      await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(winterConfigRef);
+        const previous = snapshot.exists() ? normalizeWinterEffects(normalizeFirestoreValue(snapshot.data())) : normalizeWinterEffects();
+        saved = {
+          mode,
+          intensity: winterIntensity(mode),
+          excavatorTriggeredAt: previous.excavatorTriggeredAt || null,
+          excavatorEventId: previous.excavatorEventId || 0,
+        };
+        transaction.set(winterConfigRef, { ...saved, updatedAt: serverTimestamp() });
+      });
+      return apiResponse({ success: true, ...normalizeWinterEffects({ ...saved, updatedAt: Date.now() }) });
+    }
+    if (method === "POST" && path === "/api/admin/winter-effects/excavator") {
+      await requireAdmin();
+      let saved;
+      await runTransaction(db, async (transaction) => {
+        const snapshot = await transaction.get(winterConfigRef);
+        const previous = snapshot.exists() ? normalizeWinterEffects(normalizeFirestoreValue(snapshot.data())) : normalizeWinterEffects();
+        const excavatorEventId = Math.max(Date.now(), Number(previous.excavatorEventId) + 1 || 0);
+        saved = {
+          mode: previous.mode,
+          intensity: previous.intensity,
+          excavatorTriggeredAt: serverTimestamp(),
+          excavatorEventId,
+        };
+        transaction.set(winterConfigRef, { ...saved, updatedAt: serverTimestamp() });
+      });
+      return apiResponse({ success: true, ...normalizeWinterEffects({ ...saved, excavatorTriggeredAt: Date.now(), updatedAt: Date.now() }) });
+    }
+    if (method === "GET" && ["/api/advent", "/api/advent/status"].includes(path)) {
+      return apiResponse(await adventStatusPayload());
+    }
+    if (method === "POST" && path === "/api/advent/claim") {
+      return apiResponse(await claimAdventReward(body));
+    }
+    if (method === "GET" && path === "/api/admin/advent") {
+      await requireAdmin();
+      const config = await readAdventConfig({ ensureStored: true });
+      return apiResponse({ success: true, config });
+    }
+    if (method === "POST" && path === "/api/admin/advent") {
+      await requireAdmin();
+      let config;
+      try {
+        config = buildAdventConfig(body, { timestampFromMillis: (value) => Timestamp.fromMillis(value) });
+      } catch (error) {
+        error.status = 400;
+        throw error;
+      }
+      await setDoc(adventConfigRef, { ...config, updatedAt: serverTimestamp() });
+      return apiResponse({ success: true, config: normalizeAdventConfig(config) });
     }
     if (method === "POST" && path === "/api/upload") return apiResponse(await uploadImage(body));
     if (method === "GET" && path === "/api/config/export") {

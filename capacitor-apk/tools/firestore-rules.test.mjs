@@ -16,6 +16,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   writeBatch,
 } from "firebase/firestore";
@@ -32,6 +33,7 @@ const profiles = {
   customer: { role: "user", name: "Customer", email: "customer@example.test" },
   other: { role: "user", name: "Other customer", email: "other@example.test" },
   admin: { role: "admin", name: "Admin", email: "admin@example.test" },
+  uppercaseAdmin: { role: "ADMIN", name: "Uppercase admin", email: "uppercase-admin@example.test" },
   creator: { role: "creator", name: "Creator", email: "creator@example.test" },
   moderator: { role: "moderator", name: "Moderator", email: "moderator@example.test" },
   support: { role: "support", name: "Support", email: "support@example.test" },
@@ -65,6 +67,35 @@ async function seedProfiles() {
       Object.keys(profiles).map((uid) => setDoc(doc(db, "users", uid), profileRecord(uid))),
     );
   });
+}
+
+function makeAdventConfig({ testMode = false } = {}) {
+  const now = Date.now();
+  return {
+    enabled: true,
+    startYear: 2026,
+    seasonStartYear: 2026,
+    seasonStartDate: "2026-12-20",
+    seasonEndDate: "2027-01-05",
+    timezone: "Europe/Samara",
+    testMode,
+    days: Array.from({ length: 17 }, (_, index) => {
+      const day = index + 1;
+      const isSpin = day === 2;
+      return {
+        day,
+        date: new Date(Date.UTC(2026, 11, 19 + day)).toISOString().slice(0, 10),
+        opensAt: Timestamp.fromMillis(now - 60 * 60 * 1000),
+        closesAt: Timestamp.fromMillis(now + 60 * 60 * 1000),
+        title: isSpin ? "Прокрутка" : "25 ₽ на баланс",
+        type: isSpin ? "spins" : "balance",
+        amount: isSpin ? 1 : 25,
+        wheelId: isSpin ? "wheel_paid_20" : null,
+        enabled: true,
+        wide: [10, 12, 17].includes(day),
+      };
+    }),
+  };
 }
 
 function actorDb(uid) {
@@ -282,12 +313,31 @@ async function confirmPayment(db, uid, order, { amountToCredit = 0 } = {}) {
 async function main() {
   await env.clearFirestore();
   await seedProfiles();
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "config", "advent"), makeAdventConfig());
+    await setDoc(doc(db, "config", "winter"), {
+      mode: "off",
+      intensity: 0,
+      excavatorTriggeredAt: null,
+      excavatorEventId: 0,
+    });
+  });
   const customerDb = actorDb("customer");
   const otherDb = actorDb("other");
   const creatorDb = actorDb("creator");
   const adminDb = actorDb("admin");
+  const uppercaseAdminDb = actorDb("uppercaseAdmin");
   const moderatorDb = actorDb("moderator");
   const supportDb = actorDb("support");
+
+  await assertSucceeds(getDoc(doc(customerDb, "config", "advent")));
+  await assertSucceeds(getDoc(doc(customerDb, "config", "winter")));
+  await assertFails(getDoc(doc(customerDb, "config", "store")));
+  await assertFails(setDoc(doc(customerDb, "config", "winter"), { mode: "blizzard", intensity: 4 }));
+  await assertFails(setDoc(doc(creatorDb, "config", "winter"), { mode: "blizzard", intensity: 4 }));
+  await assertSucceeds(setDoc(doc(uppercaseAdminDb, "config", "winter"), { mode: "light", intensity: 1 }));
+  await assertSucceeds(setDoc(doc(adminDb, "config", "winter"), { mode: "off", intensity: 0 }));
 
   const order = await createOrderRequest(customerDb, "customer", { suffix: "invoice-security" });
   await assertSucceeds(getDoc(order.orderRef));
@@ -329,6 +379,56 @@ async function main() {
   const creditedUser = await getDoc(doc(customerDb, "users", "customer"));
   assert.equal(creditedUser.data().balance, topup.amount, "staff-confirmed top-up credits the owner's balance");
 
+  const customerProfileRef = doc(customerDb, "users", "customer");
+  const customerClaimRef = doc(customerDb, "users", "customer", "adventClaims", "2026-12-20");
+  const balanceClaimBatch = writeBatch(customerDb);
+  balanceClaimBatch.set(customerClaimRef, {
+    uid: "customer",
+    seasonStartYear: 2026,
+    day: 1,
+    date: "2026-12-20",
+    type: "balance",
+    amount: 25,
+    wheelId: null,
+    claimedAt: serverTimestamp(),
+  });
+  balanceClaimBatch.update(customerProfileRef, {
+    balance: topup.amount + 25,
+    updatedAt: serverTimestamp(),
+    adventLastClaimDate: "2026-12-20",
+    adventLastClaimSeasonStartYear: 2026,
+  });
+  await assertSucceeds(balanceClaimBatch.commit());
+  await assertSucceeds(getDocs(collection(customerDb, "users", "customer", "adventClaims")));
+  await assertFails(setDoc(customerClaimRef, {
+    uid: "customer", seasonStartYear: 2026, day: 1, date: "2026-12-20",
+    type: "balance", amount: 25, wheelId: null, claimedAt: serverTimestamp(),
+  }));
+  await assertFails(updateDoc(customerProfileRef, {
+    balance: topup.amount + 50,
+    updatedAt: serverTimestamp(),
+    adventLastClaimDate: "2026-12-21",
+    adventLastClaimSeasonStartYear: 2026,
+  }));
+  const rewardedUser = await getDoc(customerProfileRef);
+  assert.equal(rewardedUser.data().balance, topup.amount + 25, "an eligible advent claim credits only the configured balance reward");
+
+  const testCalendar = makeAdventConfig({ testMode: true });
+  await assertFails(setDoc(doc(creatorDb, "config", "advent"), testCalendar));
+  await assertSucceeds(setDoc(doc(adminDb, "config", "advent"), testCalendar));
+  await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-21"), {
+    uid: "customer", seasonStartYear: 2026, day: 2, date: "2026-12-21",
+    type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
+  }));
+  await assertSucceeds(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-21"), {
+    uid: "admin", seasonStartYear: 2026, day: 2, date: "2026-12-21",
+    type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
+  }));
+  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-21"), {
+    uid: "admin", seasonStartYear: 2026, day: 2, date: "2026-12-21",
+    type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
+  }));
+
   await createSupportChat(customerDb, "customer");
   await assertSucceeds(sendMessage(supportDb, "customer", "support", "Поддержка на связи.", { fromAdmin: true }));
   await assertFails(sendMessage(supportDb, "customer", "support", "Оплата подтверждена.", { fromAdmin: true, isSystem: true }));
@@ -337,7 +437,7 @@ async function main() {
 
   await assertSucceeds(getDoc(doc(adminDb, "orders", order.orderId)));
   await assertSucceeds(getDocs(query(collection(adminDb, "chats"), limit(10))));
-  console.log("Firestore Rules Emulator tests passed: customer isolation, immutable client payment/status, privileged invoices/confirmation, top-up credit, and staff chat access.");
+  console.log("Firestore Rules Emulator tests passed: private store access, admin-only config, immutable advent claims, atomic balance rewards, test-mode admin checks, customer isolation, top-up credit, and staff chat access.");
 }
 
 try {
