@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Первичная настройка Firestore · Fedriko Shops</title>
+    <style>
+      :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #0b1020; color: #eef2ff; }
+      * { box-sizing: border-box; }
+      body { max-width: 720px; margin: 0 auto; padding: 32px 18px 64px; }
+      main { padding: 24px; border: 1px solid #26324b; border-radius: 18px; background: #111a2e; box-shadow: 0 20px 80px #0005; }
+      h1 { margin-top: 0; font-size: 1.55rem; }
+      p, li { color: #bac5dc; }
+      label { display: block; margin: 16px 0 6px; font-weight: 650; }
+      input { width: 100%; padding: 12px; border: 1px solid #36435d; border-radius: 10px; background: #0b1020; color: inherit; font: inherit; }
+      button { margin-top: 18px; padding: 12px 18px; border: 0; border-radius: 10px; background: #e34851; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+      button:disabled { opacity: .55; cursor: wait; }
+      #status { min-height: 2rem; margin-top: 16px; white-space: pre-wrap; }
+      .warning { padding: 12px; border-left: 3px solid #f0b34b; background: #282214; color: #ffe6ac; }
+      code { color: #ffd482; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Первичная настройка Firestore</h1>
+      <p>Одноразово загружает локальный <code>www/store_data.json</code> в <code>config/store</code> и создаёт очищенную публичную проекцию <code>public/store</code>.</p>
+      <p class="warning">Запускайте только после включения Email/Password в Firebase Authentication, публикации <code>firestore.rules</code> и назначения роли <code>admin</code> вашему UID в документе <code>users/{uid}</code>. Загрузка перезаписывает эти два документа.</p>
+      <form id="seedForm">
+        <label for="email">Email администратора</label>
+        <input id="email" type="email" autocomplete="username" required />
+        <label for="password">Пароль Firebase Authentication</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <button id="seedButton" type="submit">Загрузить начальные данные</button>
+      </form>
+      <div id="status" role="status" aria-live="polite"></div>
+    </main>
+    <script type="module" src="./seed-firestore.js"></script>
+  </body>
+</html>
