@@ -541,6 +541,50 @@ service cloud.firestore {
         );
     }
 
+    function validAdventRedemptionCreate(redemptionId) {
+      let data = request.resource.data;
+      let uid = request.auth.uid;
+      let date = data.get('claimDate', 'invalid-advent-date');
+      let claimRef = adventClaimPath(uid, date);
+      let claim = exists(claimRef) ? get(claimRef).data : {};
+      return isActiveAccount()
+        && data.keys().hasOnly([
+          'uid', 'claimDate', 'day', 'type', 'amount',
+          'wheelId', 'creditType', 'rankId', 'status', 'createdAt'
+        ])
+        && uid is string
+        && data.uid == uid
+        && date is string
+        && redemptionId == uid + '_' + date
+        && exists(claimRef)
+        && claim.uid == uid
+        && claim.date == date
+        && claim.type in ['spins', 'credit', 'rank', 'discount']
+        && data.day == claim.day
+        && data.type == claim.type
+        && data.amount is int
+        && data.amount == claim.amount
+        && data.wheelId == claim.get('wheelId', null)
+        && data.creditType == claim.get('creditType', null)
+        && data.rankId == claim.get('rankId', null)
+        && data.status == 'pending'
+        && data.createdAt == request.time;
+    }
+
+    function validAdventRedemptionFulfillmentUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return isAdmin()
+        && resource.data.status == 'pending'
+        && changed.hasOnly(['status', 'fulfilledBy', 'fulfilledAt', 'updatedAt', 'fulfillmentNote'])
+        && changed.hasAll(['status', 'fulfilledBy', 'fulfilledAt', 'updatedAt'])
+        && request.resource.data.status == 'fulfilled'
+        && request.resource.data.fulfilledBy == request.auth.uid
+        && request.resource.data.fulfilledAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.get('fulfillmentNote', '') is string
+        && request.resource.data.get('fulfillmentNote', '').size() <= 500;
+    }
+
     function validAdventBalanceUpdate(uid) {
       let changed = request.resource.data.diff(resource.data).affectedKeys();
       let date = request.resource.data.get('adventLastClaimDate', 'invalid-advent-date');
@@ -601,6 +645,14 @@ service cloud.firestore {
       // Only the sanitized projection is public; the app never exposes config/store to visitors.
       allow get, list: if documentId == 'store';
       allow create, update, delete: if documentId == 'store' && isPrivileged();
+    }
+
+    match /adventRedemptions/{redemptionId} {
+      // Users can submit one immutable request per validated claim; only admins can confirm fulfillment.
+      allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if validAdventRedemptionCreate(redemptionId);
+      allow update: if validAdventRedemptionFulfillmentUpdate();
+      allow delete: if false;
     }
 
     match /users/{uid} {

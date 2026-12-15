@@ -125,8 +125,8 @@ async function assertAdventSucceeds(label, operation) {
   try {
     return await assertSucceeds(operation);
   } catch (error) {
-    console.error(`Advent Rules success assertion failed: ${label}`);
-    throw error;
+    const detail = error?.code || error?.message || String(error);
+    throw new Error(`Advent Rules expected-success case failed (${label}): ${detail}`);
   }
 }
 
@@ -477,6 +477,41 @@ async function main() {
     uid: "admin", seasonStartYear: 2026, day: 14, date: "2027-01-02",
     type: "discount", amount: 15, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
   }));
+
+  const redemptionCases = [
+    { label: "premium spin", date: "2026-12-21", day: 2, type: "spins", amount: 1, wheelId: "wheel_paid_20", creditType: null, rankId: null },
+    { label: "free skin", date: "2026-12-22", day: 3, type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null },
+    { label: "three-day status", date: "2026-12-30", day: 11, type: "rank", amount: 3, wheelId: null, creditType: null, rankId: "silver" },
+    { label: "15 percent discount", date: "2027-01-02", day: 14, type: "discount", amount: 15, wheelId: null, creditType: null, rankId: null },
+  ];
+  for (const item of redemptionCases) {
+    await assertAdventSucceeds(`create ${item.label} redemption`, setDoc(doc(adminDb, "adventRedemptions", `admin_${item.date}`), {
+      uid: "admin", claimDate: item.date, day: item.day, type: item.type, amount: item.amount,
+      wheelId: item.wheelId, creditType: item.creditType, rankId: item.rankId,
+      status: "pending", createdAt: serverTimestamp(),
+    }));
+  }
+  await assertFails(setDoc(doc(adminDb, "adventRedemptions", "admin_2027-01-02"), {
+    uid: "admin", claimDate: "2027-01-02", day: 14, type: "discount", amount: 100,
+    wheelId: null, creditType: null, rankId: null, status: "pending", createdAt: serverTimestamp(),
+  }));
+  await assertFails(getDoc(doc(customerDb, "adventRedemptions", "admin_2026-12-22")));
+  await assertFails(getDocs(collection(customerDb, "adventRedemptions")));
+  await assertSucceeds(getDocs(collection(adminDb, "adventRedemptions")));
+  await assertFails(updateDoc(doc(creatorDb, "adventRedemptions", "admin_2026-12-22"), {
+    status: "fulfilled", fulfilledBy: "creator", fulfilledAt: serverTimestamp(),
+    updatedAt: serverTimestamp(), fulfillmentNote: "unauthorized",
+  }));
+  const fulfilledRedemptionRef = doc(adminDb, "adventRedemptions", "admin_2026-12-22");
+  await assertAdventSucceeds("admin confirms a redemption after manual fulfillment", updateDoc(fulfilledRedemptionRef, {
+    status: "fulfilled", fulfilledBy: "admin", fulfilledAt: serverTimestamp(),
+    updatedAt: serverTimestamp(), fulfillmentNote: "Granted by staff",
+  }));
+  await assertFails(updateDoc(fulfilledRedemptionRef, {
+    status: "fulfilled", fulfilledBy: "admin", fulfilledAt: serverTimestamp(),
+    updatedAt: serverTimestamp(), fulfillmentNote: "Duplicate fulfillment",
+  }));
+
   await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-04"), {
     uid: "admin", seasonStartYear: 2026, day: 16, date: "2027-01-04",
     type: "balance", amount: 50, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
@@ -494,7 +529,7 @@ async function main() {
 
   await assertSucceeds(getDoc(doc(adminDb, "orders", order.orderId)));
   await assertSucceeds(getDocs(query(collection(adminDb, "chats"), limit(10))));
-  console.log("Firestore Rules Emulator tests passed: private store access, admin-only config, immutable Advent claims for balance/items/ranks/discounts/spins, atomic balance rewards, unavailable days 16–17, test-mode admin checks, customer isolation, top-up credit, and staff chat access.");
+  console.log("Firestore Rules Emulator tests passed: private store access, admin-only config, immutable Advent claims, atomic balance rewards, single-use redemption requests for credits/ranks/discounts/spins, admin-only fulfillment, unavailable days 16–17, test-mode admin checks, customer isolation, top-up credit, and staff chat access.");
 }
 
 try {

@@ -188,6 +188,18 @@ html body.theme-light #spaNav .spa-nav-btn:hover{color:#1d1d1f!important;backgro
 html body .advent-modal-content>.ui-modal-head{background:rgba(255,255,255,.62)!important;backdrop-filter:blur(18px) saturate(160%)!important;-webkit-backdrop-filter:blur(18px) saturate(160%)!important;border-bottom:1px solid rgba(255,255,255,.55)!important}
 </style>
 <style id="apk-liquid-glass-calendar">
+.advent-redemption-row{grid-column:1/-1;align-items:flex-start}
+.advent-redemption-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.advent-redemption-action{flex:0 0 auto;min-height:34px;padding:7px 10px;border:1px solid rgba(178,31,57,.18);border-radius:10px;background:#fff;color:#a91534;font-size:.74rem;font-weight:800;cursor:pointer}
+.advent-redemption-action:disabled{opacity:.6;cursor:wait}
+.advent-redemption-state{flex:0 0 auto;padding:6px 9px;border-radius:999px;font-size:.7rem;font-weight:850;white-space:nowrap}
+.advent-redemption-state.pending{background:#fff5db;color:#9a6500}
+.advent-redemption-state.fulfilled{background:#e2f8eb;color:#167a43}
+.advent-redemption-note{grid-column:1/-1;color:#765762;font-size:.74rem;line-height:1.45;padding:0 4px}
+.advent-admin-redemption-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:8px 0;border:1px solid var(--border-subtle);border-radius:12px;background:var(--bg-primary)}
+.advent-admin-redemption-meta{color:var(--text-muted);font-size:.75rem;overflow-wrap:anywhere}
+.advent-admin-redemption-row button{flex:0 0 auto}
+@media(max-width:520px){.advent-redemption-action{white-space:normal;max-width:145px}.advent-admin-redemption-row{align-items:flex-start;flex-direction:column}.advent-admin-redemption-row button{width:100%}}
 /* Keep only the full-width fixed wrappers transparent; glass lives on their capsules. */
 html body.theme-dark .site-header,html body.theme-dark .site-header.scrolled,html body.theme-light .site-header,html body.theme-light .site-header.scrolled{background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html body .advent-modal-content>.ui-modal-head{background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
@@ -1303,6 +1315,11 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
             </div>
             <div id="adminAdventDays" class="advent-admin-days"></div>
             <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" onclick="saveAdminAdventConfig()">Сохранить календарь</button><span id="adminAdventStatus" role="status" style="color:var(--text-muted);font-size:.82rem"></span></div>
+            <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border-subtle)">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h5>Заявки на получение наград</h5><button type="button" class="btn-secondary" onclick="loadAdminAdventRedemptions()">Обновить заявки</button></div>
+              <p style="color:var(--text-muted);font-size:.78rem;line-height:1.45;margin:6px 0 10px">Проверьте и вручную выдайте бонус через доверенный инструмент проекта. Только после выдачи нажимайте «Отметить исполненной»; для прокрутки используйте серверное колесо.</p>
+              <div id="adminAdventRedemptions" role="status" aria-live="polite">Загрузка заявок...</div>
+            </div>
           </div>
           <div class="admin-card wide winter-effects-admin-card" style="grid-column:1/-1">
             <h4>Настройки снега и эффектов</h4>
@@ -2772,7 +2789,7 @@ function closeAdventCalendar(event) {
   document.body.classList.remove("modal-open");
 }
 function adventCacheKey() {
-  return `fedriko_advent_status_v3_${String(window.currentFirebaseUser?.id || "guest").replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+  return `fedriko_advent_status_v4_${String(window.currentFirebaseUser?.id || "guest").replace(/[^a-zA-Z0-9_-]/g, "_")}`;
 }
 async function loadAdventCalendar() {
   const grid = document.getElementById("adventCalendarGrid"),
@@ -2825,32 +2842,49 @@ function renderAdventCalendar(data) {
   const bonuses = data.bonuses || {};
   const bonusRows = [];
   for (const [key, label] of [
-    ["skins", "Бесплатные скины"],
-    ["avatars", "Бесплатные аватарки"],
-    ["packs", "Бесплатные ресурс-паки"],
+    ["skins", "Получено бесплатных скинов"],
+    ["avatars", "Получено бесплатных аватарок"],
+    ["packs", "Получено бесплатных ресурс-паков"],
   ]) {
     const count = Math.max(0, Number(bonuses[key]) || 0);
     if (count) bonusRows.push(`<div class="advent-bonus-item"><span>${label}: <strong>${count}</strong></span></div>`);
   }
   const spins = bonuses.spins || {};
   for (const [key, label] of [
-    ["wheel_paid_20", "Премиум"],
-    ["wheel_ranks_basic", "Колесо званий"],
+    ["wheel_paid_20", "Получено прокруток Премиум"],
+    ["wheel_ranks_basic", "Получено прокруток колеса званий"],
   ]) {
     const count = Math.max(0, Number(spins[key]) || 0);
-    if (count) bonusRows.push(`<div class="advent-bonus-item"><span>${label}: <strong>${count} прокрут.</strong></span></div>`);
+    if (count) bonusRows.push(`<div class="advent-bonus-item"><span>${label}: <strong>${count}</strong></span></div>`);
   }
   (Array.isArray(bonuses.discounts) ? bonuses.discounts : []).forEach((item) => {
-    bonusRows.push(`<div class="advent-bonus-item"><span>Скидка <strong>${Number(item.percent) || 0}%</strong> на следующую покупку</span></div>`);
+    bonusRows.push(`<div class="advent-bonus-item"><span>Получена скидка <strong>${Number(item.percent) || 0}%</strong> · ${escapeHtml(String(item.id || ""))}</span></div>`);
   });
   if (bonuses.rank && bonuses.rank !== "none") {
     const rankLabels = { bronze: "Federico Status Light", silver: "Fedriko Status", gold: "Federico Status Plus", diamond: "Federico Status Pro", platinum: "Federico Status Ultra" };
     const rankEnd = bonuses.rankExpiresAt ? ` · до ${new Date(Number(bonuses.rankExpiresAt)).toLocaleDateString("ru-RU")}` : "";
-    bonusRows.push(`<div class="advent-bonus-item"><span>Звание: <strong>${escapeHtml(rankLabels[bonuses.rank] || String(bonuses.rank))}</strong>${rankEnd}</span></div>`);
+    bonusRows.push(`<div class="advent-bonus-item"><span>Получено звание: <strong>${escapeHtml(rankLabels[bonuses.rank] || String(bonuses.rank))}</strong>${rankEnd}</span></div>`);
+  }
+  const redeemableDays = (data.days || []).filter((day) => day.status === "claimed" && !["balance", "disabled"].includes(day.type));
+  for (const day of redeemableDays) {
+    const redemptionStatus = String(day.redemptionStatus || "");
+    const action = redemptionStatus === "fulfilled"
+      ? '<span class="advent-redemption-state fulfilled">Выдано</span>'
+      : redemptionStatus === "pending"
+        ? '<span class="advent-redemption-state pending">На проверке</span>'
+        : `<button type="button" class="btn-secondary advent-redemption-action" data-advent-redeem="${escapeHtml(String(day.date || ""))}">Запросить выдачу</button>`;
+    bonusRows.push(`<div class="advent-bonus-item advent-redemption-row"><span>${escapeHtml(day.title || `Награда дня ${day.day}`)} · день ${Number(day.day) || "—"}</span>${action}</div>`);
+  }
+  if (redeemableDays.length) {
+    bonusRows.push('<p class="advent-redemption-note">Баланс начисляется автоматически. Остальные награды отправляются администратору на подтверждение и выдачу.</p>');
   }
   if (bonus) {
     bonus.innerHTML = bonusRows.join("");
     bonus.hidden = bonusRows.length === 0;
+    bonus.onclick = async (event) => {
+      const button = event.target.closest("[data-advent-redeem]");
+      if (button) await requestAdventRedemption(String(button.dataset.adventRedeem || ""), button);
+    };
   }
   const tones = ["red", "green", "blue", "orange", "purple"];
   const validIcons = ["star", "card", "status"];
@@ -2919,52 +2953,35 @@ async function claimAdventDay(day, button) {
     showAppNotice(error.message || "Ошибка получения награды");
   }
 }
-async function redeemAdventCredit(creditType, button) {
+async function requestAdventRedemption(claimDate, button) {
   if (!window.currentFirebaseUser) {
     openAuthModal();
     return;
   }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(claimDate)) return;
   button.disabled = true;
+  const prior = button.textContent;
+  button.textContent = "Отправляем...";
   try {
     const response = await wheelAuthorizedFetch("/api/advent/redeem", {
         method: "POST",
         headers: await wheelAuthHeaders(true),
-        body: JSON.stringify({ creditType }),
+        body: JSON.stringify({ claimDate }),
       }),
       data = await response.json();
-    if (!response.ok || !data.success) throw new Error(data.error || "Не удалось оформить бесплатный заказ");
-    if (data.bonuses) {
-      adventCalendarState.bonuses = data.bonuses;
-      renderAdventCalendar(adventCalendarState);
+    if (!response.ok || !data.success) throw new Error(data.error || "Не удалось отправить заявку");
+    if (data.status) {
+      adventCalendarState = data.status;
+      try {
+        localStorage.setItem(adventCacheKey(), JSON.stringify(data.status));
+      } catch (_) {}
+      renderAdventCalendar(data.status);
     }
-    closeAdventCalendar();
-    openFullscreenChats(data.chatId);
-    loadUserChatsList();
+    showAppToast("Заявка отправлена администратору на проверку и выдачу.", { type: "success" });
   } catch (error) {
     button.disabled = false;
-    showAppNotice(error.message || "Ошибка использования бонуса");
-  }
-}
-async function selectAdventDiscount(discountId, button) {
-  button.disabled = true;
-  try {
-    const selected = adventCalendarState?.bonuses?.selectedDiscountId === discountId;
-    const response = await wheelAuthorizedFetch("/api/advent/discount/select", {
-        method: "POST",
-        headers: await wheelAuthHeaders(true),
-        body: JSON.stringify({ discountId: selected ? "" : discountId }),
-      }),
-      data = await response.json();
-    if (!response.ok || !data.success) throw new Error(data.error || "Не удалось выбрать скидку");
-    adventCalendarState = data.status;
-    try {
-      localStorage.setItem(adventCacheKey(), JSON.stringify(data.status));
-    } catch (_) {}
-    renderAdventCalendar(data.status);
-    showAppToast(selected ? "Выбор скидки отменён" : "Скидка будет применена к следующей покупке или пополнению", { type: "success" });
-  } catch (error) {
-    button.disabled = false;
-    showAppNotice(error.message || "Ошибка применения скидки");
+    button.textContent = prior;
+    showAppNotice(error.message || "Ошибка оформления награды");
   }
 }
 const VALID_HEADER_PILL_STYLES = ["solid", "blur", "liquid"];
@@ -5399,8 +5416,67 @@ async function loadAdminAdventConfig() {
     document.getElementById("adminAdventTimezone").value = data.config.timezone || "Europe/Samara";
     renderAdminAdventDays(data.config.days || []);
     if (status) status.textContent = "Настройки загружены";
+    void loadAdminAdventRedemptions();
   } catch (error) {
     if (status) status.textContent = error.message || "Не удалось загрузить календарь";
+  }
+}
+function adventRedemptionLabel(item) {
+  const kindLabels = { skins: "бесплатный скин", avatars: "бесплатная аватарка", packs: "бесплатный ресурс-пак" };
+  const wheelLabels = { wheel_paid_20: "Премиум", wheel_ranks_basic: "колесо званий" };
+  const rankLabels = { bronze: "Fedriko Status Light", silver: "Fedriko Status", gold: "Fedriko Status Plus", diamond: "Fedriko Status Pro", platinum: "Fedriko Status Ultra" };
+  const amount = Math.max(0, Number(item.amount) || 0);
+  if (item.type === "credit") return `${amount} × ${kindLabels[item.creditType] || "бесплатный товар"}`;
+  if (item.type === "spins") return `${amount} прокрут. ${wheelLabels[item.wheelId] || "колеса"}`;
+  if (item.type === "rank") return `${rankLabels[item.rankId] || item.rankId || "звание"} на ${amount} дн.`;
+  if (item.type === "discount") return `Скидка ${amount}% на следующую покупку`;
+  return "Награда календаря";
+}
+async function loadAdminAdventRedemptions() {
+  const box = document.getElementById("adminAdventRedemptions");
+  if (!box) return;
+  box.textContent = "Загрузка заявок...";
+  try {
+    const response = await wheelAuthorizedFetch("/api/admin/advent/redemptions", { headers: await wheelAuthHeaders(false), cache: "no-store" }),
+      data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.error || "Не удалось загрузить заявки");
+    const items = Array.isArray(data.redemptions) ? data.redemptions : [];
+    if (!items.length) {
+      box.innerHTML = '<p class="admin-list-empty">Пока нет заявок на выдачу.</p>';
+      return;
+    }
+    box.innerHTML = items.map((item) => {
+      const createdAt = Number(item.createdAt) || 0;
+      const dateLabel = createdAt ? new Date(createdAt).toLocaleString("ru-RU") : "дата не указана";
+      const fulfilled = item.status === "fulfilled";
+      const status = fulfilled ? "Исполнено" : "Ожидает выдачи";
+      const note = item.fulfillmentNote ? `<div class="advent-admin-redemption-meta">${escapeHtml(item.fulfillmentNote)}</div>` : "";
+      return `<article class="advent-admin-redemption-row"><div><strong>${escapeHtml(adventRedemptionLabel(item))}</strong><div class="advent-admin-redemption-meta">${escapeHtml(String(item.uid || ""))} · день ${Number(item.day) || "—"} · ${escapeHtml(dateLabel)} · ${status}</div>${note}</div><button type="button" class="btn-secondary" data-advent-fulfill="${escapeHtml(String(item.id || ""))}" ${fulfilled ? "disabled" : ""}>${fulfilled ? "Выдано" : "Отметить исполненной"}</button></article>`;
+    }).join("");
+    box.onclick = async (event) => {
+      const button = event.target.closest("[data-advent-fulfill]");
+      if (!button || button.disabled) return;
+      if (!confirm("Сначала убедитесь, что награда действительно выдана. Отметить заявку исполненной?")) return;
+      button.disabled = true;
+      button.textContent = "Сохраняем...";
+      try {
+        const result = await wheelAuthorizedFetch("/api/admin/advent/redemptions/fulfill", {
+          method: "POST",
+          headers: await wheelAuthHeaders(true),
+          body: JSON.stringify({ redemptionId: button.dataset.adventFulfill, fulfillmentNote: "Выдано администратором" }),
+        });
+        const payload = await result.json();
+        if (!result.ok || !payload.success) throw new Error(payload.error || "Не удалось отметить выдачу");
+        showAppToast("Заявка отмечена исполненной", { type: "success" });
+        await loadAdminAdventRedemptions();
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = "Отметить исполненной";
+        showAppNotice(error.message || "Ошибка обработки заявки");
+      }
+    };
+  } catch (error) {
+    box.textContent = error.message || "Не удалось загрузить заявки";
   }
 }
 function renderAdminAdventDays(days) {
@@ -8783,20 +8859,33 @@ function applyPolledWinterEffects(effects) {
   if (select && document.activeElement !== select && !adminTouched.has("settings")) select.value = String(next.intensity);
   return true;
 }
+function mergeAdventRedemptionState(status, previous = adventCalendarState) {
+  if (!status || !Array.isArray(status.days) || !previous || !Array.isArray(previous.days)) return status;
+  const previousByDate = new Map(previous.days.map((day) => [String(day.date || ""), day]));
+  return {
+    ...status,
+    days: status.days.map((day) => {
+      if (Object.prototype.hasOwnProperty.call(day, "redemptionStatus")) return day;
+      const old = previousByDate.get(String(day.date || ""));
+      return old ? { ...day, redemptionStatus: old.redemptionStatus || "", redemptionId: old.redemptionId || "" } : day;
+    }),
+  };
+}
 function applyPolledAdventStatus(status) {
   if (!status || !status.success) return false;
-  if (!livePollValueChanged(status, adventCalendarState)) return false;
-  adventCalendarState = status;
-  try { localStorage.setItem(adventCacheKey(), JSON.stringify(status)); } catch (_) {}
+  const mergedStatus = mergeAdventRedemptionState(status);
+  if (!livePollValueChanged(mergedStatus, adventCalendarState)) return false;
+  adventCalendarState = mergedStatus;
+  try { localStorage.setItem(adventCacheKey(), JSON.stringify(mergedStatus)); } catch (_) {}
   const modal = document.getElementById("adventCalendarModal");
   if (modal && !modal.hidden && modal.classList.contains("active")) {
-    preserveLiveUiPosition(() => renderAdventCalendar(status));
+    preserveLiveUiPosition(() => renderAdventCalendar(mergedStatus));
     const notice = document.getElementById("adventCalendarNotice");
-    if (notice) notice.textContent = status.testMode && window.currentFirebaseUser?.role === "admin"
+    if (notice) notice.textContent = mergedStatus.testMode && window.currentFirebaseUser?.role === "admin"
       ? "Тестовый режим активен только для администраторов."
       : "Награды выдаются один раз в день календаря.";
   }
-  applyPolledAdminAdventConfig(status.calendar);
+  applyPolledAdminAdventConfig(mergedStatus.calendar);
   return true;
 }
 function applyPolledAdminAdventConfig(config) {

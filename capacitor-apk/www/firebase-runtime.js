@@ -326,15 +326,23 @@ async function readWinterEffects() {
     return normalizeWinterEffects();
   }
 }
-async function adventStatusPayload({ resolvedRole } = {}) {
+async function adventStatusPayload({ resolvedRole, includeRedemptions = false } = {}) {
   const config = await readAdventConfig();
   const uid = auth.currentUser?.uid || "";
   const role = uid ? (resolvedRole === undefined ? await getCurrentRole().catch(() => "user") : resolvedRole) : "";
   const isAdmin = isAdminRole(role);
   let claims = [];
+  let redemptionsByDate = new Map();
   if (uid) {
     const snapshot = await getDocs(collection(db, "users", uid, "adventClaims"));
     claims = snapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }));
+    if (includeRedemptions) {
+      const redemptionSnapshot = await getDocs(query(collection(db, "adventRedemptions"), where("uid", "==", uid)));
+      redemptionsByDate = new Map(redemptionSnapshot.docs.map((item) => {
+        const redemption = { id: item.id, ...normalizeFirestoreValue(item.data()) };
+        return [String(redemption.claimDate || ""), redemption];
+      }));
+    }
   }
   const claimedByDate = new Map(claims.map((claim) => [String(claim.date || claim.id), claim]));
   const bonuses = { skins: 0, avatars: 0, packs: 0, spins: {}, discounts: [], rank: null, rankExpiresAt: 0 };
@@ -358,6 +366,7 @@ async function adventStatusPayload({ resolvedRole } = {}) {
   const now = Date.now();
   const days = config.days.map((day) => {
     const claim = claimedByDate.get(day.date);
+    const redemption = redemptionsByDate.get(day.date);
     let status = "locked";
     if (!config.enabled || !day.enabled) status = "disabled";
     else if (claim) status = "claimed";
@@ -366,7 +375,13 @@ async function adventStatusPayload({ resolvedRole } = {}) {
     else if (now < Number(day.opensAt)) status = "locked";
     else if (now >= Number(day.closesAt)) status = "expired";
     else status = "available";
-    return { ...day, status, unlockAt: Number(day.opensAt) || 0, claimedAt: claim?.claimedAt || 0 };
+    return {
+      ...day,
+      status,
+      unlockAt: Number(day.opensAt) || 0,
+      claimedAt: claim?.claimedAt || 0,
+      ...(includeRedemptions ? { redemptionStatus: redemption?.status || "", redemptionId: redemption?.id || "" } : {}),
+    };
   });
   return {
     success: true,
@@ -466,8 +481,71 @@ async function claimAdventReward(body) {
       rankId: day.rankId,
     };
   });
-  const status = await adventStatusPayload();
+  const status = await adventStatusPayload({ includeRedemptions: true });
   return { success: true, reward: claimedReward, ...(balance === undefined ? {} : { balance }), status };
+}
+async function requestAdventRedemption(body) {
+  const user = await requireAuthenticated();
+  const claimDate = trimString(body.claimDate, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(claimDate)) {
+    throw Object.assign(new Error("Не удалось определить дату награды."), { status: 400 });
+  }
+  const claimRef = doc(db, "users", user.uid, "adventClaims", claimDate);
+  const redemptionRef = doc(db, "adventRedemptions", `${user.uid}_${claimDate}`);
+  await runTransaction(db, async (transaction) => {
+    const [claimSnapshot, redemptionSnapshot] = await Promise.all([
+      transaction.get(claimRef),
+      transaction.get(redemptionRef),
+    ]);
+    if (!claimSnapshot.exists()) throw Object.assign(new Error("Награда не найдена в истории получений."), { status: 404 });
+    if (redemptionSnapshot.exists()) throw Object.assign(new Error("Заявка на эту награду уже отправлена."), { status: 409 });
+    const claim = normalizeFirestoreValue(claimSnapshot.data());
+    if (claim.uid !== user.uid || claim.date !== claimDate) throw Object.assign(new Error("Запись награды не прошла проверку."), { status: 403 });
+    if (!["spins", "credit", "rank", "discount"].includes(claim.type)) {
+      throw Object.assign(new Error("Для этой награды не требуется отдельная заявка."), { status: 409 });
+    }
+    transaction.set(redemptionRef, {
+      uid: user.uid,
+      claimDate,
+      day: Number(claim.day),
+      type: String(claim.type),
+      amount: Number(claim.amount),
+      wheelId: claim.wheelId ?? null,
+      creditType: claim.creditType ?? null,
+      rankId: claim.rankId ?? null,
+      status: "pending",
+      createdAt: serverTimestamp(),
+    });
+  });
+  const status = await adventStatusPayload({ includeRedemptions: true });
+  return { success: true, status };
+}
+async function listAdventRedemptions() {
+  await requireAdmin();
+  const snapshot = await getDocs(query(collection(db, "adventRedemptions"), orderBy("createdAt", "desc"), limit(200)));
+  return snapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }));
+}
+async function fulfillAdventRedemption(body) {
+  const { user } = await requireAdmin();
+  const id = trimString(body.redemptionId, 120);
+  if (!/^[A-Za-z0-9_-]+_\d{4}-\d{2}-\d{2}$/.test(id)) {
+    throw Object.assign(new Error("Некорректный идентификатор заявки."), { status: 400 });
+  }
+  const ref = doc(db, "adventRedemptions", id);
+  const note = trimString(body.fulfillmentNote, 500);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists()) throw Object.assign(new Error("Заявка не найдена."), { status: 404 });
+    if (snapshot.data().status !== "pending") throw Object.assign(new Error("Эта заявка уже обработана."), { status: 409 });
+    transaction.update(ref, {
+      status: "fulfilled",
+      fulfilledBy: user.uid,
+      fulfilledAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      fulfillmentNote: note,
+    });
+  });
+  return { success: true };
 }
 function exportSnapshot(store) {
   const result = {};
@@ -1980,10 +2058,19 @@ async function handleApi(input, init = {}) {
       return apiResponse({ success: true, ...normalizeWinterEffects({ ...saved, excavatorTriggeredAt: Date.now(), updatedAt: Date.now() }) });
     }
     if (method === "GET" && ["/api/advent", "/api/advent/status"].includes(path)) {
-      return apiResponse(await adventStatusPayload());
+      return apiResponse(await adventStatusPayload({ includeRedemptions: true }));
     }
     if (method === "POST" && path === "/api/advent/claim") {
       return apiResponse(await claimAdventReward(body));
+    }
+    if (method === "POST" && path === "/api/advent/redeem") {
+      return apiResponse(await requestAdventRedemption(body));
+    }
+    if (method === "GET" && path === "/api/admin/advent/redemptions") {
+      return apiResponse({ success: true, redemptions: await listAdventRedemptions() });
+    }
+    if (method === "POST" && path === "/api/admin/advent/redemptions/fulfill") {
+      return apiResponse(await fulfillAdventRedemption(body));
     }
     if (method === "GET" && path === "/api/admin/advent") {
       await requireAdmin();
