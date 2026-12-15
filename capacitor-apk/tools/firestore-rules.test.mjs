@@ -444,17 +444,21 @@ async function main() {
   const testCalendar = makeAdventConfig({ testMode: true });
   await assertFails(setDoc(doc(creatorDb, "config", "advent"), testCalendar));
   await assertAdventSucceeds("admin writes test calendar", setDoc(doc(adminDb, "config", "advent"), testCalendar));
-  await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-21"), {
-    uid: "customer", seasonStartYear: 2026, day: 2, date: "2026-12-21",
+  await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-24"), {
+    uid: "customer", seasonStartYear: 2026, day: 5, date: "2026-12-24",
     type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
   }));
-  await assertAdventSucceeds("admin creates premium-spin claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-21"), {
-    uid: "admin", seasonStartYear: 2026, day: 2, date: "2026-12-21",
+  await assertAdventSucceeds("admin creates premium-spin claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-24"), {
+    uid: "admin", seasonStartYear: 2026, day: 5, date: "2026-12-24",
     type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
   }));
-  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-21"), {
-    uid: "admin", seasonStartYear: 2026, day: 2, date: "2026-12-21",
+  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-24"), {
+    uid: "admin", seasonStartYear: 2026, day: 5, date: "2026-12-24",
     type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
+  }));
+  await assertAdventSucceeds("admin creates ranks-wheel claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-25"), {
+    uid: "admin", seasonStartYear: 2026, day: 6, date: "2026-12-25",
+    type: "spins", amount: 1, wheelId: "wheel_ranks_basic", claimedAt: serverTimestamp(),
   }));
 
   await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-22"), {
@@ -479,7 +483,8 @@ async function main() {
   }));
 
   const redemptionCases = [
-    { label: "premium spin", date: "2026-12-21", day: 2, type: "spins", amount: 1, wheelId: "wheel_paid_20", creditType: null, rankId: null },
+    { label: "premium spin", date: "2026-12-24", day: 5, type: "spins", amount: 1, wheelId: "wheel_paid_20", creditType: null, rankId: null },
+    { label: "ranks-wheel spin", date: "2026-12-25", day: 6, type: "spins", amount: 1, wheelId: "wheel_ranks_basic", creditType: null, rankId: null },
     { label: "free skin", date: "2026-12-22", day: 3, type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null },
     { label: "three-day status", date: "2026-12-30", day: 11, type: "rank", amount: 3, wheelId: null, creditType: null, rankId: "silver" },
     { label: "15 percent discount", date: "2027-01-02", day: 14, type: "discount", amount: 15, wheelId: null, creditType: null, rankId: null },
