@@ -41,13 +41,6 @@ class FakeFirestore {
           data: () => value === undefined ? undefined : cloneValue(value),
         };
       },
-      getAll: async (...refs) => Promise.all(refs.map(async (ref) => {
-        const value = this.documents.get(ref.path);
-        return {
-          exists: value !== undefined,
-          data: () => value === undefined ? undefined : cloneValue(value),
-        };
-      })),
       set: (ref, value) => writes.push({ kind: "set", path: ref.path, value }),
       update: (ref, value) => writes.push({ kind: "update", path: ref.path, value }),
     };

@@ -41,7 +41,11 @@ try {
       wheel("wheel_test_promo", "promo", {
         accessPromoCodes: [{ code: "PROMO-123", spins: 2, maxActivations: 1 }],
       }),
-      wheel("wheel_test_concurrent", "paid", { paidCost: 10, price: 10 }),
+      wheel("wheel_test_concurrent", "paid", {
+        paidCost: 10,
+        price: 10,
+        sectors: [{ id: "empty", label: "Ничего", weight: 1, prizeType: "nothing", prizeValue: 0, color: "#E3262E", textColor: "#fff" }],
+      }),
       wheel("wheel_test_free", "free", { cooldownSeconds: 60 }),
     ],
     ranks: [
