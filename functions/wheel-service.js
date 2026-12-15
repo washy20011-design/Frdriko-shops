@@ -426,11 +426,7 @@ export function createWheelService({ db, randomInt = cryptoRandomInt, now = Date
     let settled;
 
     await db.runTransaction(async (transaction) => {
-      const [userSnapshot, configSnapshot, publicSnapshot] = await Promise.all([
-        transaction.get(userRef),
-        transaction.get(configRef),
-        transaction.get(publicRef),
-      ]);
+      const [userSnapshot, configSnapshot, publicSnapshot] = await transaction.getAll(userRef, configRef, publicRef);
       if (!userSnapshot.exists) fail(404, "Сначала завершите создание аккаунта.");
       const user = { id: userId, ...userSnapshot.data() };
       if (user.blocked === true || String(user.role || "").toLowerCase() === "banned") {
@@ -546,13 +542,13 @@ export function createWheelService({ db, randomInt = cryptoRandomInt, now = Date
     let settled;
 
     await db.runTransaction(async (transaction) => {
-      const [userSnapshot, configSnapshot, publicSnapshot, activationSnapshot, redemptionSnapshot] = await Promise.all([
-        transaction.get(userRef),
-        transaction.get(configRef),
-        transaction.get(publicRef),
-        transaction.get(activationRef),
-        transaction.get(redemptionRef),
-      ]);
+      const [userSnapshot, configSnapshot, publicSnapshot, activationSnapshot, redemptionSnapshot] = await transaction.getAll(
+        userRef,
+        configRef,
+        publicRef,
+        activationRef,
+        redemptionRef,
+      );
       if (!userSnapshot.exists) fail(404, "Аккаунт не найден.");
       const user = { id: userId, ...userSnapshot.data() };
       if (user.blocked === true || String(user.role || "").toLowerCase() === "banned") fail(403, "Аккаунт заблокирован.");
