@@ -122,7 +122,14 @@ try {
     service.spin({ uid: "concurrent_user", body: { wheelId: "wheel_test_concurrent", count: 1 } }),
     service.spin({ uid: "concurrent_user", body: { wheelId: "wheel_test_concurrent", count: 1 } }),
   ]);
-  assert.equal(concurrent.filter((result) => result.status === "fulfilled").length, 1, "concurrent requests cannot spend one bonus attempt twice");
+  const concurrentOutcomes = concurrent.map((result) => result.status === "fulfilled"
+    ? { status: result.status, totalCost: result.value.totalCost, remainingBonusSpins: result.value.remainingBonusSpins }
+    : { status: result.status, errorStatus: result.reason?.status, code: result.reason?.code, message: result.reason?.message });
+  assert.equal(
+    concurrent.filter((result) => result.status === "fulfilled").length,
+    1,
+    `concurrent requests cannot spend one bonus attempt twice: ${JSON.stringify(concurrentOutcomes)}`,
+  );
   assert.equal(concurrent.filter((result) => result.status === "rejected" && result.reason?.status === 409).length, 1);
   assert.equal((await db.doc("users/concurrent_user").get()).data().wheelBonusSpins.wheel_test_concurrent, 0);
 
