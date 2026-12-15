@@ -13,28 +13,27 @@ service cloud.firestore {
       return /databases/$(database)/documents/accountIds/$(accountId);
     }
 
-    function recentAccountIdChange(value, cutoffMillis) {
-      return value is int
-        && value > cutoffMillis
-        && value <= request.time.toMillis() + 600000;
+    function recentAccountIdChange(value) {
+      return value is timestamp
+        && value > request.time - duration.value(30, 'd')
+        && value <= request.time + duration.value(10, 'm');
     }
 
     function validAccountIdHistoryChange(oldData, newData) {
       let oldHistory = oldData.get('accountIdChangeHistory', []);
       let newHistory = newData.get('accountIdChangeHistory', []);
-      let cutoff = request.time.toMillis() - 2592000000;
-      let recent0 = oldHistory.size() > 0 && recentAccountIdChange(oldHistory[0], cutoff);
-      let recent1 = oldHistory.size() > 1 && recentAccountIdChange(oldHistory[1], cutoff);
-      let recent2 = oldHistory.size() > 2 && recentAccountIdChange(oldHistory[2], cutoff);
+      let recent0 = oldHistory.size() > 0 && recentAccountIdChange(oldHistory[0]);
+      let recent1 = oldHistory.size() > 1 && recentAccountIdChange(oldHistory[1]);
+      let recent2 = oldHistory.size() > 2 && recentAccountIdChange(oldHistory[2]);
       let retainedCount = (recent0 ? 1 : 0) + (recent1 ? 1 : 0) + (recent2 ? 1 : 0);
-      let lastStamp = newHistory.size() > 0 ? newHistory[newHistory.size() - 1] : 0;
+      let lastStamp = newHistory.size() > 0 ? newHistory[newHistory.size() - 1] : null;
       return oldHistory is list
         && oldHistory.size() <= 3
         && newHistory is list
         && newHistory.size() == retainedCount + 1
-        && lastStamp is int
-        && lastStamp >= request.time.toMillis() - 600000
-        && lastStamp <= request.time.toMillis() + 600000
+        && lastStamp is timestamp
+        && lastStamp > request.time - duration.value(10, 'm')
+        && lastStamp <= request.time + duration.value(10, 'm')
         && (!recent0 || newHistory.hasAll([oldHistory[0]]))
         && (!recent1 || newHistory.hasAll([oldHistory[1]]))
         && (!recent2 || newHistory.hasAll([oldHistory[2]]));

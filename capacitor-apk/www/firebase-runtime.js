@@ -24,6 +24,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
 } from "./firebase-firestore.js";
@@ -1100,9 +1101,10 @@ async function handleApi(input, init = {}) {
         const oldMapping = oldMappingRef ? await transaction.get(oldMappingRef) : null;
         const changedAt = Date.now();
         const nextHistory = [...history, changedAt];
+        const firestoreHistory = nextHistory.map((stamp) => Timestamp.fromMillis(Number(stamp)));
         transaction.set(nextMappingRef, { uid: user.uid, createdAt: serverTimestamp() });
         if (oldMappingRef && oldMapping?.exists() && oldMapping.data().uid === user.uid) transaction.delete(oldMappingRef);
-        transaction.update(userRef, { accountId: wanted, accountIdChangedAt: serverTimestamp(), accountIdChangeHistory: nextHistory, updatedAt: serverTimestamp() });
+        transaction.update(userRef, { accountId: wanted, accountIdChangedAt: serverTimestamp(), accountIdChangeHistory: firestoreHistory, updatedAt: serverTimestamp() });
         return { ...current, id: user.uid, accountId: wanted, accountIdChangedAt: changedAt, accountIdChangeHistory: nextHistory };
       });
       if (window.currentFirebaseUser?.id === user.uid) Object.assign(window.currentFirebaseUser, record);
