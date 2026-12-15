@@ -35,6 +35,7 @@ import {
   normalizeAdventConfig,
   normalizeWinterMode,
   timestampMillis,
+  tryNormalizeAdventConfig,
   winterIntensity,
 } from "./offline-config.js";
 
@@ -88,6 +89,8 @@ const USER_FIELDS = [
   "rankUnlimitedDiscount", "rankExpiresAt", "rankQueue", "sellableRanks", "sellRate",
   "accountIdChangedAt", "accountIdChangeHistory", "freeContentUsed", "freeSkinsUsed",
   "freeAvatarsUsed", "freePackLastAt", "freeContentResetAt", "freeContentMonth",
+  "adventRewards", "adventCredits", "adventDiscounts", "adventRankRewards", "wheelBonusSpins",
+  "wheelPromoSpins", "wheelUsage", "wheelItemCredits",
 ];
 let authReadyResolver;
 let authReadySettled = false;
@@ -253,6 +256,28 @@ function sanitizeWheelForPublic(wheel) {
   });
   return value;
 }
+function wheelProfileCount(map, wheelId) {
+  const value = Number(map && typeof map === "object" ? map[wheelId] : 0);
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+}
+function personalizeWheel(wheel, profile, authenticated) {
+  const safe = sanitizeWheelForPublic(wheel);
+  const wheelId = String(safe.id || "");
+  const usage = profile?.wheelUsage?.[wheelId] && typeof profile.wheelUsage[wheelId] === "object"
+    ? profile.wheelUsage[wheelId]
+    : {};
+  const cooldown = Math.max(0, Number(safe.cooldownSeconds ?? Number(safe.cooldownHours || 0) * 3600) || 0) * 1000;
+  const lastSpinAt = Number(usage.lastSpinAt) || 0;
+  const nextSpinAt = Number(usage.nextSpinAt) || (cooldown && lastSpinAt ? lastSpinAt + cooldown : 0);
+  const blocked = profile?.blocked === true || canonicalRole(profile?.role) === "banned";
+  return {
+    ...safe,
+    myPromoSpins: authenticated ? wheelProfileCount(profile?.wheelPromoSpins, wheelId) : 0,
+    myBonusSpins: authenticated ? wheelProfileCount(profile?.wheelBonusSpins, wheelId) : 0,
+    nextSpinAt: authenticated ? nextSpinAt : 0,
+    spinUnavailable: !authenticated || blocked,
+  };
+}
 function createPublicProjection(store) {
   const settings = clone(store.siteSettings || {});
   settings.nav_tabs = clone(defaultNavTabs);
@@ -289,22 +314,44 @@ async function readPublicStore() {
 function storedAdventConfig(config) {
   return buildAdventConfig(config, { timestampFromMillis: (value) => Timestamp.fromMillis(value) });
 }
+function defaultAdventConfig() {
+  return createDefaultAdventConfig({ timestampFromMillis: (value) => Timestamp.fromMillis(value), startYear: 2026 });
+}
+async function initializeAdventConfigIfMissing(config) {
+  const stored = storedAdventConfig(config);
+  try {
+    return await runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(adventConfigRef);
+      const current = snapshot.exists() ? normalizeFirestoreValue(snapshot.data()) : null;
+      const normalizedCurrent = tryNormalizeAdventConfig(current);
+      if (normalizedCurrent) return normalizedCurrent;
+
+      // An absent, empty, or invalid document is repaired from the bundled
+      // config. Rules still reserve this initialization write for admins.
+      transaction.set(adventConfigRef, { ...stored, updatedAt: serverTimestamp() });
+      return normalizeAdventConfig(stored);
+    });
+  } catch (error) {
+    // Non-admins can still view the bundled calendar; Rules intentionally reserve
+    // one-time config writes for administrators.
+    if (auth.currentUser && !/permission-denied/i.test(String(error?.code || ""))) throw error;
+    return config;
+  }
+}
 async function readAdventConfig({ ensureStored = false } = {}) {
   const snapshot = await getDoc(adventConfigRef);
-  if (snapshot.exists()) return normalizeAdventConfig(normalizeFirestoreValue(snapshot.data()));
-
-  let initial = createDefaultAdventConfig();
-  try {
-    const legacy = (await readPublicStore()).adventCalendar;
-    if (legacy) initial = normalizeAdventConfig(legacy);
-  } catch (_) {}
-
-  if (ensureStored) {
-    const config = storedAdventConfig(initial);
-    await setDoc(adventConfigRef, { ...config, updatedAt: serverTimestamp() });
-    return normalizeAdventConfig(config);
+  if (snapshot.exists()) {
+    const raw = normalizeFirestoreValue(snapshot.data());
+    const normalized = tryNormalizeAdventConfig(raw);
+    if (normalized) return normalized;
+    const fallback = defaultAdventConfig();
+    return ensureStored ? initializeAdventConfigIfMissing(fallback) : fallback;
   }
-  return initial;
+
+  // The bundled 17-day season is the authoritative fallback when config/advent
+  // has not been created yet. A stale public/store calendar must not replace it.
+  const initial = defaultAdventConfig();
+  return ensureStored ? initializeAdventConfigIfMissing(initial) : initial;
 }
 function normalizeWinterEffects(raw = {}) {
   const mode = normalizeWinterMode(raw.mode ?? raw.intensity ?? "off");
@@ -326,25 +373,23 @@ async function readWinterEffects() {
     return normalizeWinterEffects();
   }
 }
-async function adventStatusPayload({ resolvedRole, includeRedemptions = false } = {}) {
-  const config = await readAdventConfig();
+async function adventStatusPayload({ resolvedRole, ensureStored = false } = {}) {
+  const config = await readAdventConfig({ ensureStored });
   const uid = auth.currentUser?.uid || "";
   const role = uid ? (resolvedRole === undefined ? await getCurrentRole().catch(() => "user") : resolvedRole) : "";
   const isAdmin = isAdminRole(role);
   let claims = [];
-  let redemptionsByDate = new Map();
+  let profile = null;
   if (uid) {
-    const snapshot = await getDocs(collection(db, "users", uid, "adventClaims"));
-    claims = snapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }));
-    if (includeRedemptions) {
-      const redemptionSnapshot = await getDocs(query(collection(db, "adventRedemptions"), where("uid", "==", uid)));
-      redemptionsByDate = new Map(redemptionSnapshot.docs.map((item) => {
-        const redemption = { id: item.id, ...normalizeFirestoreValue(item.data()) };
-        return [String(redemption.claimDate || ""), redemption];
-      }));
-    }
+    const [claimSnapshot, userSnapshot] = await Promise.all([
+      getDocs(collection(db, "users", uid, "adventClaims")),
+      getDoc(doc(db, "users", uid)).catch(() => null),
+    ]);
+    claims = claimSnapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }));
+    if (userSnapshot?.exists()) profile = normalizeFirestoreValue(userSnapshot.data());
   }
   const claimedByDate = new Map(claims.map((claim) => [String(claim.date || claim.id), claim]));
+  const now = Date.now();
   const bonuses = { skins: 0, avatars: 0, packs: 0, spins: {}, discounts: [], rank: null, rankExpiresAt: 0 };
   for (const claim of claims) {
     const amount = Math.max(0, Number(claim.amount) || 0);
@@ -363,10 +408,20 @@ async function adventStatusPayload({ resolvedRole, includeRedemptions = false } 
       }
     }
   }
-  const now = Date.now();
+  for (const [date, reward] of Object.entries(profile?.adventRankRewards || {})) {
+    const expiresAt = timestampMillis(reward?.expiresAt);
+    if (reward?.rankId && expiresAt > now && expiresAt > bonuses.rankExpiresAt) {
+      bonuses.rank = String(reward.rankId);
+      bonuses.rankExpiresAt = expiresAt;
+    }
+  }
+  for (const [date, discount] of Object.entries(profile?.adventDiscounts || {})) {
+    if (date && !claimedByDate.has(date)) {
+      bonuses.discounts.push({ id: date, percent: Number(discount?.percent) || 0 });
+    }
+  }
   const days = config.days.map((day) => {
     const claim = claimedByDate.get(day.date);
-    const redemption = redemptionsByDate.get(day.date);
     let status = "locked";
     if (!config.enabled || !day.enabled) status = "disabled";
     else if (claim) status = "claimed";
@@ -380,7 +435,6 @@ async function adventStatusPayload({ resolvedRole, includeRedemptions = false } 
       status,
       unlockAt: Number(day.opensAt) || 0,
       claimedAt: claim?.claimedAt || 0,
-      ...(includeRedemptions ? { redemptionStatus: redemption?.status || "", redemptionId: redemption?.id || "" } : {}),
     };
   });
   return {
@@ -410,6 +464,64 @@ function assertAdventClaimWindow(config, day, isAdmin, now = Date.now()) {
   if (now < Number(day.opensAt)) throw Object.assign(new Error("Этот подарок ещё закрыт."), { status: 409 });
   if (now >= Number(day.closesAt)) throw Object.assign(new Error("Время получения этой награды уже закончилось."), { status: 409 });
 }
+function profileMap(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? { ...value } : {};
+}
+function addProfileCounter(map, key, amount) {
+  const current = Number(map[key]) || 0;
+  const next = current + amount;
+  if (!Number.isSafeInteger(next) || next < 0) throw Object.assign(new Error("Счётчик наград содержит некорректные данные."), { status: 409 });
+  map[key] = next;
+  return map;
+}
+function adventProfilePatch(user, config, day) {
+  const now = Date.now();
+  const rewardEntry = {
+    seasonStartYear: config.seasonStartYear,
+    day: day.day,
+    date: day.date,
+    title: day.title,
+    type: day.type,
+    amount: day.amount,
+    wheelId: day.wheelId ?? null,
+    creditType: day.creditType ?? null,
+    rankId: day.rankId ?? null,
+    claimedAt: serverTimestamp(),
+  };
+  const rewards = profileMap(user.adventRewards);
+  rewards[day.date] = rewardEntry;
+  const patch = {
+    updatedAt: serverTimestamp(),
+    adventLastClaimDate: day.date,
+    adventLastClaimSeasonStartYear: config.seasonStartYear,
+    adventRewards: rewards,
+  };
+  if (day.type === "balance") {
+    const balance = Number(user.balance || 0);
+    if (!Number.isSafeInteger(balance) || balance < 0 || !Number.isSafeInteger(balance + day.amount)) {
+      throw Object.assign(new Error("Баланс аккаунта содержит некорректные данные."), { status: 409 });
+    }
+    patch.balance = balance + day.amount;
+  } else if (day.type === "credit") {
+    patch.adventCredits = addProfileCounter(profileMap(user.adventCredits), day.creditType, day.amount);
+  } else if (day.type === "spins") {
+    patch.wheelBonusSpins = addProfileCounter(profileMap(user.wheelBonusSpins), day.wheelId, day.amount);
+  } else if (day.type === "discount") {
+    const discounts = profileMap(user.adventDiscounts);
+    discounts[day.date] = { percent: day.amount, claimedAt: serverTimestamp() };
+    patch.adventDiscounts = discounts;
+  } else if (day.type === "rank") {
+    const expiresAt = Timestamp.fromMillis(now + day.amount * 86400000);
+    const ranks = profileMap(user.adventRankRewards);
+    ranks[day.date] = { rankId: day.rankId, days: day.amount, claimedAt: serverTimestamp(), expiresAt };
+    patch.adventRankRewards = ranks;
+    if (!user.rank || String(user.rank) === "none") {
+      patch.rank = day.rankId;
+      patch.rankExpiresAt = expiresAt;
+    }
+  }
+  return patch;
+}
 async function claimAdventReward(body) {
   const user = await requireAuthenticated();
   const role = await getCurrentRole(true);
@@ -417,7 +529,7 @@ async function claimAdventReward(body) {
   const dayNumber = Number(body.day);
   if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 17) throw Object.assign(new Error("Укажите день календаря от 1 до 17."), { status: 400 });
 
-  const initialConfig = await readAdventConfig();
+  const initialConfig = await readAdventConfig({ ensureStored: true });
   const requestedDay = initialConfig.days[dayNumber - 1];
   assertAdventClaimWindow(initialConfig, requestedDay, isAdmin);
   const userRef = doc(db, "users", user.uid);
@@ -430,7 +542,7 @@ async function claimAdventReward(body) {
       transaction.get(userRef),
       transaction.get(claimRef),
     ]);
-    if (!configSnapshot.exists()) throw Object.assign(new Error("Сначала сохраните или инициализируйте настройки календаря в админ-панели."), { status: 503 });
+    if (!configSnapshot.exists()) throw Object.assign(new Error("Не удалось инициализировать календарь в Firestore. Повторите попытку или обратитесь к администратору."), { status: 503 });
     if (!userSnapshot.exists()) throw Object.assign(new Error("Профиль пользователя не найден."), { status: 404 });
     if (claimSnapshot.exists()) throw Object.assign(new Error("Эта награда уже получена."), { status: 409 });
 
@@ -447,6 +559,8 @@ async function claimAdventReward(body) {
     ) {
       throw Object.assign(new Error("Настройки календаря изменились. Обновите календарь и повторите попытку."), { status: 409 });
     }
+    const profile = userSnapshot.data();
+    const profilePatch = adventProfilePatch(profile, config, day);
     const claim = {
       uid: user.uid,
       seasonStartYear: config.seasonStartYear,
@@ -460,18 +574,8 @@ async function claimAdventReward(body) {
       claimedAt: serverTimestamp(),
     };
     transaction.set(claimRef, claim);
-    if (day.type === "balance") {
-      const oldBalance = Number(userSnapshot.data().balance || 0);
-      if (!Number.isSafeInteger(oldBalance) || oldBalance < 0) throw Object.assign(new Error("Баланс аккаунта содержит некорректные данные."), { status: 409 });
-      balance = oldBalance + day.amount;
-      if (!Number.isSafeInteger(balance)) throw Object.assign(new Error("Превышен допустимый размер баланса."), { status: 409 });
-      transaction.update(userRef, {
-        balance,
-        updatedAt: serverTimestamp(),
-        adventLastClaimDate: day.date,
-        adventLastClaimSeasonStartYear: config.seasonStartYear,
-      });
-    }
+    transaction.update(userRef, profilePatch);
+    balance = profilePatch.balance;
     claimedReward = {
       title: day.title,
       type: day.type,
@@ -481,71 +585,11 @@ async function claimAdventReward(body) {
       rankId: day.rankId,
     };
   });
-  const status = await adventStatusPayload({ includeRedemptions: true });
-  return { success: true, reward: claimedReward, ...(balance === undefined ? {} : { balance }), status };
-}
-async function requestAdventRedemption(body) {
-  const user = await requireAuthenticated();
-  const claimDate = trimString(body.claimDate, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(claimDate)) {
-    throw Object.assign(new Error("Не удалось определить дату награды."), { status: 400 });
-  }
-  const claimRef = doc(db, "users", user.uid, "adventClaims", claimDate);
-  const redemptionRef = doc(db, "adventRedemptions", `${user.uid}_${claimDate}`);
-  await runTransaction(db, async (transaction) => {
-    const [claimSnapshot, redemptionSnapshot] = await Promise.all([
-      transaction.get(claimRef),
-      transaction.get(redemptionRef),
-    ]);
-    if (!claimSnapshot.exists()) throw Object.assign(new Error("Награда не найдена в истории получений."), { status: 404 });
-    if (redemptionSnapshot.exists()) throw Object.assign(new Error("Заявка на эту награду уже отправлена."), { status: 409 });
-    const claim = normalizeFirestoreValue(claimSnapshot.data());
-    if (claim.uid !== user.uid || claim.date !== claimDate) throw Object.assign(new Error("Запись награды не прошла проверку."), { status: 403 });
-    if (!["spins", "credit", "rank", "discount"].includes(claim.type)) {
-      throw Object.assign(new Error("Для этой награды не требуется отдельная заявка."), { status: 409 });
-    }
-    transaction.set(redemptionRef, {
-      uid: user.uid,
-      claimDate,
-      day: Number(claim.day),
-      type: String(claim.type),
-      amount: Number(claim.amount),
-      wheelId: claim.wheelId ?? null,
-      creditType: claim.creditType ?? null,
-      rankId: claim.rankId ?? null,
-      status: "pending",
-      createdAt: serverTimestamp(),
-    });
-  });
-  const status = await adventStatusPayload({ includeRedemptions: true });
-  return { success: true, status };
-}
-async function listAdventRedemptions() {
-  await requireAdmin();
-  const snapshot = await getDocs(query(collection(db, "adventRedemptions"), orderBy("createdAt", "desc"), limit(200)));
-  return snapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }));
-}
-async function fulfillAdventRedemption(body) {
-  const { user } = await requireAdmin();
-  const id = trimString(body.redemptionId, 120);
-  if (!/^[A-Za-z0-9_-]+_\d{4}-\d{2}-\d{2}$/.test(id)) {
-    throw Object.assign(new Error("Некорректный идентификатор заявки."), { status: 400 });
-  }
-  const ref = doc(db, "adventRedemptions", id);
-  const note = trimString(body.fulfillmentNote, 500);
-  await runTransaction(db, async (transaction) => {
-    const snapshot = await transaction.get(ref);
-    if (!snapshot.exists()) throw Object.assign(new Error("Заявка не найдена."), { status: 404 });
-    if (snapshot.data().status !== "pending") throw Object.assign(new Error("Эта заявка уже обработана."), { status: 409 });
-    transaction.update(ref, {
-      status: "fulfilled",
-      fulfilledBy: user.uid,
-      fulfilledAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-      fulfillmentNote: note,
-    });
-  });
-  return { success: true };
+  const [status, profile] = await Promise.all([
+    adventStatusPayload(),
+    getUserRecord(user.uid),
+  ]);
+  return { success: true, reward: claimedReward, ...(balance === undefined ? {} : { balance }), user: profile ? toPublicUser(profile) : null, status };
 }
 function exportSnapshot(store) {
   const result = {};
@@ -1069,6 +1113,33 @@ function statusFor(error) {
   if (/invalid-argument|failed-precondition|out-of-range/i.test(code)) return 400;
   return 500;
 }
+async function callTrustedWheelFunction(name, body) {
+  const user = await requireAuthenticated();
+  const token = await user.getIdToken();
+  let response;
+  try {
+    response = await fetch(`https://us-central1-${PROJECT_ID}.cloudfunctions.net/${name}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body || {}),
+    });
+  } catch (_) {
+    throw Object.assign(new Error("Не удалось связаться с сервисом колеса. Проверьте подключение и повторите попытку."), { status: 503 });
+  }
+  let data;
+  try {
+    data = await response.json();
+  } catch (_) {
+    throw Object.assign(new Error("Сервис колеса вернул некорректный ответ."), { status: response.status || 502 });
+  }
+  if (!response.ok || !data?.success) {
+    const error = Object.assign(new Error(data?.error || "Не удалось выполнить вращение."), { status: response.status || 500 });
+    if (Number.isFinite(Number(data?.nextSpinAt))) error.nextSpinAt = Number(data.nextSpinAt);
+    if (Number.isFinite(Number(data?.remaining))) error.remaining = Number(data.remaining);
+    throw error;
+  }
+  return data;
+}
 async function parseRequest(input, init) {
   const request = input instanceof Request ? input : null;
   const method = String(init?.method || request?.method || "GET").toUpperCase();
@@ -1092,7 +1163,7 @@ async function bootstrapPayload() {
   const projection = privileged ? createPublicProjection(store) : store;
   const reviews = await listReviews(6).catch(() => []);
   const current = auth.currentUser ? await getUserRecord().catch(() => null) : null;
-  const wheels = (projection.wheels || []).map((wheel) => ({ ...wheel, myPromoSpins: 0, myBonusSpins: 0, nextSpinAt: 0 }));
+  const wheels = (projection.wheels || []).map((wheel) => personalizeWheel(wheel, current, Boolean(auth.currentUser && current)));
   return {
     success: true,
     baseVersion: BUILD_VERSION,
@@ -1751,6 +1822,12 @@ async function handleApi(input, init = {}) {
       return apiResponse({ success: true, version: result.store.siteSettings.appVersion, revision: result.revision });
     }
     if (method === "GET" && path === "/api/categories") return apiResponse({ success: true, categories: DEFAULT_CATEGORIES });
+    if (method === "POST" && path === "/api/wheel/spin") {
+      return apiResponse(await callTrustedWheelFunction("wheelSpin", body));
+    }
+    if (method === "POST" && path === "/api/wheel/unlock") {
+      return apiResponse(await callTrustedWheelFunction("wheelUnlock", body));
+    }
     if (method === "GET" && ["/api/products", "/api/ranks", "/api/ads", "/api/socials", "/api/settings", "/api/wheel", "/api/wheels", "/api/config/state"].includes(path)) {
       const role = auth.currentUser ? await getCurrentRole().catch(() => "user") : "";
       const privileged = isPrivilegedRole(role);
@@ -1763,7 +1840,8 @@ async function handleApi(input, init = {}) {
       if (path === "/api/settings") return apiResponse({ success: true, settings: projection.settings || {} });
       if (path === "/api/config/state") return apiResponse({ success: true, schemaVersion: 2, revision: projection.revision || 0, settings: projection.settings || {}, activeWheels: projection.wheels || [] });
       const current = auth.currentUser ? await getUserRecord().catch(() => null) : null;
-      const wheels = (projection.wheels || []).map((wheel) => ({ ...wheel, myPromoSpins: 0, myBonusSpins: 0, nextSpinAt: 0 }));
+      const authenticated = Boolean(auth.currentUser && current);
+      const wheels = (projection.wheels || []).map((wheel) => personalizeWheel(wheel, current, authenticated));
       return apiResponse({ success: true, wheels, wheelTabBg: projection.settings?.wheelTabBg || null, user: current ? toPublicUser(current) : null });
     }
     if (method === "POST" && path === "/api/settings") {
@@ -1888,8 +1966,6 @@ async function handleApi(input, init = {}) {
       });
       return apiResponse({ success: true, revision: result.revision });
     }
-    if (method === "POST" && path === "/api/wheel/unlock") throw unavailable("Активация попыток колеса отключена до подключения доверенной Cloud Function.");
-    if (method === "POST" && path === "/api/wheel/spin") throw unavailable("Начисление призов колеса отключено до подключения доверенной Cloud Function.");
     if (method === "GET" && path === "/api/users") {
       await requireStaff();
       const snapshot = await getDocs(collection(db, "users"));
@@ -2058,19 +2134,10 @@ async function handleApi(input, init = {}) {
       return apiResponse({ success: true, ...normalizeWinterEffects({ ...saved, excavatorTriggeredAt: Date.now(), updatedAt: Date.now() }) });
     }
     if (method === "GET" && ["/api/advent", "/api/advent/status"].includes(path)) {
-      return apiResponse(await adventStatusPayload({ includeRedemptions: true }));
+      return apiResponse(await adventStatusPayload({ ensureStored: true }));
     }
     if (method === "POST" && path === "/api/advent/claim") {
       return apiResponse(await claimAdventReward(body));
-    }
-    if (method === "POST" && path === "/api/advent/redeem") {
-      return apiResponse(await requestAdventRedemption(body));
-    }
-    if (method === "GET" && path === "/api/admin/advent/redemptions") {
-      return apiResponse({ success: true, redemptions: await listAdventRedemptions() });
-    }
-    if (method === "POST" && path === "/api/admin/advent/redemptions/fulfill") {
-      return apiResponse(await fulfillAdventRedemption(body));
     }
     if (method === "GET" && path === "/api/admin/advent") {
       await requireAdmin();

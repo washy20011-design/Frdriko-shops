@@ -8,35 +8,40 @@ export const WINTER_INTENSITIES = Object.freeze({
 });
 
 const DEFAULT_ADVENT_REWARDS = Object.freeze([
-  { type: "balance", amount: 20, title: "+20 ₽ на баланс", icon: "star" },
-  { type: "balance", amount: 10, title: "+10 ₽ на баланс", icon: "star" },
-  { type: "credit", amount: 1, creditType: "skins", title: "Бесплатный скин", icon: "card" },
-  { type: "credit", amount: 1, creditType: "avatars", title: "Бесплатная аватарка", icon: "card" },
-  { type: "spins", amount: 1, wheelId: "wheel_paid_20", title: "Прокрут Премиум", icon: "star" },
-  { type: "spins", amount: 1, wheelId: "wheel_ranks_basic", title: "Прокрут колеса званий", icon: "star" },
-  { type: "balance", amount: 15, title: "+15 ₽ на баланс", icon: "star" },
-  { type: "credit", amount: 2, creditType: "skins", title: "2 бесплатных скина", icon: "card" },
-  { type: "credit", amount: 3, creditType: "avatars", title: "3 бесплатные аватарки", icon: "card" },
-  { type: "spins", amount: 2, wheelId: "wheel_paid_20", title: "2 прокрута Премиум", icon: "star" },
-  { type: "rank", amount: 3, rankId: "silver", title: "Fedriko Status на 3 дня", icon: "status" },
-  { type: "balance", amount: 5, title: "+5 ₽ на баланс", icon: "star" },
-  { type: "credit", amount: 1, creditType: "packs", title: "Бесплатный ресурс-пак", icon: "card" },
-  { type: "discount", amount: 15, title: "Скидка 15% на следующую покупку", icon: "card" },
-  { type: "credit", amount: 1, creditType: "skins", title: "Бесплатный скин", icon: "card" },
-  { type: "disabled", amount: 0, title: "Награда дня 16 — настройте в панели", icon: "card" },
-  { type: "disabled", amount: 0, title: "Награда дня 17 — настройте в панели", icon: "card" },
+  { type: "balance", amount: 20, title: "+20 ₽ на баланс", icon: "star", tone: "burgundy" },
+  { type: "balance", amount: 10, title: "+10 ₽ на баланс", icon: "star", tone: "amber" },
+  { type: "credit", amount: 1, creditType: "skins", title: "Бесплатный скин", icon: "tickets", tone: "blue" },
+  { type: "credit", amount: 1, creditType: "avatars", title: "Бесплатная аватарка", icon: "mittens", tone: "teal" },
+  { type: "spins", amount: 1, wheelId: "wheel_paid_20", title: "Прокрут Премиум", icon: "sparkle", tone: "purple" },
+  { type: "spins", amount: 1, wheelId: "wheel_ranks_basic", title: "Прокрут колеса званий", icon: "gingerbread", tone: "ice" },
+  { type: "balance", amount: 15, title: "+15 ₽ на баланс", icon: "star", tone: "emerald" },
+  { type: "credit", amount: 2, creditType: "skins", title: "2 бесплатных скина", icon: "gift", tone: "navy" },
+  { type: "credit", amount: 3, creditType: "avatars", title: "3 бесплатные аватарки", icon: "bell", tone: "gold" },
+  { type: "spins", amount: 2, wheelId: "wheel_paid_20", title: "2 прокрута Премиум", icon: "santa", tone: "green" },
+  { type: "rank", amount: 3, rankId: "silver", title: "Fedriko Status на 3 дня", icon: "star", tone: "purple" },
+  { type: "balance", amount: 5, title: "+5 ₽ на баланс", icon: "calendar", tone: "fireworks" },
+  { type: "credit", amount: 1, creditType: "packs", title: "Бесплатный ресурс-пак", icon: "pack", tone: "red" },
+  { type: "discount", amount: 15, title: "Скидка 15% на следующую покупку", icon: "sparkle", tone: "turquoise" },
+  { type: "credit", amount: 1, creditType: "skins", title: "Бесплатный скин", icon: "tickets", tone: "green" },
+  { type: "disabled", amount: 0, title: "Награда дня 16 — настройте в панели", icon: "star", tone: "wine" },
+  { type: "disabled", amount: 0, title: "Награда дня 17 — настройте в панели", icon: "gift", tone: "orange" },
 ]);
 
-const ADVENT_DAY_TONES = Object.freeze(["red", "green", "blue", "orange", "purple"]);
+const ADVENT_DAY_TONES = Object.freeze([
+  "burgundy", "amber", "blue", "teal", "purple", "ice", "emerald", "navy", "gold",
+  "green", "plum", "fireworks", "red", "turquoise", "mint", "wine", "orange",
+]);
 const ADVENT_REWARD_TYPES = Object.freeze(["balance", "credit", "spins", "rank", "discount", "disabled"]);
 const ADVENT_CREDIT_TYPES = Object.freeze(["skins", "avatars", "packs"]);
 const ADVENT_RANK_IDS = Object.freeze(["bronze", "silver", "gold", "diamond", "platinum"]);
-const ADVENT_ICON_TYPES = Object.freeze(["star", "card", "status"]);
+const ADVENT_ICON_TYPES = Object.freeze([
+  "star", "card", "status", "tickets", "mittens", "sparkle", "gingerbread", "gift", "bell", "santa", "calendar", "pack",
+]);
 
 function defaultAdventIcon(type) {
-  if (type === "balance" || type === "spins") return "star";
-  if (type === "rank") return "status";
-  return "card";
+  if (type === "balance" || type === "spins" || type === "rank") return "star";
+  if (type === "credit") return "gift";
+  return "star";
 }
 
 function trimString(value, max = 100) {
@@ -199,10 +204,12 @@ export function buildAdventConfig(raw, { timestampFromMillis = (value) => value 
       creditType,
       rankId,
       icon,
-      tone: ADVENT_DAY_TONES[index % ADVENT_DAY_TONES.length],
+      tone: ADVENT_DAY_TONES[index],
       enabled: source.enabled !== false,
-      claimable: day <= 15 && type !== "disabled",
-      wide: day === 12,
+      claimable: type !== "disabled",
+      wide: [6, 10, 12, 14].includes(day),
+      tall: day === 11,
+      feature: day === 12,
     };
   });
   return {
@@ -252,4 +259,13 @@ export function normalizeAdventConfig(raw) {
       closesAt: timestampMillis(raw.days[index].closesAt) || day.closesAt,
     })),
   };
+}
+
+export function tryNormalizeAdventConfig(raw) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.days) || raw.days.length === 0) return null;
+  try {
+    return normalizeAdventConfig(raw);
+  } catch (_) {
+    return null;
+  }
 }

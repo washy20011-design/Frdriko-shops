@@ -3,7 +3,8 @@ artifacts/
 __pycache__/
 .pytest_cache/
 
-# Capacitor / Android build products
+# JavaScript dependencies and build products
+functions/node_modules/
 capacitor-apk/node_modules/
 capacitor-apk/android/.gradle/
 capacitor-apk/android/build/

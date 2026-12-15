@@ -1,0 +1,22 @@
+{
+  "name": "fedriko-shops-functions",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test:engine": "node test/wheel-engine.test.mjs && node test/wheel-service-unit.test.mjs",
+    "test:firestore": "node test/wheel-service.test.mjs",
+    "test:source": "node scripts/check-source-archive.mjs",
+    "sync:seed": "node scripts/sync-wheel-seed.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "14.4.0",
+    "firebase-functions": "7.4.0"
+  },
+  "overrides": {
+    "@firebase/util": "1.14.0"
+  }
+}

@@ -1944,6 +1944,9 @@ def bootstrap():
         wheel["active"] = True
         wheel["price"] = int(wheel.get("price", wheel.get("paidCost", 0)) or 0)
         wheel["myPromoSpins"] = int((user or {}).get("wheelPromoSpins", {}).get(wheel["id"], 0) or 0)
+        # Advent bonus spins live in Firestore and are not spendable by this JSON-store API.
+        wheel["myBonusSpins"] = 0
+        wheel["spinUnavailable"] = False
         usage = (db.get("wheelUsage") or {}).get(f"{wheel['id']}:{user.get('id')}", {}) if user else {}
         cooldown = max(0, int(wheel.get("cooldownSeconds", 0) or 0)) * 1000
         last_spin = int((usage or {}).get("lastSpinAt", 0) or 0)
@@ -2652,6 +2655,9 @@ def list_wheels():
         wheel["active"] = True
         wheel["price"] = int(wheel.get("price", wheel.get("paidCost", 0)) or 0)
         wheel["myPromoSpins"] = int((user or {}).get("wheelPromoSpins", {}).get(wheel["id"], 0) or 0)
+        # Advent bonus spins live in Firestore and are not spendable by this JSON-store API.
+        wheel["myBonusSpins"] = 0
+        wheel["spinUnavailable"] = False
         usage = (db.get("wheelUsage") or {}).get(f"{wheel['id']}:{user.get('id')}", {}) if user else {}
         try:
             cooldown_seconds = int(wheel.get("cooldownSeconds", float(wheel.get("cooldownHours", 0) or 0) * 3600) or 0)
@@ -2821,8 +2827,8 @@ def spin_wheel(wheel_id):
         return jsonify({"success": False, "error": "Аккаунт заблокирован"}), 403
     payload = request.get_json(silent=True) or {}
     raw_count = payload.get("count", 1)
-    if isinstance(raw_count, bool) or not isinstance(raw_count, int) or not 1 <= raw_count <= 100:
-        return jsonify({"success": False, "error": "Количество вращений должно быть целым числом от 1 до 100"}), 400
+    if isinstance(raw_count, bool) or not isinstance(raw_count, int) or not 1 <= raw_count <= 20:
+        return jsonify({"success": False, "error": "Количество вращений должно быть целым числом от 1 до 20"}), 400
     count = raw_count
     db = load_db()
     wheel = next((item for item in db.get("wheels", []) if isinstance(item, dict) and item.get("id") == wheel_id), None)
@@ -2865,7 +2871,11 @@ def spin_wheel(wheel_id):
     initial_balance = as_nonnegative_int(raw_balance)
     total_cost = 0
     balance_after_cost = initial_balance
-    promo_spins = user.setdefault("wheelPromoSpins", {}) if access_mode == "promo" else {}
+    promo_spins = user.get("wheelPromoSpins")
+    if not isinstance(promo_spins, dict):
+        promo_spins = {}
+        if access_mode == "promo":
+            user["wheelPromoSpins"] = promo_spins
     remaining_promo = int(promo_spins.get(wheel_id, 0) or 0) if access_mode == "promo" else 0
     if access_mode == "promo":
         if remaining_promo < count:
@@ -3141,7 +3151,9 @@ def spin_wheel(wheel_id):
         "batchSummary": batch_summary, "resultText": result_text,
         "state": state, "nextSpinAt": next_spin_at,
         "balanceAfterCost": int(balance_after_cost), "balance": int(user.get("balance", 0) or 0),
-        "remainingPromoSpins": int(user.get("wheelPromoSpins", {}).get(wheel_id, 0) or 0),
+        "remainingPromoSpins": int(promo_spins.get(wheel_id, 0) or 0),
+        # This API has no Firestore access and must never advertise Advent spin credits as spendable.
+        "remainingBonusSpins": 0,
     })
 
 

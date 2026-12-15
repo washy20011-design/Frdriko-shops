@@ -474,10 +474,158 @@ service cloud.firestore {
                 && getAfter(accountIdPath(request.resource.data.accountId)).data.uid == uid));
     }
 
+    function validAdventRewardMap(oldData, newData, claim, reward) {
+      let date = claim.date;
+      let rewardsBefore = oldData.get('adventRewards', {});
+      let rewardsAfter = newData.get('adventRewards', {});
+      let rewardEntry = rewardsAfter.get(date, {});
+      let changedRewards = rewardsAfter.diff(rewardsBefore).affectedKeys();
+      return rewardsBefore is map
+        && rewardsAfter is map
+        && date is string
+        && !rewardsBefore.keys().hasAny([date])
+        && changedRewards.hasOnly([date])
+        && changedRewards.hasAll([date])
+        && rewardEntry is map
+        && rewardEntry.keys().hasOnly([
+          'seasonStartYear', 'day', 'date', 'title', 'type', 'amount',
+          'wheelId', 'creditType', 'rankId', 'claimedAt'
+        ])
+        && rewardEntry.seasonStartYear == claim.seasonStartYear
+        && rewardEntry.day == claim.day
+        && rewardEntry.date == claim.date
+        && rewardEntry.title == reward.title
+        && rewardEntry.type == claim.type
+        && rewardEntry.amount == claim.amount
+        && rewardEntry.get('wheelId', null) == claim.get('wheelId', null)
+        && rewardEntry.get('creditType', null) == claim.get('creditType', null)
+        && rewardEntry.get('rankId', null) == claim.get('rankId', null)
+        && rewardEntry.claimedAt == request.time;
+    }
+
+    function validAdventCounterMap(oldData, newData, field, key, amount) {
+      let countersBefore = oldData.get(field, {});
+      let countersAfter = newData.get(field, {});
+      let changedCounters = countersAfter.diff(countersBefore).affectedKeys();
+      let oldCount = countersBefore.get(key, 0);
+      let newCount = countersAfter.get(key, 0);
+      return countersBefore is map
+        && countersAfter is map
+        && key is string
+        && oldCount is int
+        && oldCount >= 0
+        && newCount is int
+        && newCount == oldCount + amount
+        && changedCounters.hasOnly([key])
+        && changedCounters.hasAll([key]);
+    }
+
+    function validAdventDiscountMap(oldData, newData, claim) {
+      let date = claim.date;
+      let discountsBefore = oldData.get('adventDiscounts', {});
+      let discountsAfter = newData.get('adventDiscounts', {});
+      let discount = discountsAfter.get(date, {});
+      let changedDiscounts = discountsAfter.diff(discountsBefore).affectedKeys();
+      return discountsBefore is map
+        && discountsAfter is map
+        && !discountsBefore.keys().hasAny([date])
+        && changedDiscounts.hasOnly([date])
+        && changedDiscounts.hasAll([date])
+        && discount is map
+        && discount.keys().hasOnly(['percent', 'claimedAt'])
+        && discount.percent == claim.amount
+        && discount.claimedAt == request.time;
+    }
+
+    function validAdventRankMap(oldData, newData, claim) {
+      let date = claim.date;
+      let ranksBefore = oldData.get('adventRankRewards', {});
+      let ranksAfter = newData.get('adventRankRewards', {});
+      let rankReward = ranksAfter.get(date, {});
+      let changedRanks = ranksAfter.diff(ranksBefore).affectedKeys();
+      let expectedExpiresAt = request.time + duration.value(claim.amount, 'd');
+      return ranksBefore is map
+        && ranksAfter is map
+        && !ranksBefore.keys().hasAny([date])
+        && changedRanks.hasOnly([date])
+        && changedRanks.hasAll([date])
+        && rankReward is map
+        && rankReward.keys().hasOnly(['rankId', 'days', 'claimedAt', 'expiresAt'])
+        && rankReward.rankId == claim.rankId
+        && rankReward.days == claim.amount
+        && rankReward.claimedAt == request.time
+        && rankReward.expiresAt is timestamp
+        && rankReward.expiresAt > request.time
+        && rankReward.expiresAt >= expectedExpiresAt - duration.value(10, 'm')
+        && rankReward.expiresAt <= expectedExpiresAt + duration.value(10, 'm');
+    }
+
+    function validAdventProfileReward(oldData, newData, claim, reward) {
+      let changed = newData.diff(oldData).affectedKeys();
+      let profileRank = oldData.get('rank', 'none');
+      let noActiveRank = profileRank == 'none' || profileRank == null || profileRank == '';
+      let rankChanged = changed.hasAny(['rank', 'rankExpiresAt']);
+      return claim.uid == request.auth.uid
+        && claim.date == reward.date
+        && claim.day == reward.day
+        && claim.type == reward.type
+        && claim.amount == reward.amount
+        && claim.get('wheelId', null) == reward.get('wheelId', null)
+        && claim.get('creditType', null) == reward.get('creditType', null)
+        && claim.get('rankId', null) == reward.get('rankId', null)
+        && claim.claimedAt == request.time
+        && newData.updatedAt == request.time
+        && newData.adventLastClaimDate == claim.date
+        && newData.get('adventLastClaimSeasonStartYear', 0) == claim.seasonStartYear
+        && changed.hasAll(['updatedAt', 'adventLastClaimDate', 'adventRewards'])
+        && validAdventRewardMap(oldData, newData, claim, reward)
+        && (
+          (claim.type == 'balance'
+            && changed.hasOnly(['updatedAt', 'adventLastClaimDate', 'adventLastClaimSeasonStartYear', 'adventRewards', 'balance'])
+            && changed.hasAll(['balance'])
+            && oldData.get('balance', 0) is number
+            && newData.balance == oldData.get('balance', 0) + claim.amount)
+          ||
+          (claim.type == 'spins'
+            && changed.hasOnly(['updatedAt', 'adventLastClaimDate', 'adventLastClaimSeasonStartYear', 'adventRewards', 'wheelBonusSpins'])
+            && changed.hasAll(['wheelBonusSpins'])
+            && validAdventCounterMap(oldData, newData, 'wheelBonusSpins', claim.wheelId, claim.amount))
+          ||
+          (claim.type == 'credit'
+            && changed.hasOnly(['updatedAt', 'adventLastClaimDate', 'adventLastClaimSeasonStartYear', 'adventRewards', 'adventCredits'])
+            && changed.hasAll(['adventCredits'])
+            && validAdventCounterMap(oldData, newData, 'adventCredits', claim.creditType, claim.amount))
+          ||
+          (claim.type == 'discount'
+            && changed.hasOnly(['updatedAt', 'adventLastClaimDate', 'adventLastClaimSeasonStartYear', 'adventRewards', 'adventDiscounts'])
+            && changed.hasAll(['adventDiscounts'])
+            && validAdventDiscountMap(oldData, newData, claim))
+          ||
+          (claim.type == 'rank'
+            && changed.hasOnly(['updatedAt', 'adventLastClaimDate', 'adventLastClaimSeasonStartYear', 'adventRewards', 'adventRankRewards', 'rank', 'rankExpiresAt'])
+            && changed.hasAll(['adventRankRewards'])
+            && validAdventRankMap(oldData, newData, claim)
+            && (
+              (noActiveRank
+                && rankChanged
+                && changed.hasAll(['rank', 'rankExpiresAt'])
+                && newData.rank == claim.rankId
+                && newData.rankExpiresAt == newData.adventRankRewards.get(claim.date, {}).expiresAt)
+              ||
+              (!noActiveRank
+                && !rankChanged
+                && newData.get('rank', 'none') == profileRank
+                && newData.get('rankExpiresAt', null) == oldData.get('rankExpiresAt', null))
+            ))
+        );
+    }
+
     function validAdventClaimCreate(uid, claimId) {
       let data = request.resource.data;
       let calendar = get(adventConfigPath()).data;
       let reward = calendar.days[data.day - 1];
+      let previousProfile = get(userPath(uid)).data;
+      let nextProfile = getAfter(userPath(uid)).data;
       let claimWindowOpen = (calendar.testMode == true && isAdmin())
         || (calendar.testMode != true
           && reward.opensAt is timestamp
@@ -490,6 +638,7 @@ service cloud.firestore {
           'uid', 'seasonStartYear', 'day', 'date', 'type', 'amount',
           'wheelId', 'creditType', 'rankId', 'claimedAt'
         ])
+        && data.keys().hasAll(['uid', 'seasonStartYear', 'day', 'date', 'type', 'amount', 'claimedAt'])
         && data.uid == uid
         && data.seasonStartYear == calendar.seasonStartYear
         && data.day is int
@@ -512,13 +661,11 @@ service cloud.firestore {
         && data.get('rankId', null) == reward.get('rankId', null)
         && data.claimedAt == request.time
         && claimWindowOpen
+        && validAdventProfileReward(previousProfile, nextProfile, data, reward)
         && (
           (reward.type == 'balance'
             && reward.amount >= 1
-            && reward.amount <= 100000
-            && getAfter(userPath(uid)).data.balance == get(userPath(uid)).data.balance + reward.amount
-            && getAfter(userPath(uid)).data.adventLastClaimDate == reward.date
-            && getAfter(userPath(uid)).data.adventLastClaimSeasonStartYear == calendar.seasonStartYear)
+            && reward.amount <= 100000)
           ||
           (reward.type == 'spins'
             && reward.amount >= 1
@@ -541,71 +688,20 @@ service cloud.firestore {
         );
     }
 
-    function validAdventRedemptionCreate(redemptionId) {
-      let data = request.resource.data;
-      let uid = request.auth.uid;
-      let date = data.get('claimDate', 'invalid-advent-date');
-      let claimRef = adventClaimPath(uid, date);
-      let claim = exists(claimRef) ? get(claimRef).data : {};
-      return isActiveAccount()
-        && data.keys().hasOnly([
-          'uid', 'claimDate', 'day', 'type', 'amount',
-          'wheelId', 'creditType', 'rankId', 'status', 'createdAt'
-        ])
-        && uid is string
-        && data.uid == uid
-        && date is string
-        && redemptionId == uid + '_' + date
-        && exists(claimRef)
-        && claim.uid == uid
-        && claim.date == date
-        && claim.type in ['spins', 'credit', 'rank', 'discount']
-        && data.day == claim.day
-        && data.type == claim.type
-        && data.amount is int
-        && data.amount == claim.amount
-        && data.wheelId == claim.get('wheelId', null)
-        && data.creditType == claim.get('creditType', null)
-        && data.rankId == claim.get('rankId', null)
-        && data.status == 'pending'
-        && data.createdAt == request.time;
-    }
-
-    function validAdventRedemptionFulfillmentUpdate() {
-      let changed = request.resource.data.diff(resource.data).affectedKeys();
-      return isAdmin()
-        && resource.data.status == 'pending'
-        && changed.hasOnly(['status', 'fulfilledBy', 'fulfilledAt', 'updatedAt', 'fulfillmentNote'])
-        && changed.hasAll(['status', 'fulfilledBy', 'fulfilledAt', 'updatedAt'])
-        && request.resource.data.status == 'fulfilled'
-        && request.resource.data.fulfilledBy == request.auth.uid
-        && request.resource.data.fulfilledAt == request.time
-        && request.resource.data.updatedAt == request.time
-        && request.resource.data.get('fulfillmentNote', '') is string
-        && request.resource.data.get('fulfillmentNote', '').size() <= 500;
-    }
-
-    function validAdventBalanceUpdate(uid) {
-      let changed = request.resource.data.diff(resource.data).affectedKeys();
+    function validAdventRewardProfileUpdate(uid) {
       let date = request.resource.data.get('adventLastClaimDate', 'invalid-advent-date');
       let claimRef = adventClaimPath(uid, date);
+      let claim = existsAfter(claimRef) ? getAfter(claimRef).data : {};
+      let calendar = get(adventConfigPath()).data;
+      let claimDay = claim.get('day', 1);
+      let reward = calendar.days[claimDay - 1];
       return signedIn()
         && request.auth.uid == uid
-        && changed.hasOnly([
-          'balance', 'updatedAt', 'adventLastClaimDate', 'adventLastClaimSeasonStartYear'
-        ])
-        && changed.hasAll(['balance', 'updatedAt', 'adventLastClaimDate'])
         && !exists(claimRef)
         && existsAfter(claimRef)
-        && request.resource.data.balance == resource.data.balance + getAfter(claimRef).data.amount
-        && request.resource.data.updatedAt == request.time
-        && request.resource.data.adventLastClaimDate == getAfter(claimRef).data.date
-        && request.resource.data.get('adventLastClaimSeasonStartYear', 0) == getAfter(claimRef).data.seasonStartYear
-        && getAfter(claimRef).data.uid == uid
-        && getAfter(claimRef).data.type == 'balance'
-        && getAfter(claimRef).data.amount is int
-        && getAfter(claimRef).data.amount >= 1
-        && getAfter(claimRef).data.claimedAt == request.time;
+        && claim.uid == uid
+        && claim.date == date
+        && validAdventProfileReward(resource.data, request.resource.data, claim, reward);
     }
 
     function validPrivilegedUserUpdate() {
@@ -617,7 +713,10 @@ service cloud.firestore {
           'rankQueue', 'sellableRanks', 'sellRate', 'accountIdChangedAt',
           'accountIdChangeHistory', 'freeContentUsed', 'freeSkinsUsed',
           'freeAvatarsUsed', 'freePackLastAt', 'freeContentResetAt', 'freeContentMonth',
-          'adventLastClaimDate', 'adventLastClaimSeasonStartYear'
+          'adventLastClaimDate', 'adventLastClaimSeasonStartYear', 'adventRewards',
+          'adventCredits', 'adventDiscounts', 'adventRankRewards', 'wheelBonusSpins',
+          'wheelPromoSpins', 'wheelPromoActivated', 'wheelUsage', 'wheelSpinHistory',
+          'wheelItemCredits'
         ])
         && request.resource.data.balance is number
         && request.resource.data.balance >= 0
@@ -647,26 +746,18 @@ service cloud.firestore {
       allow create, update, delete: if documentId == 'store' && isPrivileged();
     }
 
-    match /adventRedemptions/{redemptionId} {
-      // Users can submit one immutable request per validated claim; only admins can confirm fulfillment.
-      allow get, list: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
-      allow create: if validAdventRedemptionCreate(redemptionId);
-      allow update: if validAdventRedemptionFulfillmentUpdate();
-      allow delete: if false;
-    }
-
     match /users/{uid} {
       allow get: if signedIn() && (request.auth.uid == uid || isStaff());
       allow list: if isStaff();
       allow create: if signedIn() && request.auth.uid == uid && validUserDocument(request.resource.data, uid);
       allow update: if validOwnerProfileUpdate(uid)
-        || validAdventBalanceUpdate(uid)
+        || validAdventRewardProfileUpdate(uid)
         || validPrivilegedUserUpdate()
         || validModeratorRoleUpdate();
       allow delete: if isAdmin();
 
       match /adventClaims/{claimId} {
-        // Immutable receipts prevent repeat grants; balance claims also require an atomic wallet credit.
+        // Immutable receipts and the linked profile mutation must commit atomically for every reward type.
         allow get, list: if signedIn() && request.auth.uid == uid;
         allow create: if validAdventClaimCreate(uid, claimId);
         allow update, delete: if false;

@@ -110,11 +110,88 @@ function makeAdventConfig({ testMode = false } = {}) {
         creditType: reward.creditType || null,
         rankId: reward.rankId || null,
         enabled: true,
-        claimable: day <= 15 && reward.type !== "disabled",
-        wide: day === 12,
+        claimable: reward.type !== "disabled",
+        wide: [6, 10, 12, 14].includes(day),
+        tall: day === 11,
+        feature: day === 12,
       };
     }),
   };
+}
+
+
+async function claimAdventDay(db, uid, dayNumber, { profileAmount, claimPatch = {} } = {}) {
+  const configSnapshot = await getDoc(doc(db, "config", "advent"));
+  const config = configSnapshot.data();
+  const day = config.days[dayNumber - 1];
+  const profileRef = doc(db, "users", uid);
+  const profileSnapshot = await getDoc(profileRef);
+  const profile = profileSnapshot.data();
+  const claimRef = doc(db, "users", uid, "adventClaims", day.date);
+  const claim = {
+    uid,
+    seasonStartYear: config.seasonStartYear,
+    day: day.day,
+    date: day.date,
+    type: day.type,
+    amount: day.amount,
+    wheelId: day.wheelId ?? null,
+    creditType: day.creditType ?? null,
+    rankId: day.rankId ?? null,
+    claimedAt: serverTimestamp(),
+    ...claimPatch,
+  };
+  const rewardEntry = {
+    seasonStartYear: config.seasonStartYear,
+    day: day.day,
+    date: day.date,
+    title: day.title,
+    type: day.type,
+    amount: day.amount,
+    wheelId: day.wheelId ?? null,
+    creditType: day.creditType ?? null,
+    rankId: day.rankId ?? null,
+    claimedAt: serverTimestamp(),
+  };
+  const patch = {
+    updatedAt: serverTimestamp(),
+    adventLastClaimDate: day.date,
+    adventLastClaimSeasonStartYear: config.seasonStartYear,
+    adventRewards: { ...(profile.adventRewards || {}), [day.date]: rewardEntry },
+  };
+  const grantedAmount = profileAmount ?? day.amount;
+  if (day.type === "balance") {
+    patch.balance = Number(profile.balance || 0) + grantedAmount;
+  } else if (day.type === "credit") {
+    patch.adventCredits = {
+      ...(profile.adventCredits || {}),
+      [day.creditType]: Number(profile.adventCredits?.[day.creditType] || 0) + grantedAmount,
+    };
+  } else if (day.type === "spins") {
+    patch.wheelBonusSpins = {
+      ...(profile.wheelBonusSpins || {}),
+      [day.wheelId]: Number(profile.wheelBonusSpins?.[day.wheelId] || 0) + grantedAmount,
+    };
+  } else if (day.type === "discount") {
+    patch.adventDiscounts = {
+      ...(profile.adventDiscounts || {}),
+      [day.date]: { percent: day.amount, claimedAt: serverTimestamp() },
+    };
+  } else if (day.type === "rank") {
+    const expiresAt = Timestamp.fromMillis(Date.now() + day.amount * 86400000);
+    patch.adventRankRewards = {
+      ...(profile.adventRankRewards || {}),
+      [day.date]: { rankId: day.rankId, days: day.amount, claimedAt: serverTimestamp(), expiresAt },
+    };
+    if (!profile.rank || String(profile.rank) === "none") {
+      patch.rank = day.rankId;
+      patch.rankExpiresAt = expiresAt;
+    }
+  }
+  const batch = writeBatch(db);
+  batch.set(claimRef, claim);
+  batch.update(profileRef, patch);
+  return batch.commit();
 }
 
 function actorDb(uid) {
@@ -408,29 +485,12 @@ async function main() {
   assert.equal(creditedUser.data().balance, topup.amount, "staff-confirmed top-up credits the owner's balance");
 
   const customerProfileRef = doc(customerDb, "users", "customer");
-  const customerClaimRef = doc(customerDb, "users", "customer", "adventClaims", "2026-12-20");
-  const balanceClaimBatch = writeBatch(customerDb);
-  balanceClaimBatch.set(customerClaimRef, {
-    uid: "customer",
-    seasonStartYear: 2026,
-    day: 1,
-    date: "2026-12-20",
-    type: "balance",
-    amount: 20,
-    wheelId: null,
-    claimedAt: serverTimestamp(),
-  });
-  balanceClaimBatch.update(customerProfileRef, {
-    balance: topup.amount + 20,
-    updatedAt: serverTimestamp(),
-    adventLastClaimDate: "2026-12-20",
-    adventLastClaimSeasonStartYear: 2026,
-  });
-  await assertAdventSucceeds("atomic balance claim", balanceClaimBatch.commit());
+  await assertAdventSucceeds("atomic balance claim", claimAdventDay(customerDb, "customer", 1));
   await assertSucceeds(getDocs(collection(customerDb, "users", "customer", "adventClaims")));
-  await assertFails(setDoc(customerClaimRef, {
-    uid: "customer", seasonStartYear: 2026, day: 1, date: "2026-12-20",
-    type: "balance", amount: 20, wheelId: null, claimedAt: serverTimestamp(),
+  await assertFails(claimAdventDay(customerDb, "customer", 1));
+  await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-21"), {
+    uid: "customer", seasonStartYear: 2026, day: 2, date: "2026-12-21",
+    type: "balance", amount: 10, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
   }));
   await assertFails(updateDoc(customerProfileRef, {
     balance: topup.amount + 40,
@@ -438,93 +498,79 @@ async function main() {
     adventLastClaimDate: "2026-12-21",
     adventLastClaimSeasonStartYear: 2026,
   }));
+  for (const directRewardPatch of [
+    { adventCredits: { skins: 999 } },
+    { adventDiscounts: { "2026-12-21": { percent: 100, claimedAt: serverTimestamp() } } },
+    { adventRankRewards: { "2026-12-21": { rankId: "platinum", days: 365, claimedAt: serverTimestamp(), expiresAt: Timestamp.fromMillis(Date.now() + 365 * 86400000) } } },
+    { adventRewards: { "2026-12-21": { type: "balance", amount: 100000 } } },
+    { wheelBonusSpins: { wheel_paid_20: 999 } },
+    { wheelPromoSpins: { wheel_paid_20: 999 } },
+    { wheelPromoActivated: { wheel_paid_20: ["forged-code"] } },
+    { wheelUsage: { wheel_paid_20: { lastSpinAt: Date.now() } } },
+    { wheelSpinHistory: [{ id: "forged-spin", wheelId: "wheel_paid_20" }] },
+    { wheelItemCredits: { skins: 999 } },
+  ]) {
+    await assertFails(updateDoc(customerProfileRef, { ...directRewardPatch, updatedAt: serverTimestamp() }));
+  }
+  await assertFails(setDoc(doc(customerDb, "users", "customer", "wheelState", "wheel_paid_20"), {
+    spins: 999,
+    balance: 0,
+    updatedAt: serverTimestamp(),
+  }));
+  await assertAdventSucceeds("premium spin credited to the profile", claimAdventDay(customerDb, "customer", 5));
+  await assertAdventSucceeds("repeat bonus spins accumulate on the profile", claimAdventDay(customerDb, "customer", 10));
+  await assertAdventSucceeds("free skin credits accumulated atomically", claimAdventDay(customerDb, "customer", 3));
+  await assertAdventSucceeds("rank reward and expiry are recorded atomically", claimAdventDay(customerDb, "customer", 11));
+  await assertAdventSucceeds("discount is recorded atomically", claimAdventDay(customerDb, "customer", 14));
+  await assertFails(claimAdventDay(customerDb, "customer", 8, { profileAmount: 1 }));
+  await assertFails(claimAdventDay(customerDb, "customer", 4, { claimPatch: { creditType: "packs" } }));
+
   const rewardedUser = await getDoc(customerProfileRef);
-  assert.equal(rewardedUser.data().balance, topup.amount + 20, "an eligible advent claim credits only the configured balance reward");
+  assert.equal(rewardedUser.data().balance, topup.amount + 20, "the Advent balance claim credits only the configured amount");
+  assert.equal(rewardedUser.data().wheelBonusSpins.wheel_paid_20, 3, "spin claims accumulate in the matching profile counter");
+  assert.equal(rewardedUser.data().adventCredits.skins, 1, "free-item claims increase the matching profile counter");
+  assert.equal(rewardedUser.data().adventRankRewards["2026-12-30"].rankId, "silver", "rank claims are retained on the profile");
+  assert.equal(rewardedUser.data().rank, "silver", "rank claims activate a profile without an existing rank");
+  assert.equal(rewardedUser.data().adventDiscounts["2027-01-02"].percent, 15, "discount claims are retained on the profile");
+  assert.deepEqual(Object.keys(rewardedUser.data().adventRewards).sort(), [
+    "2026-12-20", "2026-12-22", "2026-12-24", "2026-12-29", "2026-12-30", "2027-01-02",
+  ]);
+
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), "users", "other"), { rank: null });
+  });
+  await assertAdventSucceeds("rank reward activates a profile with a null rank", claimAdventDay(otherDb, "other", 11));
+  assert.equal((await getDoc(doc(otherDb, "users", "other"))).data().rank, "silver");
 
   const testCalendar = makeAdventConfig({ testMode: true });
   await assertFails(setDoc(doc(creatorDb, "config", "advent"), testCalendar));
   await assertAdventSucceeds("admin writes test calendar", setDoc(doc(adminDb, "config", "advent"), testCalendar));
-  await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-24"), {
-    uid: "customer", seasonStartYear: 2026, day: 5, date: "2026-12-24",
-    type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
-  }));
-  await assertAdventSucceeds("admin creates premium-spin claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-24"), {
-    uid: "admin", seasonStartYear: 2026, day: 5, date: "2026-12-24",
-    type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
-  }));
-  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-24"), {
-    uid: "admin", seasonStartYear: 2026, day: 5, date: "2026-12-24",
-    type: "spins", amount: 1, wheelId: "wheel_paid_20", claimedAt: serverTimestamp(),
-  }));
-  await assertAdventSucceeds("admin creates ranks-wheel claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-25"), {
-    uid: "admin", seasonStartYear: 2026, day: 6, date: "2026-12-25",
-    type: "spins", amount: 1, wheelId: "wheel_ranks_basic", claimedAt: serverTimestamp(),
-  }));
+  await assertFails(claimAdventDay(customerDb, "customer", 6));
+  await assertAdventSucceeds("admin can claim a premium spin in test mode", claimAdventDay(adminDb, "admin", 5));
+  await assertFails(claimAdventDay(adminDb, "admin", 5));
+  await assertAdventSucceeds("admin can claim a ranks-wheel spin in test mode", claimAdventDay(adminDb, "admin", 6));
+  await assertAdventSucceeds("admin can claim an item credit in test mode", claimAdventDay(adminDb, "admin", 3));
+  await assertAdventSucceeds("admin can claim a time-limited rank in test mode", claimAdventDay(adminDb, "admin", 11));
+  await assertAdventSucceeds("admin can claim a discount in test mode", claimAdventDay(adminDb, "admin", 14));
 
-  await assertFails(setDoc(doc(customerDb, "users", "customer", "adventClaims", "2026-12-22"), {
-    uid: "customer", seasonStartYear: 2026, day: 3, date: "2026-12-22",
-    type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null, claimedAt: serverTimestamp(),
-  }));
-  await assertAdventSucceeds("admin creates free-skin claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-22"), {
-    uid: "admin", seasonStartYear: 2026, day: 3, date: "2026-12-22",
-    type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null, claimedAt: serverTimestamp(),
-  }));
-  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-23"), {
-    uid: "admin", seasonStartYear: 2026, day: 4, date: "2026-12-23",
-    type: "credit", amount: 1, wheelId: null, creditType: "packs", rankId: null, claimedAt: serverTimestamp(),
-  }));
-  await assertAdventSucceeds("admin creates Fedriko Status claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2026-12-30"), {
-    uid: "admin", seasonStartYear: 2026, day: 11, date: "2026-12-30",
-    type: "rank", amount: 3, wheelId: null, creditType: null, rankId: "silver", claimedAt: serverTimestamp(),
-  }));
-  await assertAdventSucceeds("admin creates 15% discount claim in test mode", setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-02"), {
-    uid: "admin", seasonStartYear: 2026, day: 14, date: "2027-01-02",
-    type: "discount", amount: 15, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
-  }));
+  await assertFails(claimAdventDay(adminDb, "admin", 16));
+  await assertFails(claimAdventDay(adminDb, "admin", 17));
 
-  const redemptionCases = [
-    { label: "premium spin", date: "2026-12-24", day: 5, type: "spins", amount: 1, wheelId: "wheel_paid_20", creditType: null, rankId: null },
-    { label: "ranks-wheel spin", date: "2026-12-25", day: 6, type: "spins", amount: 1, wheelId: "wheel_ranks_basic", creditType: null, rankId: null },
-    { label: "free skin", date: "2026-12-22", day: 3, type: "credit", amount: 1, wheelId: null, creditType: "skins", rankId: null },
-    { label: "three-day status", date: "2026-12-30", day: 11, type: "rank", amount: 3, wheelId: null, creditType: null, rankId: "silver" },
-    { label: "15 percent discount", date: "2027-01-02", day: 14, type: "discount", amount: 15, wheelId: null, creditType: null, rankId: null },
-  ];
-  for (const item of redemptionCases) {
-    await assertAdventSucceeds(`create ${item.label} redemption`, setDoc(doc(adminDb, "adventRedemptions", `admin_${item.date}`), {
-      uid: "admin", claimDate: item.date, day: item.day, type: item.type, amount: item.amount,
-      wheelId: item.wheelId, creditType: item.creditType, rankId: item.rankId,
-      status: "pending", createdAt: serverTimestamp(),
-    }));
-  }
-  await assertFails(setDoc(doc(adminDb, "adventRedemptions", "admin_2027-01-02"), {
-    uid: "admin", claimDate: "2027-01-02", day: 14, type: "discount", amount: 100,
-    wheelId: null, creditType: null, rankId: null, status: "pending", createdAt: serverTimestamp(),
-  }));
-  await assertFails(getDoc(doc(customerDb, "adventRedemptions", "admin_2026-12-22")));
-  await assertFails(getDocs(collection(customerDb, "adventRedemptions")));
-  await assertSucceeds(getDocs(collection(adminDb, "adventRedemptions")));
-  await assertFails(updateDoc(doc(creatorDb, "adventRedemptions", "admin_2026-12-22"), {
-    status: "fulfilled", fulfilledBy: "creator", fulfilledAt: serverTimestamp(),
-    updatedAt: serverTimestamp(), fulfillmentNote: "unauthorized",
-  }));
-  const fulfilledRedemptionRef = doc(adminDb, "adventRedemptions", "admin_2026-12-22");
-  await assertAdventSucceeds("admin confirms a redemption after manual fulfillment", updateDoc(fulfilledRedemptionRef, {
-    status: "fulfilled", fulfilledBy: "admin", fulfilledAt: serverTimestamp(),
-    updatedAt: serverTimestamp(), fulfillmentNote: "Granted by staff",
-  }));
-  await assertFails(updateDoc(fulfilledRedemptionRef, {
-    status: "fulfilled", fulfilledBy: "admin", fulfilledAt: serverTimestamp(),
-    updatedAt: serverTimestamp(), fulfillmentNote: "Duplicate fulfillment",
-  }));
-
-  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-04"), {
-    uid: "admin", seasonStartYear: 2026, day: 16, date: "2027-01-04",
-    type: "balance", amount: 50, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
-  }));
-  await assertFails(setDoc(doc(adminDb, "users", "admin", "adventClaims", "2027-01-05"), {
-    uid: "admin", seasonStartYear: 2026, day: 17, date: "2027-01-05",
-    type: "balance", amount: 50, wheelId: null, creditType: null, rankId: null, claimedAt: serverTimestamp(),
-  }));
+  const configuredFinalDays = makeAdventConfig({ testMode: true });
+  configuredFinalDays.days[15] = {
+    ...configuredFinalDays.days[15], type: "balance", amount: 25,
+    title: "+25 ₽ за настройку дня 16", claimable: true,
+  };
+  configuredFinalDays.days[16] = {
+    ...configuredFinalDays.days[16], type: "credit", amount: 2, creditType: "avatars",
+    title: "2 аватарки за настройку дня 17", claimable: true,
+  };
+  await assertAdventSucceeds("admin can configure claimable day 16", setDoc(doc(adminDb, "config", "advent"), configuredFinalDays));
+  await assertAdventSucceeds("configured day 16 reward can be claimed", claimAdventDay(adminDb, "admin", 16));
+  await assertAdventSucceeds("configured day 17 reward can be claimed", claimAdventDay(adminDb, "admin", 17));
+  const configuredAdmin = await getDoc(doc(adminDb, "users", "admin"));
+  assert.equal(configuredAdmin.data().balance, 25, "configured day 16 credits its saved balance reward");
+  assert.equal(configuredAdmin.data().adventCredits.avatars, 2, "configured day 17 credits its saved item reward");
 
   await createSupportChat(customerDb, "customer");
   await assertSucceeds(sendMessage(supportDb, "customer", "support", "Поддержка на связи.", { fromAdmin: true }));
@@ -534,7 +580,7 @@ async function main() {
 
   await assertSucceeds(getDoc(doc(adminDb, "orders", order.orderId)));
   await assertSucceeds(getDocs(query(collection(adminDb, "chats"), limit(10))));
-  console.log("Firestore Rules Emulator tests passed: private store access, admin-only config, immutable Advent claims, atomic balance rewards, single-use redemption requests for credits/ranks/discounts/spins, admin-only fulfillment, unavailable days 16–17, test-mode admin checks, customer isolation, top-up credit, and staff chat access.");
+  console.log("Firestore Rules Emulator tests passed: private store access, admin-only config, immutable Advent claims with atomic profile rewards for balance, spins, credits, ranks, and discounts, unavailable days 16–17, test-mode admin checks, customer isolation, top-up credit, and staff chat access.");
 }
 
 try {

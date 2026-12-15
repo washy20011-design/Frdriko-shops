@@ -5,6 +5,9 @@ on:
   push:
     paths:
       - "capacitor-apk/**"
+      - "functions/**"
+      - "FIRESTORE_DEPLOY.md"
+      - "app.py"
       - "firestore.rules"
       - "firebase.json"
       - ".github/workflows/apk.yml"
@@ -40,8 +43,17 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Install trusted wheel function dependencies
+        run: npm ci --prefix ../functions
+
       - name: Test Advent configuration and reward validation
         run: npm run test:offline-config
+
+      - name: Test trusted wheel spin rules
+        run: npm run test:wheel-engine
+
+      - name: Check wheel spin API contract
+        run: npm run test:wheel-contract
 
       - name: Test Firestore security rules in the emulator
         run: |
@@ -60,6 +72,9 @@ jobs:
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
+
+      - name: Check packaged source and Android web assets
+        run: npm run test:source
 
       - name: Build debug APK
         run: |
@@ -81,8 +96,9 @@ jobs:
         run: |
           mkdir -p artifacts
           cp capacitor-apk/android/app/build/outputs/apk/debug/app-debug.apk artifacts/FedrikoShops-debug.apk
-          zip -qr artifacts/FedrikoShops-source.zip capacitor-apk firestore.rules firebase.json \
+          zip -qr artifacts/FedrikoShops-source.zip capacitor-apk functions firestore.rules firebase.json FIRESTORE_DEPLOY.md \
             -x 'capacitor-apk/node_modules/*' \
+               'functions/node_modules/*' \
                'capacitor-apk/android/.gradle/*' \
                'capacitor-apk/android/build/*' \
                'capacitor-apk/android/app/build/*' \
