@@ -46,11 +46,355 @@ service cloud.firestore {
     }
 
     function isStaff() {
-      return currentRole() in ['admin', 'creator', 'moderator'];
+      return signedIn()
+        && currentRole() in ['admin', 'creator', 'moderator']
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isChatStaff() {
+      return signedIn()
+        && currentRole() in ['admin', 'creator', 'moderator', 'support']
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
     }
 
     function isPrivileged() {
-      return currentRole() in ['admin', 'creator'];
+      return signedIn()
+        && currentRole() in ['admin', 'creator']
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && currentRole() == 'admin'
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isActiveAccount() {
+      return signedIn()
+        && currentRole() in ['user', 'admin', 'creator', 'moderator', 'support']
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function isCustomer() {
+      return signedIn()
+        && currentRole() == 'user'
+        && get(userPath(request.auth.uid)).data.get('blocked', false) != true;
+    }
+
+    function chatPath(chatId) {
+      return /databases/$(database)/documents/chats/$(chatId);
+    }
+
+    function orderPath(orderId) {
+      return /databases/$(database)/documents/orders/$(orderId);
+    }
+
+    function chatMessagePath(chatId, messageId) {
+      return /databases/$(database)/documents/chats/$(chatId)/messages/$(messageId);
+    }
+
+    function validChatAttachment(attachment) {
+      return attachment is map
+        && attachment.keys().hasOnly(['url', 'name', 'isImage'])
+        && attachment.url is string
+        && attachment.url.size() <= 700000
+        && attachment.url.matches('^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$')
+        && attachment.name is string
+        && attachment.name.size() <= 180
+        && attachment.isImage == true;
+    }
+
+    function validLastMessage(chatId, data) {
+      return data.get('lastMessageId', null) is string
+        && data.lastMessageId.size() > 0
+        && existsAfter(chatMessagePath(chatId, data.lastMessageId))
+        && getAfter(chatMessagePath(chatId, data.lastMessageId)).data.senderUid == request.auth.uid
+        && getAfter(chatMessagePath(chatId, data.lastMessageId)).data.text == data.lastMessageText
+        && getAfter(chatMessagePath(chatId, data.lastMessageId)).data.fromAdmin == data.lastMessageFromAdmin
+        && getAfter(chatMessagePath(chatId, data.lastMessageId)).data.time == data.lastMessageTime
+        && data.lastMessageText is string
+        && data.lastMessageText.size() <= 5000
+        && data.lastMessageFromAdmin is bool
+        && data.lastMessageAt == request.time
+        && data.lastMessageTime is string
+        && data.lastMessageTime.size() <= 24
+        && data.updatedAt == request.time;
+    }
+
+    function validSupportChatCreate(chatId) {
+      let data = request.resource.data;
+      let profile = get(userPath(request.auth.uid)).data;
+      return isActiveAccount()
+        && chatId == request.auth.uid
+        && data.keys().hasOnly([
+          'ownerUid', 'userId', 'userName', 'userEmail', 'isOrder', 'title', 'itemTitle',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.userName == profile.get('name', '')
+        && data.userEmail == profile.get('email', '')
+        && data.isOrder == false
+        && data.title == 'Поддержка / Мастер'
+        && data.itemTitle == 'Поддержка / Мастер'
+        && data.status == 'discussion'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function validOrderCreate(orderId) {
+      let data = request.resource.data;
+      let profile = get(userPath(request.auth.uid)).data;
+      return isCustomer()
+        && data.keys().hasOnly([
+          'id', 'chatId', 'ownerUid', 'userId', 'userName', 'userEmail', 'itemId', 'itemTitle',
+          'tierName', 'approxPrice', 'purpose', 'paymentMethod', 'amount', 'invoicePrice',
+          'status', 'paid', 'createdAt', 'updatedAt'
+        ])
+        && data.id == orderId
+        && data.chatId == 'order_' + orderId
+        && data.ownerUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.userName == profile.get('name', '')
+        && data.userEmail == profile.get('email', '')
+        && data.itemId is string
+        && data.itemId.size() <= 100
+        && data.itemTitle is string
+        && data.itemTitle.size() > 0
+        && data.itemTitle.size() <= 160
+        && data.tierName is string
+        && data.tierName.size() <= 80
+        && data.approxPrice is string
+        && data.approxPrice.size() <= 120
+        && data.paymentMethod == 'manual_transfer'
+        && data.paid == false
+        && data.createdAt == request.time
+        && data.updatedAt == request.time
+        && data.amount is number
+        && (
+          (data.purpose == 'order'
+            && data.amount == 0
+            && data.invoicePrice == null
+            && data.status == 'discussion')
+          ||
+          (data.purpose == 'topup'
+            && data.itemId == 'topup'
+            && data.itemTitle == 'Пополнение баланса'
+            && data.amount is int
+            && data.amount >= 10
+            && data.amount <= 100000
+            && data.invoicePrice == data.amount
+            && data.status == 'awaiting_payment')
+        )
+        && existsAfter(chatPath(data.chatId))
+        && getAfter(chatPath(data.chatId)).data.ownerUid == request.auth.uid
+        && getAfter(chatPath(data.chatId)).data.orderId == orderId
+        && getAfter(chatPath(data.chatId)).data.status == data.status
+        && getAfter(chatPath(data.chatId)).data.amount == data.amount
+        && getAfter(chatPath(data.chatId)).data.invoicePrice == data.invoicePrice
+        && getAfter(chatPath(data.chatId)).data.paid == false;
+    }
+
+    function validOrderChatCreate(chatId) {
+      let data = request.resource.data;
+      let orderRef = orderPath(data.get('orderId', ''));
+      return isActiveAccount()
+        && data.keys().hasOnly([
+          'ownerUid', 'userId', 'userName', 'userEmail', 'clientId', 'isOrder', 'orderId',
+          'itemId', 'itemTitle', 'tierName', 'purpose', 'paymentMethod', 'amount', 'invoicePrice',
+          'status', 'paid', 'createdAt', 'lastMessageId', 'lastMessageText',
+          'lastMessageFromAdmin', 'lastMessageTime', 'lastMessageAt', 'updatedAt'
+        ])
+        && data.orderId is string
+        && chatId == 'order_' + data.orderId
+        && data.clientId == chatId
+        && data.ownerUid == request.auth.uid
+        && data.userId == request.auth.uid
+        && data.isOrder == true
+        && data.itemTitle is string
+        && data.itemTitle.size() > 0
+        && data.itemTitle.size() <= 160
+        && data.createdAt == request.time
+        && existsAfter(orderRef)
+        && getAfter(orderRef).data.ownerUid == request.auth.uid
+        && getAfter(orderRef).data.userName == data.userName
+        && getAfter(orderRef).data.userEmail == data.userEmail
+        && getAfter(orderRef).data.chatId == chatId
+        && getAfter(orderRef).data.itemId == data.itemId
+        && getAfter(orderRef).data.itemTitle == data.itemTitle
+        && getAfter(orderRef).data.tierName == data.tierName
+        && getAfter(orderRef).data.purpose == data.purpose
+        && getAfter(orderRef).data.status == data.status
+        && getAfter(orderRef).data.paymentMethod == data.paymentMethod
+        && getAfter(orderRef).data.amount == data.amount
+        && getAfter(orderRef).data.invoicePrice == data.invoicePrice
+        && getAfter(orderRef).data.paid == data.paid
+        && validLastMessage(chatId, data);
+    }
+
+    function validChatMessageCreate(chatId, messageId) {
+      let data = request.resource.data;
+      let chatRef = chatPath(chatId);
+      return signedIn()
+        && existsAfter(chatRef)
+        && data.keys().hasOnly([
+          'senderUid', 'senderName', 'text', 'fromAdmin', 'time', 'createdAt', 'attachment',
+          'isSystem', 'isInvoice', 'invoiceAmount', 'orderId', 'itemTitle'
+        ])
+        && data.senderUid == request.auth.uid
+        && data.senderName is string
+        && data.senderName == get(userPath(request.auth.uid)).data.get('name', '')
+        && data.senderName.size() <= 80
+        && data.text is string
+        && data.text.size() <= 5000
+        && data.fromAdmin == isChatStaff()
+        && data.time is string
+        && data.time.size() <= 24
+        && data.createdAt == request.time
+        && getAfter(chatRef).data.lastMessageId == messageId
+        && getAfter(chatRef).data.lastMessageText == data.text
+        && getAfter(chatRef).data.lastMessageFromAdmin == data.fromAdmin
+        && getAfter(chatRef).data.lastMessageTime == data.time
+        && (
+          isChatStaff()
+          || (isActiveAccount()
+            && getAfter(chatRef).data.ownerUid == request.auth.uid
+            && !(getAfter(chatRef).data.status in ['ready', 'closed']))
+        )
+        && (!('attachment' in data.keys()) || validChatAttachment(data.attachment))
+        && (isChatStaff() || data.keys().hasOnly(['senderUid', 'senderName', 'text', 'fromAdmin', 'time', 'createdAt', 'attachment']))
+        && (!data.get('isSystem', false) || isPrivileged())
+        && (!data.get('isInvoice', false) || validInvoiceMessage(chatId, data));
+    }
+
+    function validInvoiceMessage(chatId, data) {
+      let orderRef = orderPath(data.get('orderId', ''));
+      return isPrivileged()
+        && data.get('isInvoice', false) == true
+        && data.orderId is string
+        && data.invoiceAmount is number
+        && existsAfter(orderRef)
+        && getAfter(chatPath(chatId)).data.isOrder == true
+        && getAfter(chatPath(chatId)).data.orderId == data.orderId
+        && getAfter(orderRef).data.ownerUid == getAfter(chatPath(chatId)).data.ownerUid
+        && getAfter(orderRef).data.invoicePrice == data.invoiceAmount
+        && data.itemTitle == getAfter(orderRef).data.itemTitle;
+    }
+
+    function validChatMessageUpdate(chatId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let data = request.resource.data;
+      return signedIn()
+        && changed.hasOnly([
+          'lastMessageId', 'lastMessageText', 'lastMessageFromAdmin', 'lastMessageTime',
+          'lastMessageAt', 'updatedAt'
+        ])
+        && data.ownerUid == resource.data.ownerUid
+        && data.status == resource.data.status
+        && data.isOrder == resource.data.isOrder
+        && (isChatStaff() || (isActiveAccount() && resource.data.ownerUid == request.auth.uid))
+        && validLastMessage(chatId, data);
+    }
+
+    function validOrderChatManagerUpdate(chatId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let data = request.resource.data;
+      let orderId = resource.data.get('orderId', '');
+      let orderRef = orderPath(orderId);
+      return isPrivileged()
+        && resource.data.isOrder == true
+        && changed.hasOnly([
+          'status', 'amount', 'invoicePrice', 'paid', 'paymentMethod', 'paidAt', 'updatedAt',
+          'lastMessageId', 'lastMessageText', 'lastMessageFromAdmin', 'lastMessageTime', 'lastMessageAt'
+        ])
+        && data.ownerUid == resource.data.ownerUid
+        && data.orderId == orderId
+        && existsAfter(orderRef)
+        && getAfter(orderRef).data.ownerUid == data.ownerUid
+        && getAfter(orderRef).data.status == data.status
+        && getAfter(orderRef).data.amount == data.amount
+        && getAfter(orderRef).data.invoicePrice == data.invoicePrice
+        && getAfter(orderRef).data.paid == data.paid
+        && getAfter(orderRef).data.paymentMethod == data.paymentMethod
+        && getAfter(orderRef).data.get('paidAt', null) == data.get('paidAt', null)
+        && data.lastMessageFromAdmin == true
+        && validLastMessage(chatId, data);
+    }
+
+    function matchingOrderChatAfter(orderId, data) {
+      let chatRef = chatPath('order_' + orderId);
+      return existsAfter(chatRef)
+        && getAfter(chatRef).data.orderId == orderId
+        && getAfter(chatRef).data.ownerUid == data.ownerUid
+        && getAfter(chatRef).data.status == data.status
+        && getAfter(chatRef).data.amount == data.amount
+        && getAfter(chatRef).data.invoicePrice == data.invoicePrice
+        && getAfter(chatRef).data.paid == data.paid
+        && getAfter(chatRef).data.paymentMethod == data.paymentMethod
+        && getAfter(chatRef).data.get('paidAt', null) == data.get('paidAt', null);
+    }
+
+    function validOrderInvoiceUpdate() {
+      let oldData = resource.data;
+      let data = request.resource.data;
+      return oldData.purpose == 'order'
+        && oldData.status == 'discussion'
+        && oldData.paid == false
+        && data.status == 'awaiting_payment'
+        && data.paid == false
+        && data.paymentMethod == 'manual_transfer'
+        && data.amount is int
+        && data.amount >= 10
+        && data.amount <= 5000
+        && data.invoicePrice == data.amount
+        && data.get('paidAt', null) == null;
+    }
+
+    function validOrderPaymentUpdate() {
+      let oldData = resource.data;
+      let data = request.resource.data;
+      return oldData.status == 'awaiting_payment'
+        && oldData.paid == false
+        && data.paid == true
+        && data.paymentMethod == 'manual_transfer'
+        && data.paidAt == request.time
+        && (
+          (oldData.purpose == 'order'
+            && data.status == 'making'
+            && data.amount == oldData.invoicePrice
+            && data.invoicePrice == oldData.invoicePrice)
+          ||
+          (oldData.purpose == 'topup'
+            && data.status == 'ready'
+            && data.amount == oldData.amount
+            && data.invoicePrice == oldData.invoicePrice
+            && getAfter(userPath(oldData.ownerUid)).data.balance
+              == get(userPath(oldData.ownerUid)).data.balance + oldData.amount)
+        );
+    }
+
+    function validPaidOrderStatusUpdate() {
+      let oldData = resource.data;
+      let data = request.resource.data;
+      return oldData.purpose == 'order'
+        && oldData.paid == true
+        && oldData.status in ['making', 'ready']
+        && data.paid == true
+        && data.status in ['making', 'ready']
+        && data.amount == oldData.amount
+        && data.invoicePrice == oldData.invoicePrice
+        && data.paymentMethod == oldData.paymentMethod
+        && data.get('paidAt', null) == oldData.get('paidAt', null);
+    }
+
+    function validOrderStaffUpdate(orderId) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let data = request.resource.data;
+      return isPrivileged()
+        && changed.hasOnly(['status', 'amount', 'invoicePrice', 'paid', 'paymentMethod', 'paidAt', 'updatedAt'])
+        && data.updatedAt == request.time
+        && (validOrderInvoiceUpdate() || validOrderPaymentUpdate() || validPaidOrderStatusUpdate())
+        && matchingOrderChatAfter(orderId, data);
     }
 
     function validUserDocument(data, uid) {
@@ -134,7 +478,7 @@ service cloud.firestore {
         ])
         && request.resource.data.balance is number
         && request.resource.data.balance >= 0
-        && request.resource.data.role in ['user', 'admin', 'creator', 'moderator', 'banned'];
+        && request.resource.data.role in ['user', 'admin', 'creator', 'moderator', 'support', 'banned'];
     }
 
     function validModeratorRoleUpdate() {
@@ -214,7 +558,34 @@ service cloud.firestore {
       allow read, write: if isPrivileged();
     }
 
-    // No client-side authority for chat, payments, orders, notifications, or AI secrets.
+    match /orders/{orderId} {
+      // Customers can create only a pending manual-transfer request for themselves.
+      // Chat-only support staff may not read orders; mutations remain privileged.
+      allow get, list: if signedIn() && (isStaff() || resource.data.ownerUid == request.auth.uid);
+      allow create: if validOrderCreate(orderId);
+      allow update: if validOrderStaffUpdate(orderId);
+      allow delete: if isAdmin();
+    }
+
+    match /chats/{chatId} {
+      allow get, list: if signedIn() && (isChatStaff() || resource.data.ownerUid == request.auth.uid);
+      allow create: if validSupportChatCreate(chatId) || validOrderChatCreate(chatId);
+      // Owners may update the display-only last-message pointer; staff can update
+      // order state only when the matching order is changed in the same commit.
+      allow update: if validChatMessageUpdate(chatId) || validOrderChatManagerUpdate(chatId);
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow get, list: if signedIn()
+          && exists(chatPath(chatId))
+          && (isChatStaff() || get(chatPath(chatId)).data.ownerUid == request.auth.uid);
+        allow create: if validChatMessageCreate(chatId, messageId);
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // All other server-owned features (including notifications, wallet rewards, and AI secrets) remain denied.
     match /{document=**} {
       allow read, write: if false;
     }

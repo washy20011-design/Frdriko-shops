@@ -27,11 +27,22 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } from "./firebase-firestore.js";
 
-const BUILD_VERSION = "1.6.1";
+const BUILD_VERSION = "1.6.2";
 const DEFAULT_SITE_VERSION = "1.6.6";
 const PROJECT_ID = "fedriko-shops-69a15";
+// Mirrored from app.py:TBANK_PHONE, the site's current manual-transfer destination.
+// This APK uses bank transfer instructions only; no online acquiring is connected.
+const SITE_TRANSFER_DETAILS = Object.freeze({ bankName: "Т-Банк", phone: "+79879067951" });
+function resolveTransferDetails(value) {
+  const bankName = trimString(value?.bankName || SITE_TRANSFER_DETAILS.bankName, 40);
+  const phone = trimString(value?.phone || SITE_TRANSFER_DETAILS.phone, 40);
+  const digits = phone.replace(/\D/g, "");
+  if (!bankName || !/^[+0-9()\s-]{10,24}$/.test(phone) || digits.length < 10 || digits.length > 15) return clone(SITE_TRANSFER_DETAILS);
+  return { bankName, phone };
+}
 const firebaseConfig = Object.freeze({
   apiKey: "AIzaSyCbGdy_QO3EDVbc_fmPVjLd686indHnSGw",
   authDomain: `${PROJECT_ID}.firebaseapp.com`,
@@ -119,6 +130,9 @@ function trimString(value, max = 500) {
 function isStaffRole(role) {
   return ["admin", "creator", "moderator"].includes(String(role || ""));
 }
+function isChatStaffRole(role) {
+  return isStaffRole(role) || String(role || "") === "support";
+}
 function isPrivilegedRole(role) {
   return ["admin", "creator"].includes(String(role || ""));
 }
@@ -159,6 +173,7 @@ function normalizeStore(value, seed) {
   for (const field of ["products", "promos", "reviews", "ranks", "wheels"]) {
     if (!Array.isArray(store[field])) store[field] = clone(seed[field] || []);
   }
+  store.paymentInfo = resolveTransferDetails(store.paymentInfo || seed.paymentInfo);
   if (!store.siteSettings || typeof store.siteSettings !== "object") store.siteSettings = clone(seed.siteSettings || {});
   if (!store.ads || typeof store.ads !== "object") store.ads = clone(seed.ads || {});
   if (!store.socials || typeof store.socials !== "object") store.socials = clone(seed.socials || {});
@@ -233,13 +248,17 @@ function createPublicProjection(store) {
     adventCalendar: store.adventCalendar ? clone(store.adventCalendar) : null,
     siteSections: clone(store.site_sections || settings.site_sections || []),
     winterEffects: clone(store.winterEffects || { intensity: 0, excavatorEventId: 0, updatedAt: 0 }),
+    paymentInfo: resolveTransferDetails(store.paymentInfo),
     updatedAt: new Date().toISOString(),
   };
 }
 async function readPublicStore() {
   try {
     const snapshot = await getDoc(publicStoreRef);
-    if (snapshot.exists()) return normalizeFirestoreValue(snapshot.data());
+    if (snapshot.exists()) {
+      const store = normalizeFirestoreValue(snapshot.data());
+      return { ...store, paymentInfo: resolveTransferDetails(store.paymentInfo) };
+    }
   } catch (_) {}
   const seed = await readSeedStore();
   return normalizeFirestoreValue(createPublicProjection(normalizeStore(seed, seed)));
@@ -801,6 +820,7 @@ async function bootstrapPayload() {
     categories: projection.categories || DEFAULT_CATEGORIES,
     adventCalendar: projection.adventCalendar || null,
     winterEffects: projection.winterEffects || { intensity: 0, excavatorEventId: 0, updatedAt: 0 },
+    paymentInfo: projection.paymentInfo || clone(SITE_TRANSFER_DETAILS),
     authenticated: Boolean(auth.currentUser), staff,
     user: current ? toPublicUser(current) : null,
   };
@@ -815,17 +835,25 @@ async function getAdminReviews(maxItems = 200) {
   return snapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }));
 }
 async function uploadImage(formData) {
-  const user = await requireAuthenticated();
-  const role = await getCurrentRole();
-  if (!isPrivilegedRole(role)) throw Object.assign(new Error("Загружать изображения в каталог могут только администратор и создатель."), { status: 403 });
+  const kind = String(formData.get("kind") || "image");
   const file = formData.get("file");
   if (!file || typeof file.arrayBuffer !== "function") throw new Error("Выберите изображение.");
   const allowed = new Set(["image/png", "image/jpeg", "image/webp"]);
-  if (!allowed.has(file.type) || file.size > 120000) throw new Error("В автономной версии доступны только PNG/JPEG/WebP до 120 КБ.");
+  if (!allowed.has(file.type)) throw new Error("Доступны только изображения PNG/JPEG/WebP.");
+  if (kind === "chat") {
+    await requireChatOrderActor();
+    if (file.size > 500000) throw httpError("Изображение чека должно быть не больше 500 КБ.", 413);
+  } else {
+    await requireAuthenticated();
+    const role = await getCurrentRole();
+    if (!isPrivilegedRole(role)) throw Object.assign(new Error("Загружать изображения в каталог могут только администратор и создатель."), { status: 403 });
+    if (file.size > 120000) throw new Error("В автономной версии изображения каталога ограничены 120 КБ.");
+  }
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { success: true, url: `data:${file.type};base64,${btoa(binary)}` };
+  const name = trimString(file.name || (kind === "chat" ? "Чек" : "Изображение"), 180).replace(/[\u0000-\u001f\u007f]/g, "");
+  return { success: true, url: `data:${file.type};base64,${btoa(binary)}`, name, isImage: true };
 }
 async function mutatePromoCollection(action, promoId, raw) {
   await requireStaff({ privileged: true });
@@ -855,12 +883,551 @@ async function mutatePromoCollection(action, promoId, raw) {
   return { ...result, promo: savedPromo };
 }
 
+const CHAT_MESSAGE_LIMIT = 500;
+const CHAT_ATTACHMENT_LIMIT = 700000;
+const ORDER_TOPUP_MIN = 10;
+const ORDER_TOPUP_MAX = 100000;
+
+function httpError(message, status = 400) {
+  return Object.assign(new Error(message), { status });
+}
+function chatTimeLabel() {
+  return new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(new Date());
+}
+function getChatOrderPaths(chatId) {
+  return {
+    chatRef: doc(db, "chats", String(chatId)),
+    messagesRef: collection(db, "chats", String(chatId), "messages"),
+  };
+}
+function isPrivilegedActor(actor) {
+  return isPrivilegedRole(actor?.role);
+}
+async function requireChatOrderActor() {
+  const firebaseUser = await requireAuthenticated();
+  const profile = await getUserRecord(firebaseUser.uid);
+  if (!profile) throw httpError("Профиль пользователя не найден.", 404);
+  const role = String(profile.role || "user");
+  if (profile.blocked === true || role === "banned") throw httpError("Ваш аккаунт заблокирован.", 403);
+  const actor = { firebaseUser, profile, role, isStaff: isChatStaffRole(role) };
+  if (window.currentFirebaseUser?.id === firebaseUser.uid) {
+    Object.assign(window.currentFirebaseUser, toPublicUser(profile));
+    window.saveUserCache?.(window.currentFirebaseUser);
+    window.syncUserBalance?.(profile.balance ?? 0, 0);
+  }
+  return actor;
+}
+function makeChatMessage(actor, text, extras = {}) {
+  return {
+    senderUid: actor.firebaseUser.uid,
+    senderName: trimString(actor.profile.name || "Пользователь", 80),
+    text: String(text || ""),
+    fromAdmin: actor.isStaff,
+    time: chatTimeLabel(),
+    createdAt: serverTimestamp(),
+    ...extras,
+  };
+}
+function chatLastMessagePatch(messageRef, message) {
+  return {
+    lastMessageId: messageRef.id,
+    lastMessageText: String(message.text || "").slice(0, 5000),
+    lastMessageFromAdmin: Boolean(message.fromAdmin),
+    lastMessageTime: String(message.time || "").slice(0, 24),
+    lastMessageAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+function chatListItem(snapshot) {
+  const value = normalizeFirestoreValue(snapshot.data() || {});
+  const messages = value.lastMessageId
+    ? [{ text: String(value.lastMessageText || ""), fromAdmin: Boolean(value.lastMessageFromAdmin), time: String(value.lastMessageTime || "") }]
+    : [];
+  return { ...value, clientId: snapshot.id, messages };
+}
+function supportChatData(actor) {
+  const profile = actor.profile;
+  return {
+    ownerUid: actor.firebaseUser.uid,
+    userId: actor.firebaseUser.uid,
+    userName: trimString(profile.name || "Пользователь", 80),
+    userEmail: trimString(profile.email || actor.firebaseUser.email || "", 254),
+    isOrder: false,
+    title: "Поддержка / Мастер",
+    itemTitle: "Поддержка / Мастер",
+    status: "discussion",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+}
+async function ensureSupportChat(actor) {
+  const chatId = actor.firebaseUser.uid;
+  const { chatRef } = getChatOrderPaths(chatId);
+  return runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(chatRef);
+    if (snapshot.exists()) return { ...normalizeFirestoreValue(snapshot.data()), clientId: chatId };
+    const chat = supportChatData(actor);
+    transaction.set(chatRef, chat);
+    return { ...chat, clientId: chatId };
+  });
+}
+function requireCustomerOrderActor(actor) {
+  if (actor.isStaff || actor.role !== "user") throw httpError("Персонал проекта не может создавать заказы покупателей.", 403);
+  return actor;
+}
+function normalizeChatAttachment(value) {
+  if (value == null) return null;
+  if (!value || typeof value !== "object") throw httpError("Некорректное вложение.", 400);
+  const url = String(value.url || "");
+  if (url.length > CHAT_ATTACHMENT_LIMIT || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(url)) {
+    throw httpError("Вложение должно быть изображением PNG/JPEG/WebP не больше 500 КБ.", 413);
+  }
+  const name = trimString(value.name || "Чек", 180).replace(/[\u0000-\u001f\u007f]/g, "") || "Чек";
+  return { url, name, isImage: true };
+}
+function requireMoneyAmount(value, min, max, label) {
+  const amount = Number(value);
+  if (!Number.isInteger(amount) || amount < min || amount > max) throw httpError(`${label} должна быть целым числом от ${min} до ${max} ₽.`, 400);
+  return amount;
+}
+function createOrderId() {
+  const random = typeof crypto.randomUUID === "function" ? crypto.randomUUID().replaceAll("-", "").slice(0, 12) : Math.random().toString(36).slice(2, 14);
+  return `ord_${Date.now()}_${random}`;
+}
+async function createCustomerOrder(body, actor) {
+  requireCustomerOrderActor(actor);
+  let itemId = trimString(body.itemId || "custom", 100) || "custom";
+  let itemTitle = trimString(body.itemTitle || "Товар на заказ", 120) || "Товар на заказ";
+  let tierName = trimString(body.tierName || "", 80);
+  const approxPrice = trimString(body.priceText || "по договорённости", 120) || "по договорённости";
+  try {
+    const products = (await readPublicStore()).products || [];
+    const product = products.find((item) => String(item?.id || "") === itemId);
+    if (itemId !== "custom" && products.length && !product) throw httpError("Товар не найден.", 404);
+    if (product?.unavailable) throw httpError("Этот товар сейчас недоступен.", 409);
+    if (product) {
+      itemTitle = trimString(product.title || itemTitle, 120);
+      const tiers = Array.isArray(product.tiers) ? product.tiers : [];
+      if (tierName && tiers.length && !tiers.some((tier) => String(tier?.name || "") === tierName)) {
+        throw httpError("Выбранный тариф больше недоступен. Обновите каталог и попробуйте снова.", 409);
+      }
+    }
+  } catch (error) {
+    if (Number.isInteger(error?.status)) throw error;
+    // Keep order creation available if a public catalog read briefly fails; the staff-set invoice remains authoritative.
+  }
+  const fullTitle = trimString(tierName ? `${itemTitle} (${tierName})` : itemTitle, 160);
+  const orderId = createOrderId();
+  const chatId = `order_${orderId}`;
+  const orderRef = doc(db, "orders", orderId);
+  const { chatRef, messagesRef } = getChatOrderPaths(chatId);
+  const messageRef = doc(messagesRef);
+  const welcomeText = `Здравствуйте! Я хочу оформить заказ на «${fullTitle}» (ориентировочно: ${approxPrice}). Опишу пожелания и приложу материалы в этом чате.`;
+  const message = makeChatMessage(actor, welcomeText);
+  const timestamp = serverTimestamp();
+  const userName = trimString(actor.profile.name || "Пользователь", 80);
+  const userEmail = trimString(actor.profile.email || actor.firebaseUser.email || "", 254);
+  const order = {
+    id: orderId,
+    chatId,
+    ownerUid: actor.firebaseUser.uid,
+    userId: actor.firebaseUser.uid,
+    userName,
+    userEmail,
+    itemId,
+    itemTitle: fullTitle,
+    tierName,
+    approxPrice,
+    purpose: "order",
+    paymentMethod: "manual_transfer",
+    amount: 0,
+    invoicePrice: null,
+    status: "discussion",
+    paid: false,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+  const chat = {
+    ownerUid: actor.firebaseUser.uid,
+    userId: actor.firebaseUser.uid,
+    userName,
+    userEmail,
+    clientId: chatId,
+    isOrder: true,
+    orderId,
+    itemId,
+    itemTitle: fullTitle,
+    tierName,
+    purpose: "order",
+    paymentMethod: "manual_transfer",
+    amount: 0,
+    invoicePrice: null,
+    status: "discussion",
+    paid: false,
+    createdAt: timestamp,
+    ...chatLastMessagePatch(messageRef, message),
+  };
+  const batch = writeBatch(db);
+  batch.set(orderRef, order);
+  batch.set(chatRef, chat);
+  batch.set(messageRef, message);
+  await batch.commit();
+  return { success: true, orderId, chatId, state: toPublicUser(actor.profile) };
+}
+async function getTransferDetails() {
+  try {
+    return resolveTransferDetails((await readPublicStore()).paymentInfo);
+  } catch (_) {
+    return clone(SITE_TRANSFER_DETAILS);
+  }
+}
+async function createBalanceTopup(body, actor) {
+  requireCustomerOrderActor(actor);
+  const amount = requireMoneyAmount(body.amount ?? 50, ORDER_TOPUP_MIN, ORDER_TOPUP_MAX, "Сумма пополнения");
+  const transfer = await getTransferDetails();
+  const orderId = createOrderId();
+  const chatId = `order_${orderId}`;
+  const orderRef = doc(db, "orders", orderId);
+  const { chatRef, messagesRef } = getChatOrderPaths(chatId);
+  const messageRef = doc(messagesRef);
+  const userName = trimString(actor.profile.name || "Пользователь", 80);
+  const userEmail = trimString(actor.profile.email || actor.firebaseUser.email || "", 254);
+  const title = "Пополнение баланса";
+  const message = makeChatMessage(actor, `Заявка на пополнение баланса на ${amount} ₽ создана. После перевода прикреплю чек в этот чат.`);
+  const timestamp = serverTimestamp();
+  const order = {
+    id: orderId,
+    chatId,
+    ownerUid: actor.firebaseUser.uid,
+    userId: actor.firebaseUser.uid,
+    userName,
+    userEmail,
+    itemId: "topup",
+    itemTitle: title,
+    tierName: "",
+    approxPrice: `${amount} ₽`,
+    purpose: "topup",
+    paymentMethod: "manual_transfer",
+    amount,
+    invoicePrice: amount,
+    status: "awaiting_payment",
+    paid: false,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+  const chat = {
+    ownerUid: actor.firebaseUser.uid,
+    userId: actor.firebaseUser.uid,
+    userName,
+    userEmail,
+    clientId: chatId,
+    isOrder: true,
+    orderId,
+    itemId: "topup",
+    itemTitle: title,
+    tierName: "",
+    purpose: "topup",
+    paymentMethod: "manual_transfer",
+    amount,
+    invoicePrice: amount,
+    status: "awaiting_payment",
+    paid: false,
+    createdAt: timestamp,
+    ...chatLastMessagePatch(messageRef, message),
+  };
+  const batch = writeBatch(db);
+  batch.set(orderRef, order);
+  batch.set(chatRef, chat);
+  batch.set(messageRef, message);
+  await batch.commit();
+  return {
+    success: true,
+    orderId,
+    chatId,
+    amount,
+    bankName: transfer.bankName,
+    phone: transfer.phone,
+    instructions: `Переведите ровно ${amount} ₽ на ${transfer.bankName} по номеру ${transfer.phone}. После перевода прикрепите чек в этот чат. Оплату и зачисление подтвердит только персонал проекта.`,
+  };
+}
+async function listChatsForOwner(uid) {
+  const snapshot = await getDocs(query(collection(db, "chats"), where("ownerUid", "==", String(uid)), limit(CHAT_MESSAGE_LIMIT)));
+  return snapshot.docs.map(chatListItem).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+}
+async function listAllChats() {
+  const snapshot = await getDocs(query(collection(db, "chats"), limit(CHAT_MESSAGE_LIMIT)));
+  return snapshot.docs.map(chatListItem).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+}
+async function readChat(chatId, actor) {
+  if (String(chatId).startsWith("bot_")) throw unavailable("Fad AI требует защищённого AI API и отключён в автономной сборке.");
+  if (String(chatId) === actor.firebaseUser.uid) await ensureSupportChat(actor);
+  const { chatRef, messagesRef } = getChatOrderPaths(chatId);
+  const snapshot = await getDoc(chatRef);
+  if (!snapshot.exists()) throw httpError("Чат не найден.", 404);
+  const chat = normalizeFirestoreValue(snapshot.data());
+  if (!actor.isStaff && chat.ownerUid !== actor.firebaseUser.uid) throw httpError("Чат не найден.", 404);
+  const messageSnapshot = await getDocs(query(messagesRef, orderBy("createdAt", "desc"), limit(CHAT_MESSAGE_LIMIT)));
+  const messages = messageSnapshot.docs
+    .map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) }))
+    .reverse();
+  return { ...chat, clientId: snapshot.id, messages };
+}
+async function sendChatMessage(body, actor) {
+  const chatId = trimString(body.chatId, 120);
+  const text = String(body.text || "").trim();
+  if (!chatId || (!text && !body.attachment)) throw httpError("Пустое сообщение.", 400);
+  if (text.length > 5000) throw httpError("Сообщение слишком длинное (максимум 5000 символов).", 413);
+  if (chatId.startsWith("bot_")) throw unavailable("Fad AI требует защищённого AI API и отключён в автономной сборке.");
+  if (chatId === actor.firebaseUser.uid) await ensureSupportChat(actor);
+  const attachment = normalizeChatAttachment(body.attachment);
+  const { chatRef, messagesRef } = getChatOrderPaths(chatId);
+  const messageRef = doc(messagesRef);
+  const message = makeChatMessage(actor, text, attachment ? { attachment } : {});
+  const previewPatch = chatLastMessagePatch(messageRef, message);
+  await runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(chatRef);
+    if (!snapshot.exists()) throw httpError("Чат не найден.", 404);
+    const chat = snapshot.data();
+    if (!actor.isStaff && chat.ownerUid !== actor.firebaseUser.uid) throw httpError("Нет доступа к этому чату.", 403);
+    if (!actor.isStaff && ["ready", "closed"].includes(String(chat.status || ""))) {
+      throw httpError("Заказ завершён. Для нового заказа откройте отдельный чат.", 403);
+    }
+    transaction.update(chatRef, previewPatch);
+    transaction.set(messageRef, message);
+  });
+  return {
+    success: true,
+    message: { id: messageRef.id, text: message.text, fromAdmin: message.fromAdmin, time: message.time, attachment: message.attachment || null },
+    chat: { clientId: chatId },
+  };
+}
+async function getInvoiceTransferInfo(orderId, actor) {
+  const orderRef = doc(db, "orders", String(orderId));
+  const snapshot = await getDoc(orderRef);
+  if (!snapshot.exists()) throw httpError("Заказ не найден.", 404);
+  const order = { id: snapshot.id, ...normalizeFirestoreValue(snapshot.data()) };
+  if (!actor.isStaff && order.ownerUid !== actor.firebaseUser.uid) throw httpError("Заказ не найден.", 404);
+  if (order.paid || order.status !== "awaiting_payment") throw httpError("Счёт недоступен для оплаты.", 409);
+  const amount = Number(order.invoicePrice || order.amount || 0);
+  if (!Number.isInteger(amount) || amount <= 0) throw httpError("Счёт ещё не выставлен.", 409);
+  const transfer = await getTransferDetails();
+  const instructions = `Переведите ровно ${amount} ₽ на ${transfer.bankName} по номеру ${transfer.phone}. После перевода прикрепите чек в этот чат. Оплату и статус заказа подтвердит только персонал проекта.`;
+  return { success: true, orderId: snapshot.id, amount, phone: transfer.phone, instructions };
+}
+async function adminSetOrderInvoice(orderId, body, actor) {
+  if (!isPrivilegedActor(actor)) throw httpError("Выставлять счёт могут только администратор и создатель.", 403);
+  const amount = requireMoneyAmount(body.amount, 10, 5000, "Сумма счёта");
+  const orderRef = doc(db, "orders", String(orderId));
+  const chatId = `order_${String(orderId)}`;
+  const { chatRef, messagesRef } = getChatOrderPaths(chatId);
+  const messageRef = doc(messagesRef);
+  let savedOrder;
+  await runTransaction(db, async (transaction) => {
+    const orderSnapshot = await transaction.get(orderRef);
+    const chatSnapshot = await transaction.get(chatRef);
+    if (!orderSnapshot.exists() || !chatSnapshot.exists()) throw httpError("Заказ или чат не найден.", 404);
+    const order = orderSnapshot.data();
+    if (order.purpose !== "order" || order.paid || order.status !== "discussion") throw httpError("Нельзя изменить счёт для этого заказа.", 409);
+    const message = makeChatMessage(actor, `Мастер согласовал детали и выставил счёт на оплату: ${amount} ₽.`, {
+      isSystem: true,
+      isInvoice: true,
+      invoiceAmount: amount,
+      orderId: String(orderId),
+      itemTitle: String(order.itemTitle || "Товар"),
+    });
+    const updatedAt = serverTimestamp();
+    transaction.update(orderRef, { amount, invoicePrice: amount, status: "awaiting_payment", updatedAt });
+    transaction.update(chatRef, {
+      amount,
+      invoicePrice: amount,
+      status: "awaiting_payment",
+      paid: false,
+      paymentMethod: "manual_transfer",
+      updatedAt,
+      ...chatLastMessagePatch(messageRef, message),
+    });
+    transaction.set(messageRef, message);
+    savedOrder = { id: orderSnapshot.id, ...normalizeFirestoreValue(order), amount, invoicePrice: amount, status: "awaiting_payment", paid: false };
+  });
+  return { success: true, order: savedOrder, amount };
+}
+async function adminConfirmOrderPayment(orderId, actor) {
+  if (!isPrivilegedActor(actor)) throw httpError("Подтверждать оплату могут только администратор и создатель.", 403);
+  const orderRef = doc(db, "orders", String(orderId));
+  const chatId = `order_${String(orderId)}`;
+  const { chatRef, messagesRef } = getChatOrderPaths(chatId);
+  const messageRef = doc(messagesRef);
+  let result;
+  await runTransaction(db, async (transaction) => {
+    const orderSnapshot = await transaction.get(orderRef);
+    const chatSnapshot = await transaction.get(chatRef);
+    if (!orderSnapshot.exists() || !chatSnapshot.exists()) throw httpError("Заказ или чат не найден.", 404);
+    const order = orderSnapshot.data();
+    if (order.paid || order.status !== "awaiting_payment") throw httpError("Заказ не ожидает подтверждения оплаты.", 409);
+    const amount = Number(order.invoicePrice || order.amount || 0);
+    if (!Number.isInteger(amount) || amount <= 0) throw httpError("Некорректная сумма заказа.", 409);
+    if (!["order", "topup"].includes(String(order.purpose || ""))) throw httpError("Этот тип оплаты нельзя подтвердить в APK.", 409);
+    const isTopup = order.purpose === "topup";
+    const nextStatus = isTopup ? "ready" : "making";
+    const messageText = isTopup
+      ? `Перевод подтверждён! На ваш баланс зачислено ${amount} ₽.`
+      : `Оплата на сумму ${amount} ₽ подтверждена. Заказ передан мастеру в работу.`;
+    const message = makeChatMessage(actor, messageText, { isSystem: true });
+    const updatedAt = serverTimestamp();
+    if (isTopup) {
+      const userRef = doc(db, "users", String(order.ownerUid || ""));
+      const userSnapshot = await transaction.get(userRef);
+      if (!userSnapshot.exists()) throw httpError("Пользователь заказа не найден.", 404);
+      const currentBalance = Math.max(0, Math.floor(Number(userSnapshot.data().balance) || 0));
+      transaction.update(userRef, { balance: currentBalance + amount, updatedAt });
+    }
+    transaction.update(orderRef, {
+      paid: true,
+      paidAt: updatedAt,
+      status: nextStatus,
+      paymentMethod: "manual_transfer",
+      updatedAt,
+    });
+    transaction.update(chatRef, {
+      paid: true,
+      paidAt: updatedAt,
+      status: nextStatus,
+      paymentMethod: "manual_transfer",
+      updatedAt,
+      ...chatLastMessagePatch(messageRef, message),
+    });
+    transaction.set(messageRef, message);
+    result = { id: orderSnapshot.id, ...normalizeFirestoreValue(order), paid: true, status: nextStatus, amount };
+  });
+  return { success: true, order: result };
+}
+async function adminSetOrderStatus(orderId, newStatus, actor, note = "") {
+  if (!isPrivilegedActor(actor)) throw httpError("Менять статус заказа могут только администратор и создатель.", 403);
+  if (!["making", "ready"].includes(String(newStatus))) throw httpError("Недопустимый статус заказа.", 400);
+  const orderRef = doc(db, "orders", String(orderId));
+  const chatId = `order_${String(orderId)}`;
+  const { chatRef, messagesRef } = getChatOrderPaths(chatId);
+  const messageRef = doc(messagesRef);
+  let result;
+  await runTransaction(db, async (transaction) => {
+    const orderSnapshot = await transaction.get(orderRef);
+    const chatSnapshot = await transaction.get(chatRef);
+    if (!orderSnapshot.exists() || !chatSnapshot.exists()) throw httpError("Заказ или чат не найден.", 404);
+    const order = orderSnapshot.data();
+    if (order.purpose !== "order" || order.paid !== true || !["making", "ready"].includes(String(order.status || ""))) {
+      throw httpError("Нельзя менять статус неоплаченного или завершённого заказа.", 409);
+    }
+    const text = note || (newStatus === "ready" ? "Заказ выполнен — смотрите результат работы." : "Заказ переведён в статус выполнения.");
+    const message = makeChatMessage(actor, text, { isSystem: true });
+    const updatedAt = serverTimestamp();
+    transaction.update(orderRef, { status: newStatus, updatedAt });
+    transaction.update(chatRef, { status: newStatus, updatedAt, ...chatLastMessagePatch(messageRef, message) });
+    transaction.set(messageRef, message);
+    result = { id: orderSnapshot.id, ...normalizeFirestoreValue(order), status: newStatus };
+  });
+  return { success: true, order: result };
+}
+async function deleteChatAsAdmin(chatId, actor) {
+  if (actor.role !== "admin") throw httpError("Удалять чаты может только администратор.", 403);
+  const { chatRef, messagesRef } = getChatOrderPaths(chatId);
+  const snapshot = await getDoc(chatRef);
+  if (!snapshot.exists()) throw httpError("Чат не найден.", 404);
+  const chat = snapshot.data();
+  const messages = await getDocs(messagesRef);
+  for (let start = 0; start < messages.docs.length; start += 400) {
+    const batch = writeBatch(db);
+    messages.docs.slice(start, start + 400).forEach((item) => batch.delete(item.ref));
+    await batch.commit();
+  }
+  const batch = writeBatch(db);
+  if (chat.orderId) batch.delete(doc(db, "orders", String(chat.orderId)));
+  batch.delete(chatRef);
+  await batch.commit();
+  return { success: true, deletedChatId: String(chatId) };
+}
+async function handleChatOrderApi(method, path, body) {
+  if (method === "POST" && path === "/api/orders/start-deal") {
+    const actor = await requireChatOrderActor();
+    return apiResponse(await createCustomerOrder(body, actor));
+  }
+  if (method === "POST" && path === "/api/tbank/create-topup") {
+    const actor = await requireChatOrderActor();
+    return apiResponse(await createBalanceTopup(body, actor));
+  }
+  if (method === "GET" && path === "/api/chats/all") {
+    const actor = await requireChatOrderActor();
+    if (!actor.isStaff) throw httpError("Недостаточно прав для просмотра чатов.", 403);
+    const chats = await listAllChats();
+    return apiResponse({ success: true, chats: Object.fromEntries(chats.map((chat) => [chat.clientId, chat])) });
+  }
+  const userChatsMatch = path.match(/^\/api\/chats\/user\/([^/]+)$/);
+  if (method === "GET" && userChatsMatch) {
+    const actor = await requireChatOrderActor();
+    const ownerUid = decodeURIComponent(userChatsMatch[1]);
+    if (!actor.isStaff && ownerUid !== actor.firebaseUser.uid) throw httpError("Чаты недоступны.", 403);
+    if (ownerUid === actor.firebaseUser.uid) await ensureSupportChat(actor);
+    return apiResponse({ success: true, chats: await listChatsForOwner(ownerUid) });
+  }
+  if (method === "POST" && path === "/api/chats/send") {
+    const actor = await requireChatOrderActor();
+    return apiResponse(await sendChatMessage(body, actor));
+  }
+  if (method === "POST" && path === "/api/chats/bulk-action") throw unavailable("Массовые операции с чатами пока недоступны в автономной сборке.");
+  const botActionMatch = path.match(/^\/api\/chats\/([^/]+)\/bot-action$/);
+  if (method === "POST" && botActionMatch) throw unavailable("Действия помощника требуют защищённого серверного API.");
+  if (method === "GET" && path === "/api/balance/pay-invoice") throw unavailable("Списание баланса требует защищённой Cloud Function. В APK используйте ручной перевод.");
+  if (method === "POST" && path === "/api/balance/pay-invoice") throw unavailable("Списание баланса требует защищённой Cloud Function. В APK используйте ручной перевод.");
+  const invoiceInfoMatch = path.match(/^\/api\/tbank\/invoice-info\/([^/]+)$/);
+  if (method === "GET" && invoiceInfoMatch) {
+    const actor = await requireChatOrderActor();
+    return apiResponse(await getInvoiceTransferInfo(decodeURIComponent(invoiceInfoMatch[1]), actor));
+  }
+  const clientPaidMatch = path.match(/^\/api\/orders\/([^/]+)\/mark-client-paid$/);
+  if (method === "POST" && clientPaidMatch) throw httpError("Отметить перевод оплаченным может только персонал после проверки чека. Прикрепите чек в чат.", 403);
+  const invoiceSetMatch = path.match(/^\/api\/orders\/([^/]+)\/set-invoice$/);
+  if (method === "POST" && invoiceSetMatch) {
+    const actor = await requireChatOrderActor();
+    return apiResponse(await adminSetOrderInvoice(decodeURIComponent(invoiceSetMatch[1]), body, actor));
+  }
+  const confirmMatch = path.match(/^\/api\/orders\/([^/]+)\/confirm-pay$/);
+  if (method === "POST" && confirmMatch) {
+    const actor = await requireChatOrderActor();
+    return apiResponse(await adminConfirmOrderPayment(decodeURIComponent(confirmMatch[1]), actor));
+  }
+  const statusMatch = path.match(/^\/api\/orders\/([^/]+)\/status$/);
+  if (method === "POST" && statusMatch) {
+    const actor = await requireChatOrderActor();
+    const status = String(body.status || "");
+    return apiResponse(await adminSetOrderStatus(decodeURIComponent(statusMatch[1]), status, actor));
+  }
+  const closeMatch = path.match(/^\/api\/orders\/([^/]+)\/close$/);
+  if (method === "POST" && closeMatch) {
+    const actor = await requireChatOrderActor();
+    return apiResponse(await adminSetOrderStatus(decodeURIComponent(closeMatch[1]), "ready", actor, "Заказ закрыт мастером."));
+  }
+  const chatMatch = path.match(/^\/api\/chats\/([^/]+)$/);
+  if (chatMatch && method === "GET") {
+    const actor = await requireChatOrderActor();
+    return apiResponse({ success: true, chat: await readChat(decodeURIComponent(chatMatch[1]), actor) });
+  }
+  if (chatMatch && method === "DELETE") {
+    const actor = await requireChatOrderActor();
+    return apiResponse(await deleteChatAsAdmin(decodeURIComponent(chatMatch[1]), actor));
+  }
+  if (/^\/api\/(?:chats|orders|tbank)(?:\/|$)/.test(path)) {
+    throw unavailable("Этот маршрут чатов или заказов не поддерживается в автономной сборке.");
+  }
+  return null;
+}
+
 async function handleApi(input, init = {}) {
   const rawUrl = typeof input === "string" ? input : input?.url || String(input || "");
   const url = new URL(rawUrl, window.location.href);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const { method, body } = await parseRequest(input, init);
   try {
+    const chatOrderResponse = await handleChatOrderApi(method, path, body);
+    if (chatOrderResponse) return chatOrderResponse;
     if (method === "GET" && path === "/api/bootstrap") return apiResponse(await bootstrapPayload());
     if (method === "GET" && path === "/api/version") {
       const data = await readPublicStore();
@@ -878,7 +1445,6 @@ async function handleApi(input, init = {}) {
     if (method === "GET" && path === "/api/categories") return apiResponse({ success: true, categories: DEFAULT_CATEGORIES });
     if (method === "GET" && ["/api/products", "/api/ranks", "/api/ads", "/api/socials", "/api/settings", "/api/wheel", "/api/wheels", "/api/config/state"].includes(path)) {
       const role = auth.currentUser ? await getCurrentRole().catch(() => "user") : "";
-      const staff = isStaffRole(role);
       const privileged = isPrivilegedRole(role);
       const store = privileged ? await getSeedOrPrivateStore() : await readPublicStore();
       const projection = privileged ? createPublicProjection(store) : store;
@@ -1208,8 +1774,8 @@ async function handleApi(input, init = {}) {
     }
     if (method === "GET" && path === "/api/admin/fad-ai") throw unavailable("Fad AI requires a protected API key and trusted server gateway; it is disabled in this client-only APK.");
     if (path.startsWith("/api/admin/fad-ai") || path.startsWith("/api/admin/bot-cache") || path === "/api/bot/models") throw unavailable("AI-панель отключена в автономной сборке: API-ключи нельзя безопасно хранить в мобильном клиенте.");
-    if (/^\/api\/(?:chats|orders|tbank|balance\/pay-invoice|auth\/id-login|auth\/session|auth\/logout|advent\/)/.test(path)) {
-      throw unavailable("Чаты, заказы и платежи требуют доверенного серверного API и отключены в этой сборке.");
+    if (/^\/api\/(?:auth\/id-login|auth\/session|auth\/logout|advent\/)/.test(path)) {
+      throw unavailable("Этот маршрут требует доверенной серверной функции и отключён в автономной сборке.");
     }
     if (/^\/api\/(?:ranks\/purchase|ranks\/sell|ranks\/benefits\/claim|wheel\/spin|wheel\/unlock)/.test(path)) {
       throw unavailable("Операция с балансом или призом отключена до подключения защищённой Cloud Function.");

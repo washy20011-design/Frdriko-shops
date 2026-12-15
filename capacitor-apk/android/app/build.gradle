@@ -13,7 +13,7 @@ android {
     defaultConfig {
         applicationId "com.fedrikoshops.app"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 166
+        versionCode 167
         versionName "1.6.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

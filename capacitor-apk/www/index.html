@@ -518,7 +518,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
 
 <footer class="site-footer">
   <div class="container">
-    <p class="footer-text">Copyright 2026 · студия <span>WStable</span> · <span id="siteAppVersionText">v1.6.1</span></p>
+    <p class="footer-text">Copyright 2026 · студия <span>WStable</span> · <span id="siteAppVersionText">v1.6.6</span></p>
   </div>
 </footer>
 
@@ -618,7 +618,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
       </div>
       <div id="fadAiModelPicker" class="fad-ai-model-picker" hidden aria-label="Выбор модели Fad AI"></div>
       <form class="chat-input-container" id="chatInputForm" onsubmit="sendActiveChatMessage(event)">
-        <input type="file" id="chatFileInput" style="display:none;" onchange="handleChatFileUpload(event)">
+        <input type="file" id="chatFileInput" accept="image/png,image/jpeg,image/webp" style="display:none;" onchange="handleChatFileUpload(event)">
         <button type="button" class="chat-attach-btn" onclick="document.getElementById('chatFileInput').click()" title="Прикрепить фото, чек или файл">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
@@ -678,7 +678,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
 
       <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 12px;">К оплате: <strong id="invoicePayModalAmountText" style="color:#2ecc71; font-size:1.15rem;">0 ₽</strong></p>
 
-      <div id="invoicePromoBlock" style="margin-bottom: 16px; padding: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); border-radius: 12px;">
+      <div id="invoicePromoBlock" hidden style="margin-bottom: 16px; padding: 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-subtle); border-radius: 12px;">
         <label style="font-size: 0.85rem; color: var(--text-muted); display: block; margin-bottom: 8px;">Есть промокод?</label>
         <div style="display: flex; gap: 8px;">
           <input type="text" id="invoicePromoInput" class="form-input" placeholder="Введите код" style="padding: 8px 12px;">
@@ -688,11 +688,11 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
       </div>
 
       <div class="pay-options">
-        <button type="button" class="pay-btn-item pay-balance" onclick="processInvoiceBalancePayment()">
+        <button type="button" class="pay-btn-item pay-balance" disabled aria-disabled="true" title="Списание баланса требует защищённой серверной функции">
           <div class="pay-icon-box"><span data-ui-icon="card"></span></div>
           <div>
-            <span class="pay-title">Оплата с баланса Fedriko</span>
-            <span class="pay-subtitle" id="invoiceModalBalanceSubtitle">Ваш баланс: 0 ₽</span>
+            <span class="pay-title">Оплата с баланса временно недоступна в APK</span>
+            <span class="pay-subtitle" id="invoiceModalBalanceSubtitle">Доступен безопасный ручной перевод</span>
           </div>
         </button>
         <button type="button" class="pay-btn-item pay-tbank" onclick="processInvoiceTBankPayment()" style="border-color: rgba(255, 221, 45, 0.4);">
@@ -1388,7 +1388,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
 })();</script>
 
 
-<script type="module" src="/firebase-runtime.js"></script><script>window.__INITIAL_BOOTSTRAP__={"success":true,"baseVersion":"1.6.1","version":"1.6.6","revision":6,"products":[],"ranks":[{"id":"bronze","title":"Federico Status Light","theme":"bronze","category":"ranks","image":"","status":"active","description":"Первая ступень привилегий: выгодная скидка на заказы.","perks":["Скидка 8% на любой заказ","Значок звания в профиле"],"prices":{"month":15,"year":100,"forever":200},"discount":8,"limitPerMonth":3,"freeContentPerMonth":0,"freeSkinsPerMonth":0,"freeAvatarsPerMonth":0,"freePackIntervalDays":0,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":200,"discount":25}]},{"id":"silver","title":"Federico Status","theme":"silver","category":"ranks","image":"","status":"active","description":"Заметно больше привилегий на каждом заказе.","perks":["Скидка 15% на любой заказ","Значок звания в профиле","3 скина или аватарки в месяц бесплатно"],"prices":{"month":50,"year":500,"forever":1000},"discount":15,"limitPerMonth":3,"freeContentPerMonth":3,"freeSkinsPerMonth":0,"freeAvatarsPerMonth":0,"freePackIntervalDays":0,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1000,"discount":25}]},{"id":"gold","title":"Federico Status Plus","theme":"gold","category":"ranks","image":"","status":"active","description":"Статус Plus с повышенной скидкой и раздельными бесплатными бонусами.","perks":["Скидка 35% на любой заказ","Значок звания в профиле","2 бесплатных скина и 2 бесплатные аватарки за 30 дней"],"prices":{"month":75,"year":750,"forever":1500},"discount":35,"limitPerMonth":15,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1500,"discount":25}],"freeContentPerMonth":0,"freeSkinsPerMonth":2,"freeAvatarsPerMonth":2,"freePackIntervalDays":0},{"id":"diamond","title":"Federico Status Pro","theme":"diamond","category":"ranks","image":"","status":"active","description":"Максимальные привилегии для постоянных клиентов.","perks":["Скидка 35% на любой заказ","Значок звания в профиле","5 скинов и 5 аватарок в месяц + 1 ресурс-пак раз в 3 месяца бесплатно"],"prices":{"month":100,"year":700,"forever":1400},"discount":35,"limitPerMonth":5,"freeContentPerMonth":0,"freeSkinsPerMonth":5,"freeAvatarsPerMonth":5,"freePackIntervalDays":90,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1400,"discount":25}]},{"id":"platinum","title":"Federico Status Ultra","theme":"platinum","category":"ranks","image":"","status":"active","description":"Высший уровень привилегий, скидок и ежемесячных бонусов.","perks":["Скидка 75% на любой заказ","Значок звания в профиле","10 бесплатных скинов и 10 бесплатных аватарок за 30 дней","Бесплатный ресурс-пак раз в месяц"],"prices":{"month":250,"year":2500,"forever":5000},"discount":75,"limitPerMonth":30,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":5000,"discount":25}],"freeContentPerMonth":0,"freeSkinsPerMonth":10,"freeAvatarsPerMonth":10,"freePackIntervalDays":30}],"ads":{},"socials":{"youtube":"https://youtube.com","tgShop":"https://t.me","tgFounder":"https://t.me"},"settings":{"heroImage":"","heroFit":"cover","glassVolume":50,"glassDepth":50,"nav_tabs":{"showcase":{"label":"Витрина","visible":true,"merged_with":null,"order":0,"custom":false,"url":""},"ranks":{"label":"Звания","visible":true,"merged_with":null,"order":1,"custom":false,"url":""},"wheel":{"label":"Колесо фортуны","visible":true,"merged_with":null,"order":2,"custom":false,"url":""},"chats":{"label":"Чаты","visible":true,"merged_with":null,"order":3,"custom":false,"url":""}},"site_sections":{"showcase":{"label":"Витрина","visible":true,"merged_with":null,"order":0,"custom":false,"url":""},"ranks":{"label":"Звания","visible":true,"merged_with":null,"order":1,"custom":false,"url":""},"wheel":{"label":"Колесо фортуны","visible":true,"merged_with":null,"order":2,"custom":false,"url":""},"chats":{"label":"Чаты","visible":true,"merged_with":null,"order":3,"custom":false,"url":""}},"glassZones":{"header":true,"hero":true,"products":true,"ranks":true,"socials":true,"reviews":true,"modals":true,"buttons":true},"wheelTabBg":{"image":"","fit":"cover","blur":0,"overlay":35}},"wheels":[{"id":"wheel_free","title":"Бесплатное колесо","subtitle":"Одна бесплатная попытка каждые 24 часа","description":"Одна бесплатная попытка каждые 24 часа","enabled":true,"active":true,"order":0,"accessMode":"free","price":0,"paidCost":0,"freeAttempts":1,"cooldownHours":24,"cooldownSeconds":86400,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"free_empty","label":"Пусто","weight":50,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#CBD5E1"},{"id":"free_balance_15","label":"15 ₽ на баланс","weight":20,"prizeType":"balance","prizeValue":15,"color":"#02C9D6","textColor":"#FFFFFF"},{"id":"free_balance_30","label":"30 ₽ на баланс","weight":15,"prizeType":"balance","prizeValue":30,"color":"#FFD12A","textColor":"#FFFFFF"},{"id":"free_bronze","label":"Federico Status Light (30 дн.)","weight":7,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"bronze","days":30},"color":"#14C765","textColor":"#FFFFFF"},{"id":"free_silver","label":"Federico Status (7 дн.)","weight":5,"prizeType":"rank","prizeValue":7,"prizeMeta":{"rankId":"silver","days":7},"color":"#E3262E","textColor":"#FFFFFF"},{"id":"free_skin","label":"Бесплатный скин","weight":25,"prizeType":"free_item","prizeValue":1,"prizeMeta":{"productId":"skins","quantity":1},"color":"#02C9D6","textColor":"#FFFFFF"}]},{"id":"wheel_paid_20","title":"Премиум колесо","subtitle":"Стоимость вращения — 20 ₽ с баланса","description":"Стоимость вращения — 20 ₽ с баланса","enabled":true,"active":true,"order":1,"accessMode":"paid","price":20,"paidCost":20,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"paid_empty","label":"Ничего","weight":25,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#CBD5E1"},{"id":"paid_balance_50","label":"50 ₽ на баланс","weight":35,"prizeType":"balance","prizeValue":50,"color":"#02C9D6","textColor":"#FFFFFF"},{"id":"paid_silver","label":"Federico Status (30 дн.)","weight":15,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"silver","days":30},"color":"#FFD12A","textColor":"#FFFFFF"},{"id":"paid_diamond","label":"Federico Status Pro (7 дн.)","weight":5,"prizeType":"rank","prizeValue":7,"prizeMeta":{"rankId":"diamond","days":7},"color":"#14C765","textColor":"#FFFFFF"},{"id":"paid_skins_3","label":"3 бесплатных скина","weight":20,"prizeType":"free_item","prizeValue":3,"prizeMeta":{"productId":"skins","quantity":3},"color":"#E3262E","textColor":"#FFFFFF"}]},{"id":"wheel_ranks_basic","title":"Колесо званий Basic","subtitle":"Платная попытка — 50 ₽","description":"Выиграй любое звание Federico Status на 1 месяц","enabled":true,"active":true,"order":2,"accessMode":"paid","price":50,"paidCost":50,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"basic_bronze","label":"Federico Status Light (30 дн.)","weight":45,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"bronze","days":30},"color":"#B87333","textColor":"#FFFFFF"},{"id":"basic_silver","label":"Federico Status (30 дн.)","weight":25,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"silver","days":30},"color":"#94A3B8","textColor":"#FFFFFF"},{"id":"basic_gold","label":"Federico Status Plus (30 дн.)","weight":15,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"gold","days":30},"color":"#E2AE19","textColor":"#171717"},{"id":"basic_diamond","label":"Federico Status Pro (30 дн.)","weight":10,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"diamond","days":30},"color":"#02C9D6","textColor":"#10242A"},{"id":"basic_platinum","label":"Federico Status Ultra (30 дн.)","weight":5,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"platinum","days":30},"color":"#E5E7EB","textColor":"#20242A"}]},{"id":"wheel_ranks_prime","title":"Колесо званий Prime","subtitle":"Платная попытка — 150 ₽","description":"Выиграй любое звание Federico Status на 3 месяца","enabled":true,"active":true,"order":3,"accessMode":"paid","price":150,"paidCost":150,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"prime_bronze","label":"Federico Status Light (90 дн.)","weight":45,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"bronze","days":90},"color":"#B87333","textColor":"#FFFFFF"},{"id":"prime_silver","label":"Federico Status (90 дн.)","weight":25,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"silver","days":90},"color":"#94A3B8","textColor":"#FFFFFF"},{"id":"prime_gold","label":"Federico Status Plus (90 дн.)","weight":15,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"gold","days":90},"color":"#E2AE19","textColor":"#171717"},{"id":"prime_diamond","label":"Federico Status Pro (90 дн.)","weight":10,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"diamond","days":90},"color":"#02C9D6","textColor":"#10242A"},{"id":"prime_platinum","label":"Federico Status Ultra (90 дн.)","weight":5,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"platinum","days":90},"color":"#E5E7EB","textColor":"#20242A"}]},{"id":"wheel_all_or_nothing","title":"Всё или ничего","subtitle":"Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс","description":"Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс","enabled":true,"active":true,"order":4,"accessMode":"paid","price":50,"paidCost":50,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"aon_nothing","label":"Ничего","weight":50,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#FFFFFF"},{"id":"aon_win_150","label":"150 ₽ на баланс","weight":50,"prizeType":"balance","prizeValue":150,"color":"#14C765","textColor":"#FFFFFF"}]},{"id":"wheel_one_percent","title":"1%","subtitle":"99% ничего и 1% шанс выиграть Federico Status Ultra навсегда","description":"99% ничего и 1% шанс выиграть Federico Status Ultra навсегда","enabled":true,"active":true,"order":5,"accessMode":"paid","price":10,"paidCost":10,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"onepct_nothing","label":"Ничего","weight":99,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#FFFFFF"},{"id":"onepct_ultra_forever","label":"Federico Status Ultra (навсегда)","weight":1,"prizeType":"rank","prizeValue":null,"prizeMeta":{"rankId":"platinum","days":null,"forever":true},"color":"#FFD12A","textColor":"#FFFFFF"}]}],"reviews":[],"reviewsTotal":0,"categories":[{"id":"mods","title":"Товары для модов"},{"id":"ranks","title":"Звания и привилегии"}],"adventCalendar":null,"winterEffects":{"intensity":0,"excavatorEventId":0,"updatedAt":0},"authenticated":false,"staff":false};</script>
+<script type="module" src="/firebase-runtime.js"></script><script>window.__INITIAL_BOOTSTRAP__={"success":true,"baseVersion":"1.6.2","version":"1.6.6","revision":6,"products":[],"ranks":[{"id":"bronze","title":"Federico Status Light","theme":"bronze","category":"ranks","image":"","status":"active","description":"Первая ступень привилегий: выгодная скидка на заказы.","perks":["Скидка 8% на любой заказ","Значок звания в профиле"],"prices":{"month":15,"year":100,"forever":200},"discount":8,"limitPerMonth":3,"freeContentPerMonth":0,"freeSkinsPerMonth":0,"freeAvatarsPerMonth":0,"freePackIntervalDays":0,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":200,"discount":25}]},{"id":"silver","title":"Federico Status","theme":"silver","category":"ranks","image":"","status":"active","description":"Заметно больше привилегий на каждом заказе.","perks":["Скидка 15% на любой заказ","Значок звания в профиле","3 скина или аватарки в месяц бесплатно"],"prices":{"month":50,"year":500,"forever":1000},"discount":15,"limitPerMonth":3,"freeContentPerMonth":3,"freeSkinsPerMonth":0,"freeAvatarsPerMonth":0,"freePackIntervalDays":0,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1000,"discount":25}]},{"id":"gold","title":"Federico Status Plus","theme":"gold","category":"ranks","image":"","status":"active","description":"Статус Plus с повышенной скидкой и раздельными бесплатными бонусами.","perks":["Скидка 35% на любой заказ","Значок звания в профиле","2 бесплатных скина и 2 бесплатные аватарки за 30 дней"],"prices":{"month":75,"year":750,"forever":1500},"discount":35,"limitPerMonth":15,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1500,"discount":25}],"freeContentPerMonth":0,"freeSkinsPerMonth":2,"freeAvatarsPerMonth":2,"freePackIntervalDays":0},{"id":"diamond","title":"Federico Status Pro","theme":"diamond","category":"ranks","image":"","status":"active","description":"Максимальные привилегии для постоянных клиентов.","perks":["Скидка 35% на любой заказ","Значок звания в профиле","5 скинов и 5 аватарок в месяц + 1 ресурс-пак раз в 3 месяца бесплатно"],"prices":{"month":100,"year":700,"forever":1400},"discount":35,"limitPerMonth":5,"freeContentPerMonth":0,"freeSkinsPerMonth":5,"freeAvatarsPerMonth":5,"freePackIntervalDays":90,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":1400,"discount":25}]},{"id":"platinum","title":"Federico Status Ultra","theme":"platinum","category":"ranks","image":"","status":"active","description":"Высший уровень привилегий, скидок и ежемесячных бонусов.","perks":["Скидка 75% на любой заказ","Значок звания в профиле","10 бесплатных скинов и 10 бесплатных аватарок за 30 дней","Бесплатный ресурс-пак раз в месяц"],"prices":{"month":250,"year":2500,"forever":5000},"discount":75,"limitPerMonth":30,"periodDiscounts":{"month":0,"year":0,"forever":0},"hideMonth":false,"hideForever":true,"customPeriods":[{"id":"two_years","label":"2 года","days":730,"price":5000,"discount":25}],"freeContentPerMonth":0,"freeSkinsPerMonth":10,"freeAvatarsPerMonth":10,"freePackIntervalDays":30}],"ads":{},"socials":{"youtube":"https://youtube.com","tgShop":"https://t.me","tgFounder":"https://t.me"},"settings":{"heroImage":"","heroFit":"cover","glassVolume":50,"glassDepth":50,"nav_tabs":{"showcase":{"label":"Витрина","visible":true,"merged_with":null,"order":0,"custom":false,"url":""},"ranks":{"label":"Звания","visible":true,"merged_with":null,"order":1,"custom":false,"url":""},"wheel":{"label":"Колесо фортуны","visible":true,"merged_with":null,"order":2,"custom":false,"url":""},"chats":{"label":"Чаты","visible":true,"merged_with":null,"order":3,"custom":false,"url":""}},"site_sections":{"showcase":{"label":"Витрина","visible":true,"merged_with":null,"order":0,"custom":false,"url":""},"ranks":{"label":"Звания","visible":true,"merged_with":null,"order":1,"custom":false,"url":""},"wheel":{"label":"Колесо фортуны","visible":true,"merged_with":null,"order":2,"custom":false,"url":""},"chats":{"label":"Чаты","visible":true,"merged_with":null,"order":3,"custom":false,"url":""}},"glassZones":{"header":true,"hero":true,"products":true,"ranks":true,"socials":true,"reviews":true,"modals":true,"buttons":true},"wheelTabBg":{"image":"","fit":"cover","blur":0,"overlay":35}},"wheels":[{"id":"wheel_free","title":"Бесплатное колесо","subtitle":"Одна бесплатная попытка каждые 24 часа","description":"Одна бесплатная попытка каждые 24 часа","enabled":true,"active":true,"order":0,"accessMode":"free","price":0,"paidCost":0,"freeAttempts":1,"cooldownHours":24,"cooldownSeconds":86400,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"free_empty","label":"Пусто","weight":50,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#CBD5E1"},{"id":"free_balance_15","label":"15 ₽ на баланс","weight":20,"prizeType":"balance","prizeValue":15,"color":"#02C9D6","textColor":"#FFFFFF"},{"id":"free_balance_30","label":"30 ₽ на баланс","weight":15,"prizeType":"balance","prizeValue":30,"color":"#FFD12A","textColor":"#FFFFFF"},{"id":"free_bronze","label":"Federico Status Light (30 дн.)","weight":7,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"bronze","days":30},"color":"#14C765","textColor":"#FFFFFF"},{"id":"free_silver","label":"Federico Status (7 дн.)","weight":5,"prizeType":"rank","prizeValue":7,"prizeMeta":{"rankId":"silver","days":7},"color":"#E3262E","textColor":"#FFFFFF"},{"id":"free_skin","label":"Бесплатный скин","weight":25,"prizeType":"free_item","prizeValue":1,"prizeMeta":{"productId":"skins","quantity":1},"color":"#02C9D6","textColor":"#FFFFFF"}]},{"id":"wheel_paid_20","title":"Премиум колесо","subtitle":"Стоимость вращения — 20 ₽ с баланса","description":"Стоимость вращения — 20 ₽ с баланса","enabled":true,"active":true,"order":1,"accessMode":"paid","price":20,"paidCost":20,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"paid_empty","label":"Ничего","weight":25,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#CBD5E1"},{"id":"paid_balance_50","label":"50 ₽ на баланс","weight":35,"prizeType":"balance","prizeValue":50,"color":"#02C9D6","textColor":"#FFFFFF"},{"id":"paid_silver","label":"Federico Status (30 дн.)","weight":15,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"silver","days":30},"color":"#FFD12A","textColor":"#FFFFFF"},{"id":"paid_diamond","label":"Federico Status Pro (7 дн.)","weight":5,"prizeType":"rank","prizeValue":7,"prizeMeta":{"rankId":"diamond","days":7},"color":"#14C765","textColor":"#FFFFFF"},{"id":"paid_skins_3","label":"3 бесплатных скина","weight":20,"prizeType":"free_item","prizeValue":3,"prizeMeta":{"productId":"skins","quantity":3},"color":"#E3262E","textColor":"#FFFFFF"}]},{"id":"wheel_ranks_basic","title":"Колесо званий Basic","subtitle":"Платная попытка — 50 ₽","description":"Выиграй любое звание Federico Status на 1 месяц","enabled":true,"active":true,"order":2,"accessMode":"paid","price":50,"paidCost":50,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"basic_bronze","label":"Federico Status Light (30 дн.)","weight":45,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"bronze","days":30},"color":"#B87333","textColor":"#FFFFFF"},{"id":"basic_silver","label":"Federico Status (30 дн.)","weight":25,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"silver","days":30},"color":"#94A3B8","textColor":"#FFFFFF"},{"id":"basic_gold","label":"Federico Status Plus (30 дн.)","weight":15,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"gold","days":30},"color":"#E2AE19","textColor":"#171717"},{"id":"basic_diamond","label":"Federico Status Pro (30 дн.)","weight":10,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"diamond","days":30},"color":"#02C9D6","textColor":"#10242A"},{"id":"basic_platinum","label":"Federico Status Ultra (30 дн.)","weight":5,"prizeType":"rank","prizeValue":30,"prizeMeta":{"rankId":"platinum","days":30},"color":"#E5E7EB","textColor":"#20242A"}]},{"id":"wheel_ranks_prime","title":"Колесо званий Prime","subtitle":"Платная попытка — 150 ₽","description":"Выиграй любое звание Federico Status на 3 месяца","enabled":true,"active":true,"order":3,"accessMode":"paid","price":150,"paidCost":150,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"prime_bronze","label":"Federico Status Light (90 дн.)","weight":45,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"bronze","days":90},"color":"#B87333","textColor":"#FFFFFF"},{"id":"prime_silver","label":"Federico Status (90 дн.)","weight":25,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"silver","days":90},"color":"#94A3B8","textColor":"#FFFFFF"},{"id":"prime_gold","label":"Federico Status Plus (90 дн.)","weight":15,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"gold","days":90},"color":"#E2AE19","textColor":"#171717"},{"id":"prime_diamond","label":"Federico Status Pro (90 дн.)","weight":10,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"diamond","days":90},"color":"#02C9D6","textColor":"#10242A"},{"id":"prime_platinum","label":"Federico Status Ultra (90 дн.)","weight":5,"prizeType":"rank","prizeValue":90,"prizeMeta":{"rankId":"platinum","days":90},"color":"#E5E7EB","textColor":"#20242A"}]},{"id":"wheel_all_or_nothing","title":"Всё или ничего","subtitle":"Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс","description":"Шанс 50 на 50: либо ничего, либо 150 ₽ на баланс","enabled":true,"active":true,"order":4,"accessMode":"paid","price":50,"paidCost":50,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"aon_nothing","label":"Ничего","weight":50,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#FFFFFF"},{"id":"aon_win_150","label":"150 ₽ на баланс","weight":50,"prizeType":"balance","prizeValue":150,"color":"#14C765","textColor":"#FFFFFF"}]},{"id":"wheel_one_percent","title":"1%","subtitle":"99% ничего и 1% шанс выиграть Federico Status Ultra навсегда","description":"99% ничего и 1% шанс выиграть Federico Status Ultra навсегда","enabled":true,"active":true,"order":5,"accessMode":"paid","price":10,"paidCost":10,"freeAttempts":0,"cooldownHours":0,"cooldownSeconds":0,"durationType":"permanent","backgroundImage":"","background":"","sectors":[{"id":"onepct_nothing","label":"Ничего","weight":99,"prizeType":"nothing","prizeValue":0,"color":"#E3262E","textColor":"#FFFFFF"},{"id":"onepct_ultra_forever","label":"Federico Status Ultra (навсегда)","weight":1,"prizeType":"rank","prizeValue":null,"prizeMeta":{"rankId":"platinum","days":null,"forever":true},"color":"#FFD12A","textColor":"#FFFFFF"}]}],"reviews":[],"reviewsTotal":0,"categories":[{"id":"mods","title":"Товары для модов"},{"id":"ranks","title":"Звания и привилегии"}],"adventCalendar":null,"winterEffects":{"intensity":0,"excavatorEventId":0,"updatedAt":0},"authenticated":false,"staff":false};</script>
 
 
 <script>(() => {
@@ -1422,6 +1422,9 @@ function isModerator() {
 }
 function hasAdminPanelAccess() {
   return isAdmin() || isCreator() || isModerator();
+}
+function hasChatStaffAccess() {
+  return hasAdminPanelAccess() || window.currentFirebaseUser?.role === "support";
 }
 function canManageOrders() {
   return isAdmin() || isCreator();
@@ -1662,7 +1665,7 @@ window.addEventListener("online", () => {
   loadBootstrap?.();
 });
 window.addEventListener("offline", () => showOfflineNotice(true));
-const APP_BUILD_VERSION = "1.6.1";
+const APP_BUILD_VERSION = "1.6.2";
 const VERSION_KEY = "fedriko_app_version";
 const VERSION_RELOAD_FLAG = "fedriko_version_reloaded";
 const VERSION_POLL_MS = 60000;
@@ -3026,8 +3029,8 @@ async function startOrderDealFromModal() {
     openAuthModal();
     return;
   }
-  if (hasAdminPanelAccess()) {
-    showAppNotice("Персонал проекта (Админы/Креаторы/Модераторы) не может открывать новые заказы как покупатели.");
+  if (hasChatStaffAccess()) {
+    showAppNotice("Персонал проекта не может открывать новые заказы как покупатели.");
     return;
   }
   const p = currentActiveProductObj;
@@ -3182,8 +3185,7 @@ ultraChatOverlay?.addEventListener("transitionend", (event) => {
   if (event.target === ultraChatOverlay && event.propertyName === "transform") ultraChatOverlay.style.filter = "none";
 });
 function getAssistantBotChatId() {
-  const user = window.currentFirebaseUser;
-  return user && user.id ? `bot_${String(user.id)}` : "";
+  return "";
 }
 async function openAssistantBotChat(event = null) {
   event?.preventDefault?.();
@@ -3428,6 +3430,7 @@ function closeFullscreenChats() {
   updateReviewLockState();
   const overlay = document.getElementById("fullscreenChatsOverlay");
   overlay.classList.remove("active");
+  stopChatRefreshTimer();
   if (window.innerWidth <= 768) {
     activeChatId = null;
     activeChatData = null;
@@ -3467,11 +3470,26 @@ function toggleChatSection(sectionKey) {
   accordionStates[sectionKey] = !accordionStates[sectionKey];
   loadUserChatsList();
 }
+const CHAT_BULK_ACTIONS_ENABLED = false;
 let chatBulkSelectionMode = false;
 const selectedChatIds = new Set();
 function syncChatBulkControls() {
   const toggle = document.getElementById("chatBulkToggleBtn");
   const panel = document.getElementById("chatBulkActionsPanel");
+  if (!CHAT_BULK_ACTIONS_ENABLED) {
+    chatBulkSelectionMode = false;
+    selectedChatIds.clear();
+    if (toggle) {
+      toggle.hidden = true;
+      toggle.style.setProperty("display", "none", "important");
+      toggle.setAttribute("aria-pressed", "false");
+    }
+    if (panel) {
+      panel.hidden = true;
+      panel.style.setProperty("display", "none", "important");
+    }
+    return;
+  }
   const deleteButton = panel?.querySelector('[data-chat-bulk-action="delete"]');
   if (toggle) {
     toggle.hidden = !canManageOrders();
@@ -3511,12 +3529,13 @@ function syncChatBulkCheckboxes() {
   syncChatBulkControls();
 }
 function toggleChatBulkSelection() {
-  if (!canManageOrders()) return;
+  if (!CHAT_BULK_ACTIONS_ENABLED || !canManageOrders()) return;
   chatBulkSelectionMode = !chatBulkSelectionMode;
   if (!chatBulkSelectionMode) selectedChatIds.clear();
   syncChatBulkCheckboxes();
 }
 function setChatBulkItemSelected(chatId, selected) {
+  if (!CHAT_BULK_ACTIONS_ENABLED) return;
   if (selected) selectedChatIds.add(chatId);
   else selectedChatIds.delete(chatId);
   const row = [...document.querySelectorAll("#chatsListItems .chat-item[data-chat-id]")].find((item) => item.dataset.chatId === chatId);
@@ -3528,12 +3547,17 @@ function setChatBulkItemSelected(chatId, selected) {
   syncChatBulkControls();
 }
 function selectAllVisibleChats() {
+  if (!CHAT_BULK_ACTIONS_ENABLED) return;
   const rows = [...document.querySelectorAll("#chatsListItems .chat-item[data-chat-id]")];
   const allSelected = rows.length > 0 && rows.every((row) => selectedChatIds.has(row.dataset.chatId));
   rows.forEach((row) => (allSelected ? selectedChatIds.delete(row.dataset.chatId) : selectedChatIds.add(row.dataset.chatId)));
   syncChatBulkCheckboxes();
 }
 async function runChatBulkAction(action) {
+  if (!CHAT_BULK_ACTIONS_ENABLED) {
+    showAppNotice("Массовые операции в чатах отключены в автономной сборке.", { type: "info" });
+    return;
+  }
   if (!canManageOrders()) return;
   const chatIds = [...selectedChatIds];
   if (!chatIds.length) {
@@ -3646,10 +3670,28 @@ async function markChatNotificationsRead(chatId) {
 let chatListLoading = false;
 let activeConversationLoading = false;
 let activeConversationQueued = false;
+let chatRefreshTimer = null;
+function ensureChatRefreshTimer() {
+  const overlay = document.getElementById("fullscreenChatsOverlay");
+  if (chatRefreshTimer || !overlay?.classList.contains("active")) return;
+  chatRefreshTimer = setInterval(() => {
+    if (!overlay.classList.contains("active")) {
+      clearInterval(chatRefreshTimer);
+      chatRefreshTimer = null;
+      return;
+    }
+    loadUserChatsList(false, false);
+  }, 15000);
+}
+function stopChatRefreshTimer() {
+  clearInterval(chatRefreshTimer);
+  chatRefreshTimer = null;
+}
 async function loadUserChatsList(forceMasterSupport = false, forceScroll = false) {
   const container = document.getElementById("chatsListItems");
   syncChatBulkControls();
   if (!container || chatListLoading || !(window.firebaseAuthInstance?.currentUser || window.getFedrikoSessionToken?.())) return;
+  ensureChatRefreshTimer();
   chatListLoading = true;
   const mainChatId = getOrCreateClientChatId();
   if (forceMasterSupport) {
@@ -3657,7 +3699,7 @@ async function loadUserChatsList(forceMasterSupport = false, forceScroll = false
   }
   try {
     let userChats = [];
-    if (hasAdminPanelAccess()) {
+    if (hasChatStaffAccess()) {
       const res = await fetch("/api/chats/all");
       const data = await res.json();
       userChats = Object.values(data.chats || {});
@@ -3666,7 +3708,7 @@ async function loadUserChatsList(forceMasterSupport = false, forceScroll = false
       const data = await res.json();
       userChats = data.chats || [];
     }
-    if (!hasAdminPanelAccess() && !userChats.some((c) => !c.isOrder && c.clientId === mainChatId)) {
+    if (!hasChatStaffAccess() && !userChats.some((c) => !c.isOrder && c.clientId === mainChatId)) {
       userChats.unshift({ clientId: mainChatId, isOrder: false, itemTitle: "Поддержка / Мастер", messages: [], updatedAt: Date.now() });
     }
     const ownBotChatId = getAssistantBotChatId();
@@ -3845,7 +3887,7 @@ async function renderActiveConversation(forceScroll = false) {
     const isOrder = chat.isOrder,
       isBot = Boolean(chat.isBot || requestedChatId === getAssistantBotChatId());
     const st = ["discussion", "awaiting_payment", "checking_payment", "making", "ready", "closed"].includes(chat.status) ? chat.status : "discussion";
-    const isStaff = hasAdminPanelAccess();
+    const isStaff = hasChatStaffAccess();
     updateChatBotQuickbar(chat, isStaff);
     inputForm.classList.toggle("bot-mode", isBot);
     inputForm.classList.toggle("no-attach", isBot);
@@ -3962,7 +4004,9 @@ async function renderActiveConversation(forceScroll = false) {
             ${
               isPaid
                 ? '<div style="color:#2ecc71; font-weight:700; font-size:0.95rem;"> ОПЛАЧЕНО</div>'
-                : `<button class="btn invoice-card-btn" data-invoice-order-id="${escapeHtml(msg.orderId)}" data-invoice-amount="${invoiceAmount}">Оплатить заказ(${invoiceAmount}₽)</button>`
+                : isStaff
+                  ? '<div style="color:#f1c40f; font-weight:700; font-size:0.9rem;">Ожидает оплаты клиентом</div>'
+                  : `<button class="btn invoice-card-btn" data-invoice-order-id="${escapeHtml(msg.orderId)}" data-invoice-amount="${invoiceAmount}">Оплатить заказ (${invoiceAmount} ₽)</button>`
             }
           </div>`;
           }
@@ -3971,18 +4015,18 @@ async function renderActiveConversation(forceScroll = false) {
           }
           const isOut = isBot ? msg.sender !== "bot" : isStaff ? msg.fromAdmin : !msg.fromAdmin;
           let attachHtml = "";
-          if (
-            msg.attachment &&
-            typeof msg.attachment.url === "string" &&
-            msg.attachment.url.startsWith("/uploads/") &&
-            !msg.attachment.url.split("/").includes("..")
-          ) {
-            const attachmentUrl = escapeHtml(safeSiteUrl(msg.attachment.url, false));
-            const attachmentName = escapeHtml(msg.attachment.name || "Файл");
-            if (msg.attachment.isImage) {
-              attachHtml = `<div class="msg-attachment-wrap"><a href="${attachmentUrl}" target="_blank" rel="noopener noreferrer"><img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${attachmentUrl}" class="msg-attachment-img" alt="Вложение"></a></div>`;
-            } else {
-              attachHtml = `<div class="msg-attachment-wrap"><a href="${attachmentUrl}" download="${attachmentName}" class="msg-attachment-file" target="_blank" rel="noopener noreferrer"> Скачать: ${attachmentName}</a></div>`;
+          if (msg.attachment && typeof msg.attachment.url === "string") {
+            const rawAttachmentUrl = msg.attachment.url;
+            const inlineImage = rawAttachmentUrl.length <= 700000 && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(rawAttachmentUrl);
+            const legacyUpload = rawAttachmentUrl.startsWith("/uploads/") && !rawAttachmentUrl.split("/").includes("..");
+            if (inlineImage || legacyUpload) {
+              const attachmentUrl = inlineImage ? escapeHtml(rawAttachmentUrl) : escapeHtml(safeSiteUrl(rawAttachmentUrl, false));
+              const attachmentName = escapeHtml(msg.attachment.name || "Файл");
+              if (inlineImage || msg.attachment.isImage) {
+                attachHtml = `<div class="msg-attachment-wrap"><a href="${attachmentUrl}" target="_blank" rel="noopener noreferrer"><img referrerpolicy="no-referrer" loading="lazy" decoding="async" src="${attachmentUrl}" class="msg-attachment-img" alt="Вложение"></a></div>`;
+              } else {
+                attachHtml = `<div class="msg-attachment-wrap"><a href="${attachmentUrl}" download="${attachmentName}" class="msg-attachment-file" target="_blank" rel="noopener noreferrer"> Скачать: ${attachmentName}</a></div>`;
+              }
             }
           }
           return `<div class="message-bubble ${isOut ? "outgoing" : "incoming"}">
@@ -4054,7 +4098,7 @@ async function sendActiveChatMessage(event) {
   const text = input.value.trim();
   if (!text || !activeChatId) return;
   const user = window.currentFirebaseUser;
-  const fromStaff = hasAdminPanelAccess();
+  const fromStaff = hasChatStaffAccess();
   const sendPayload = { chatId: activeChatId, text: text, fromAdmin: fromStaff, userName: user ? user.name : "Покупатель", userEmail: user ? user.email : "" };
   if (activeChatId.startsWith("bot_") && selectedFadAiModelId) sendPayload.modelId = selectedFadAiModelId;
   try {
@@ -4071,11 +4115,51 @@ async function sendActiveChatMessage(event) {
     showAppNotice("Ошибка при отправке сообщения");
   }
 }
+async function compressChatImage(file) {
+  if (file.size <= 500000) return file;
+  if (file.size > 15000000 || typeof createImageBitmap !== "function") {
+    throw new Error("Файл слишком большой для сжатия. Выберите изображение до 15 МБ.");
+  }
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("Не удалось подготовить изображение.");
+    let maxDimension = 1800;
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const quality = Math.max(0.45, 0.82 - attempt * 0.09);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (blob && blob.size <= 500000) return new File([blob], `${file.name.replace(/\.[^.]+$/, "") || "receipt"}.jpg`, { type: "image/jpeg" });
+      maxDimension = Math.floor(maxDimension * 0.8);
+    }
+  } finally {
+    bitmap.close?.();
+  }
+  throw new Error("Не удалось уменьшить изображение до 500 КБ. Выберите более лёгкий файл.");
+}
 async function handleChatFileUpload(event) {
   const file = event.target.files[0];
   if (!file || !activeChatId) return;
+  if (!new Set(["image/png", "image/jpeg", "image/webp"]).has(file.type)) {
+    showAppNotice("В автономном чате можно прикрепить только чек или изображение PNG/JPEG/WebP.");
+    event.target.value = "";
+    return;
+  }
+  let uploadFile;
+  try {
+    uploadFile = await compressChatImage(file);
+  } catch (error) {
+    showAppNotice(error.message || "Не удалось подготовить изображение.");
+    event.target.value = "";
+    return;
+  }
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", uploadFile, uploadFile.name);
+  formData.append("kind", "chat");
   try {
     const uploadRes = await fetch("/api/upload", { method: "POST", body: formData });
     const uploadData = await uploadRes.json();
@@ -4084,7 +4168,7 @@ async function handleChatFileUpload(event) {
       return;
     }
     const user = window.currentFirebaseUser;
-    const fromStaff = hasAdminPanelAccess();
+    const fromStaff = hasChatStaffAccess();
     const sendRes = await fetch("/api/chats/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -4137,21 +4221,12 @@ async function adminPromptInvoice(orderId) {
   }
 }
 function calculateFinalInvoicePrice() {
-  let discount = 0;
+  // The amount entered by staff is the amount sent to the bank; client-side discounts
+  // are not authoritative in this standalone build.
+  const discount = 0;
   const messages = [];
-  const user = window.currentFirebaseUser;
-  const rankDiscount = Math.min(100, Math.max(0, Math.round(Number(user?.rankDiscount) || 0)));
-  if (user && user.rank && user.rank !== "none" && rankDiscount > 0) {
-    const label = String(RANK_PERKS[user.rank]?.label || user.rank);
-    discount += rankDiscount;
-    messages.push(`Звание «${label}»: -${rankDiscount}% (без лимита)`);
-  }
-  const promoDiscount = Math.min(100, Math.max(0, Math.round(Number(currentInvoicePromoDiscount) || 0)));
-  if (promoDiscount > 0) {
-    discount += promoDiscount;
-    messages.push(`Промокод: -${promoDiscount}%`);
-  }
-  discount = Math.min(discount, 100);
+  currentInvoicePromoDiscount = 0;
+  currentInvoicePromoCode = "";
   currentInvoiceOriginalAmount = Math.max(0, Math.min(100000000, Math.round(Number(currentInvoiceOriginalAmount) || 0)));
   const finalAmount = Math.max(1, Math.round(currentInvoiceOriginalAmount * (1 - discount / 100)));
   if (currentPayOrder) currentPayOrder.amount = finalAmount;
@@ -4216,44 +4291,7 @@ function closeInvoicePaymentModal(event) {
   modal.hidden = true;
 }
 async function processInvoiceBalancePayment() {
-  if (!currentPayOrder) return;
-  const user = window.currentFirebaseUser;
-  if (!user) {
-    showAppNotice("Пожалуйста, войдите в аккаунт!");
-    return;
-  }
-  try {
-    const res = await fetch("/api/balance/pay-invoice", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ orderId: currentPayOrder.orderId, promoCode: currentInvoicePromoCode }),
-    });
-    const data = await res.json();
-    if (data.success) {
-      syncUserBalance(data.newBalance, -Math.max(0, Math.round(Number(data.order?.amount ?? currentPayOrder?.amount ?? currentInvoiceOriginalAmount) || 0)));
-      user.rankUsesLeft = data.rankUsesLeft ?? user.rankUsesLeft;
-      window.saveUserCache?.(user);
-      closeInvoicePaymentModal();
-      loadUserChatsList();
-      showAppNotice("Заказ успешно оплачен с баланса!", { type: "success" });
-    } else {
-      if (data.code === "insufficient_funds") {
-        showAppToast(data.error, {
-          type: "error",
-          actionText: "Пополнить",
-          duration: 10000,
-          onAction: () => {
-            closeInvoicePaymentModal();
-            openTopupModal();
-          },
-        });
-      } else {
-        showAppNotice(data.error || "Ошибка оплаты");
-      }
-    }
-  } catch (e) {
-    showAppNotice("Ошибка связи с сервером");
-  }
+  showAppNotice("Оплата счёта с баланса отключена в автономном APK. Используйте ручной перевод.", { type: "info" });
 }
 async function processInvoiceTBankPayment() {
   if (!currentPayOrder) return;
@@ -4263,8 +4301,6 @@ async function processInvoiceTBankPayment() {
     if (data.success) {
       closeInvoicePaymentModal();
       showAppNotice(data.instructions, { type: "info", modal: true, closeText: "Понятно" });
-      await fetch(`/api/orders/${currentPayOrder.orderId}/mark-client-paid`, { method: "POST" });
-      loadUserChatsList();
     } else {
       showAppNotice(data.error || "Ошибка получения данных для оплаты");
     }
@@ -4387,7 +4423,7 @@ async function submitTopupBalance(event) {
       return;
     }
     closeTopupModal();
-    showAppNotice(`Пожалуйста, переведите ${data.amount} ₽ на Т-Банк по номеру ${data.phone}.\nСразу после перевода прикрепите чек в открывшийся чат!`, {
+    showAppNotice(data.instructions || `Пожалуйста, переведите ${data.amount} ₽ на ${data.bankName || "Т-Банк"} по номеру ${data.phone}. После перевода прикрепите чек в открывшийся чат.`, {
       type: "info",
       modal: true,
       closeText: "Понятно",
@@ -5172,6 +5208,7 @@ function closeSettingsModal() {
 let activeAdminView = "products";
 let activeAdminProductCat = "mods";
 function adminCanOpenView(view) {
+  if (view === "botcache") return false;
   if (["products", "ranks", "wheel", "promos", "socials"].includes(view)) return canManageOrders();
   if (["ads", "nav", "config", "settings"].includes(view)) return isAdmin();
   if (view === "users") return isAdmin() || isModerator();
@@ -5194,7 +5231,7 @@ function openAdminPanel(requestedView = null, options = {}) {
     config: isAdmin(),
     settings: isAdmin(),
     users: isAdmin() || isModerator(),
-    botcache: isAdmin() || isCreator(),
+    botcache: false,
   };
   Object.entries(roleVisibility).forEach(([name, visible]) => {
     const tab = document.getElementById(`admin${name[0].toUpperCase()}${name.slice(1)}Tab`);
@@ -9002,18 +9039,19 @@ async function loadProductsFromServer() {
     const list = document.getElementById("notifList");
     if (list) list.innerHTML = '<p class="notif-empty">Уведомления отключены в автономной сборке.</p>';
   };
-  window.loadUserChatsList = async () => {};
-  window.renderActiveConversation = async () => {};
-  window.closeFullscreenChats = () => {
-    const overlay = document.getElementById("fullscreenChatsOverlay");
-    if (overlay) { overlay.classList.remove("active"); overlay.hidden = true; }
-    document.body.classList.remove("modal-open");
-  };
-  window.openFullscreenChats = () => unavailable("Чаты и оформление заказов");
-  window.getOrCreateClientChatId = () => String(window.currentFirebaseUser?.id || "guest");
-  window.getAssistantBotChatId = () => `bot_${window.currentFirebaseUser?.id || "guest"}`;
+  // Chats and order discussions now use Firestore directly. Keep only features that
+  // still require trusted services disabled (bulk actions and the hosted AI bot).
+  window.getAssistantBotChatId = () => "";
+  window.openAssistantBotChat = () => unavailable("Fad AI");
   window.runChatBulkAction = async () => unavailable("Массовые действия в чатах");
-  window.performChatBotAction = async () => unavailable("AI-бот");
+  window.performChatBotAction = async () => unavailable("AI-помощник чата");
+  for (const id of ["chatSidebarBotBtn", "chatBotQuickbar", "fadAiModelPicker", "adminBotcacheTab", "adminBotcacheView"]) {
+    const control = document.getElementById(id);
+    if (control) {
+      control.setAttribute("hidden", "");
+      control.style.setProperty("display", "none", "important");
+    }
+  }
 })();
 </script>
 

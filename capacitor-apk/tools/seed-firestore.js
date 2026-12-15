@@ -2,6 +2,8 @@ import { initializeApp } from "../www/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut } from "../www/firebase-auth.js";
 import { doc, getDoc, getFirestore, setDoc } from "../www/firebase-firestore.js";
 
+// Keep this public payment destination in sync with app.py:TBANK_PHONE.
+const siteTransferDetails = { bankName: "Т-Банк", phone: "+79879067951" };
 const config = {
   apiKey: "AIzaSyCbGdy_QO3EDVbc_fmPVjLd686indHnSGw",
   authDomain: "fedriko-shops-69a15.firebaseapp.com",
@@ -51,6 +53,7 @@ function makePublicProjection(store) {
     adventCalendar: store.adventCalendar || null,
     siteSections: store.site_sections || settings.site_sections || [],
     winterEffects: store.winterEffects || { intensity: 0, excavatorEventId: 0, updatedAt: 0 },
+    paymentInfo: siteTransferDetails,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -83,19 +86,20 @@ form.addEventListener("submit", async (event) => {
     const configSnapshot = await getDoc(configRef);
     const publicSnapshot = await getDoc(publicStoreRef);
     const mergedStore = configSnapshot.exists()
-      ? { ...configSnapshot.data(), products: store.products }
-      : store;
+      ? { ...configSnapshot.data(), products: store.products, paymentInfo: siteTransferDetails }
+      : { ...store, paymentInfo: siteTransferDetails };
     const projection = makePublicProjection(mergedStore);
 
     status.textContent = `Загрузка ${store.products.length} карточек; остальные данные сохраняются…`;
     if (configSnapshot.exists()) {
-      await setDoc(configRef, { products: store.products }, { merge: true });
+      await setDoc(configRef, { products: store.products, paymentInfo: siteTransferDetails }, { merge: true });
     } else {
-      await setDoc(configRef, store);
+      await setDoc(configRef, mergedStore);
     }
     if (publicSnapshot.exists()) {
       await setDoc(publicStoreRef, {
         products: projection.products,
+        paymentInfo: projection.paymentInfo,
         schemaVersion: projection.schemaVersion,
         updatedAt: projection.updatedAt,
       }, { merge: true });

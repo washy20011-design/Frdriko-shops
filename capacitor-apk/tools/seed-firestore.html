@@ -23,14 +23,14 @@
   <body>
     <main>
       <h1>Импорт каталога в Firestore</h1>
-      <p>Загружает карточки из локального <code>www/store_data.json</code> в <code>config/store</code> и публичную проекцию <code>public/store</code>.</p>
-      <p class="warning">Сначала включите Email/Password в Firebase Authentication, опубликуйте <code>firestore.rules</code> и назначьте вашему UID роль <code>admin</code> в <code>users/{uid}</code>. Импорт заменяет только список товаров и сохраняет остальные поля существующих документов. Если документы отсутствуют, создаются начальные документы. Пустой список товаров не импортируется.</p>
+      <p>Загружает карточки из локального <code>www/store_data.json</code> в <code>config/store</code> и публичную проекцию <code>public/store</code>; также обновляет инструкцию ручного перевода, используемую Android-сборкой.</p>
+      <p class="warning">Сначала включите Email/Password в Firebase Authentication, опубликуйте <code>firestore.rules</code> и назначьте вашему UID роль <code>admin</code> в <code>users/{uid}</code>. Импорт заменяет список товаров, обновляет публичные реквизиты ручного перевода и сохраняет остальные поля существующих документов. Если документы отсутствуют, создаются начальные документы. Пустой список товаров не импортируется.</p>
       <form id="seedForm">
         <label for="email">Email администратора</label>
         <input id="email" type="email" autocomplete="username" required />
         <label for="password">Пароль Firebase Authentication</label>
         <input id="password" type="password" autocomplete="current-password" required />
-        <button id="seedButton" type="submit">Импортировать карточки товаров</button>
+        <button id="seedButton" type="submit">Импортировать каталог и реквизиты</button>
       </form>
       <div id="status" role="status" aria-live="polite"></div>
     </main>

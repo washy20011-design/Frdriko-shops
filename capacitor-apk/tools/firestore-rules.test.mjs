@@ -1,0 +1,343 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
+
+const PROJECT_ID = "demo-fedriko-shops";
+const HERE = dirname(fileURLToPath(import.meta.url));
+const RULES = await readFile(resolve(HERE, "../../firestore.rules"), "utf8");
+const emulatorAddress = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
+const separator = emulatorAddress.lastIndexOf(":");
+const emulatorHost = emulatorAddress.slice(0, separator) || "127.0.0.1";
+const emulatorPort = Number(emulatorAddress.slice(separator + 1)) || 8080;
+
+const profiles = {
+  customer: { role: "user", name: "Customer", email: "customer@example.test" },
+  other: { role: "user", name: "Other customer", email: "other@example.test" },
+  admin: { role: "admin", name: "Admin", email: "admin@example.test" },
+  creator: { role: "creator", name: "Creator", email: "creator@example.test" },
+  moderator: { role: "moderator", name: "Moderator", email: "moderator@example.test" },
+  support: { role: "support", name: "Support", email: "support@example.test" },
+};
+
+const env = await initializeTestEnvironment({
+  projectId: PROJECT_ID,
+  firestore: { host: emulatorHost, port: emulatorPort, rules: RULES },
+});
+
+function profileRecord(uid) {
+  const profile = profiles[uid];
+  return {
+    id: uid,
+    accountId: `F${uid.padEnd(8, "0").slice(0, 8)}`,
+    email: profile.email,
+    name: profile.name,
+    avatarUrl: "",
+    bio: "",
+    balance: 0,
+    rank: "none",
+    role: profile.role,
+    blocked: false,
+  };
+}
+
+async function seedProfiles() {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await Promise.all(
+      Object.keys(profiles).map((uid) => setDoc(doc(db, "users", uid), profileRecord(uid))),
+    );
+  });
+}
+
+function actorDb(uid) {
+  return env.authenticatedContext(uid).firestore();
+}
+
+async function createOrderRequest(db, ownerUid, { purpose = "order", suffix = "one" } = {}) {
+  const profile = profiles[ownerUid];
+  const orderId = `${purpose}_${suffix}`;
+  const chatId = `order_${orderId}`;
+  const orderRef = doc(db, "orders", orderId);
+  const chatRef = doc(db, "chats", chatId);
+  const messageRef = doc(collection(db, "chats", chatId, "messages"));
+  const isTopup = purpose === "topup";
+  const amount = isTopup ? 50 : 0;
+  const itemId = isTopup ? "topup" : "skins";
+  const itemTitle = isTopup ? "Пополнение баланса" : "Скин на заказ (Обычный)";
+  const tierName = isTopup ? "" : "Обычный";
+  const status = isTopup ? "awaiting_payment" : "discussion";
+  const text = isTopup ? "Заявка на пополнение создана." : "Прошу оформить заказ.";
+  const order = {
+    id: orderId,
+    chatId,
+    ownerUid,
+    userId: ownerUid,
+    userName: profile.name,
+    userEmail: profile.email,
+    itemId,
+    itemTitle,
+    tierName,
+    approxPrice: isTopup ? "50 ₽" : "по договорённости",
+    purpose,
+    paymentMethod: "manual_transfer",
+    amount,
+    invoicePrice: isTopup ? amount : null,
+    status,
+    paid: false,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  const chat = {
+    ownerUid,
+    userId: ownerUid,
+    userName: profile.name,
+    userEmail: profile.email,
+    clientId: chatId,
+    isOrder: true,
+    orderId,
+    itemId,
+    itemTitle,
+    tierName,
+    purpose,
+    paymentMethod: "manual_transfer",
+    amount,
+    invoicePrice: isTopup ? amount : null,
+    status,
+    paid: false,
+    createdAt: serverTimestamp(),
+    lastMessageId: messageRef.id,
+    lastMessageText: text,
+    lastMessageFromAdmin: false,
+    lastMessageTime: "12:00",
+    lastMessageAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  const message = {
+    senderUid: ownerUid,
+    senderName: profile.name,
+    text,
+    fromAdmin: false,
+    time: "12:00",
+    createdAt: serverTimestamp(),
+  };
+  const batch = writeBatch(db);
+  batch.set(orderRef, order);
+  batch.set(chatRef, chat);
+  batch.set(messageRef, message);
+  await batch.commit();
+  return { orderId, chatId, orderRef, chatRef, ownerUid, purpose, amount, itemTitle };
+}
+
+async function createSupportChat(db, ownerUid) {
+  const profile = profiles[ownerUid];
+  await setDoc(doc(db, "chats", ownerUid), {
+    ownerUid,
+    userId: ownerUid,
+    userName: profile.name,
+    userEmail: profile.email,
+    isOrder: false,
+    title: "Поддержка / Мастер",
+    itemTitle: "Поддержка / Мастер",
+    status: "discussion",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+async function sendMessage(db, chatId, senderUid, text, { fromAdmin = false, isSystem = false, senderName = profiles[senderUid].name, attachment } = {}) {
+  const profile = profiles[senderUid];
+  const chatRef = doc(db, "chats", chatId);
+  const messageRef = doc(collection(db, "chats", chatId, "messages"));
+  const message = {
+    senderUid,
+    senderName,
+    text,
+    fromAdmin,
+    time: "12:01",
+    createdAt: serverTimestamp(),
+    ...(attachment ? { attachment } : {}),
+    ...(isSystem ? { isSystem: true } : {}),
+  };
+  const batch = writeBatch(db);
+  batch.update(chatRef, {
+    lastMessageId: messageRef.id,
+    lastMessageText: text,
+    lastMessageFromAdmin: fromAdmin,
+    lastMessageTime: "12:01",
+    lastMessageAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(messageRef, message);
+  await batch.commit();
+}
+
+async function issueInvoice(db, uid, order) {
+  const profile = profiles[uid];
+  const amount = 350;
+  const messageRef = doc(collection(db, "chats", order.chatId, "messages"));
+  const text = `Мастер выставил счёт на оплату: ${amount} ₽.`;
+  const batch = writeBatch(db);
+  batch.update(order.orderRef, {
+    amount,
+    invoicePrice: amount,
+    status: "awaiting_payment",
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(order.chatRef, {
+    amount,
+    invoicePrice: amount,
+    status: "awaiting_payment",
+    paid: false,
+    paymentMethod: "manual_transfer",
+    updatedAt: serverTimestamp(),
+    lastMessageId: messageRef.id,
+    lastMessageText: text,
+    lastMessageFromAdmin: true,
+    lastMessageTime: "12:02",
+    lastMessageAt: serverTimestamp(),
+  });
+  batch.set(messageRef, {
+    senderUid: uid,
+    senderName: profile.name,
+    text,
+    fromAdmin: true,
+    time: "12:02",
+    createdAt: serverTimestamp(),
+    isSystem: true,
+    isInvoice: true,
+    invoiceAmount: amount,
+    orderId: order.orderId,
+    itemTitle: order.itemTitle,
+  });
+  await batch.commit();
+}
+
+async function confirmPayment(db, uid, order, { amountToCredit = 0 } = {}) {
+  const profile = profiles[uid];
+  const isTopup = order.purpose === "topup";
+  const nextStatus = isTopup ? "ready" : "making";
+  const amount = isTopup ? order.amount : 350;
+  const text = isTopup ? `Перевод подтверждён: ${amount} ₽ зачислено на баланс.` : `Оплата ${amount} ₽ подтверждена.`;
+  const messageRef = doc(collection(db, "chats", order.chatId, "messages"));
+  const batch = writeBatch(db);
+  if (isTopup) {
+    batch.update(doc(db, "users", order.ownerUid), {
+      balance: amountToCredit,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  batch.update(order.orderRef, {
+    paid: true,
+    paidAt: serverTimestamp(),
+    status: nextStatus,
+    paymentMethod: "manual_transfer",
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(order.chatRef, {
+    paid: true,
+    paidAt: serverTimestamp(),
+    status: nextStatus,
+    paymentMethod: "manual_transfer",
+    updatedAt: serverTimestamp(),
+    lastMessageId: messageRef.id,
+    lastMessageText: text,
+    lastMessageFromAdmin: true,
+    lastMessageTime: "12:03",
+    lastMessageAt: serverTimestamp(),
+  });
+  batch.set(messageRef, {
+    senderUid: uid,
+    senderName: profile.name,
+    text,
+    fromAdmin: true,
+    time: "12:03",
+    createdAt: serverTimestamp(),
+    isSystem: true,
+  });
+  await batch.commit();
+}
+
+async function main() {
+  await env.clearFirestore();
+  await seedProfiles();
+  const customerDb = actorDb("customer");
+  const otherDb = actorDb("other");
+  const creatorDb = actorDb("creator");
+  const adminDb = actorDb("admin");
+  const moderatorDb = actorDb("moderator");
+  const supportDb = actorDb("support");
+
+  const order = await createOrderRequest(customerDb, "customer", { suffix: "invoice-security" });
+  await assertSucceeds(getDoc(order.orderRef));
+  await assertFails(getDoc(doc(otherDb, "orders", order.orderId)));
+  await assertFails(getDoc(doc(supportDb, "orders", order.orderId)));
+  await assertFails(getDocs(query(collection(supportDb, "orders"), limit(10))));
+  await assertSucceeds(getDoc(doc(moderatorDb, "orders", order.orderId)));
+  await assertFails(getDoc(doc(otherDb, "chats", order.chatId)));
+  await assertSucceeds(getDocs(collection(customerDb, "chats", order.chatId, "messages")));
+  await assertFails(getDocs(collection(otherDb, "chats", order.chatId, "messages")));
+  await assertSucceeds(sendMessage(customerDb, order.chatId, "customer", "Уточню детали заказа."));
+  await assertFails(sendMessage(otherDb, order.chatId, "other", "Чужой чат."));
+  await assertFails(sendMessage(customerDb, order.chatId, "customer", "Подтверждено", { fromAdmin: true }));
+  await assertFails(sendMessage(customerDb, order.chatId, "customer", "Имя подменено.", { senderName: "Admin" }));
+  await assertSucceeds(sendMessage(customerDb, order.chatId, "customer", "Чек прикреплён.", {
+    attachment: { url: "data:image/png;base64,aGVsbG8=", name: "receipt.png", isImage: true },
+  }));
+  await assertFails(sendMessage(customerDb, order.chatId, "customer", "Ссылка приложена.", {
+    attachment: { url: "https://example.com/receipt.png", name: "receipt.png", isImage: true },
+  }));
+
+  await assertFails(updateDoc(order.orderRef, { status: "making", paid: true, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(order.chatRef, { status: "making", paid: true, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(customerDb, "users", "customer"), { balance: 999 }));
+  await assertFails(issueInvoice(customerDb, "customer", order));
+  await assertFails(issueInvoice(moderatorDb, "moderator", order));
+  await assertFails(issueInvoice(supportDb, "support", order));
+  await assertSucceeds(issueInvoice(creatorDb, "creator", order));
+  await assertFails(confirmPayment(customerDb, "customer", order));
+  await assertFails(confirmPayment(moderatorDb, "moderator", order));
+  await assertFails(confirmPayment(supportDb, "support", order));
+  await assertSucceeds(confirmPayment(adminDb, "admin", order));
+  await assertFails(updateDoc(order.orderRef, { status: "ready", updatedAt: serverTimestamp() }));
+
+  const topup = await createOrderRequest(customerDb, "customer", { purpose: "topup", suffix: "balance-credit" });
+  await assertFails(confirmPayment(customerDb, "customer", topup, { amountToCredit: topup.amount }));
+  await assertSucceeds(confirmPayment(adminDb, "admin", topup, { amountToCredit: topup.amount }));
+  await assertFails(confirmPayment(adminDb, "admin", topup, { amountToCredit: topup.amount * 2 }));
+  const creditedUser = await getDoc(doc(customerDb, "users", "customer"));
+  assert.equal(creditedUser.data().balance, topup.amount, "staff-confirmed top-up credits the owner's balance");
+
+  await createSupportChat(customerDb, "customer");
+  await assertSucceeds(sendMessage(supportDb, "customer", "support", "Поддержка на связи.", { fromAdmin: true }));
+  await assertFails(sendMessage(supportDb, "customer", "support", "Оплата подтверждена.", { fromAdmin: true, isSystem: true }));
+  await assertSucceeds(getDocs(query(collection(supportDb, "chats"), limit(10))));
+  await assertFails(getDocs(collection(supportDb, "users")));
+
+  await assertSucceeds(getDoc(doc(adminDb, "orders", order.orderId)));
+  await assertSucceeds(getDocs(query(collection(adminDb, "chats"), limit(10))));
+  console.log("Firestore Rules Emulator tests passed: customer isolation, immutable client payment/status, privileged invoices/confirmation, top-up credit, and staff chat access.");
+}
+
+try {
+  await main();
+} finally {
+  await env.cleanup();
+}

@@ -6,6 +6,7 @@ on:
     paths:
       - "capacitor-apk/**"
       - "firestore.rules"
+      - "firebase.json"
       - ".github/workflows/apk.yml"
 
 permissions:
@@ -39,6 +40,9 @@ jobs:
       - name: Install JavaScript dependencies
         run: npm ci
 
+      - name: Test Firestore security rules in the emulator
+        run: npm run test:firestore-rules
+
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
@@ -50,7 +54,7 @@ jobs:
         run: |
           mkdir -p artifacts
           cp capacitor-apk/android/app/build/outputs/apk/debug/app-debug.apk artifacts/FedrikoShops-debug.apk
-          zip -qr artifacts/FedrikoShops-source.zip capacitor-apk firestore.rules \
+          zip -qr artifacts/FedrikoShops-source.zip capacitor-apk firestore.rules firebase.json \
             -x 'capacitor-apk/node_modules/*' \
                'capacitor-apk/android/.gradle/*' \
                'capacitor-apk/android/build/*' \
