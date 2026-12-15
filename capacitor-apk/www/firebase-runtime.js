@@ -90,7 +90,8 @@ const USER_FIELDS = [
   "accountIdChangedAt", "accountIdChangeHistory", "freeContentUsed", "freeSkinsUsed",
   "freeAvatarsUsed", "freePackLastAt", "freeContentResetAt", "freeContentMonth",
   "adventRewards", "adventCredits", "adventDiscounts", "adventRankRewards", "wheelBonusSpins",
-  "wheelPromoSpins", "wheelUsage", "wheelItemCredits",
+  "wheelPromoSpins", "wheelUsage", "wheelItemCredits", "referralCode", "referralCount", "referralEarned",
+  "streakDays", "lastStreakClaimDate", "lastStreakClaimAt", "dailyStreakPromoCode", "dailyStreakPromoExpiresAt",
 ];
 let authReadyResolver;
 let authReadySettled = false;
@@ -693,6 +694,15 @@ async function ensureUserRecord(firebaseUser) {
     rank: "none",
     role: "user",
     blocked: false,
+    referralCode: "",
+    referralCount: 0,
+    referredUsers: [],
+    referralEarned: 0,
+    streakDays: 0,
+    lastStreakClaimDate: "",
+    lastStreakClaimAt: null,
+    dailyStreakPromoCode: "",
+    dailyStreakPromoExpiresAt: null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -757,6 +767,55 @@ window.clearAuthFormError = clearAuthFormError;
 
 let registerInFlight = false;
 let loginInFlight = false;
+let pendingReferralRegistrationCode = "";
+let engagementInitializationKey = "";
+let engagementInitializationPromise = null;
+function applyEngagementProfileState(uid, data) {
+  if (auth.currentUser?.uid !== uid || window.currentFirebaseUser?.id !== uid || !data?.state) return;
+  Object.assign(window.currentFirebaseUser, data.state);
+  window.saveUserCache?.(window.currentFirebaseUser);
+  window.renderUserProfile?.(window.currentFirebaseUser);
+  window.renderProfileSection?.();
+}
+function initializeEngagementProfile(referralCode = "") {
+  const user = auth.currentUser;
+  if (!user) return Promise.reject(new Error("Требуется авторизация."));
+  const code = trimString(referralCode, 10).toUpperCase();
+  const requestKey = `${user.uid}:${code}`;
+  if (engagementInitializationKey !== requestKey || !engagementInitializationPromise) {
+    engagementInitializationKey = requestKey;
+    const pending = (async () => {
+      let response;
+      try {
+        response = await fetch("/api/engagement/referral/initialize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(code ? { referralCode: code } : {}),
+          cache: "no-store",
+        });
+      } catch (_) {
+        throw Object.assign(new Error("Не удалось подготовить программу приглашений. Попробуйте позже."), { status: 503 });
+      }
+      let data;
+      try { data = await response.json(); } catch (_) { data = null; }
+      if (!response.ok || !data?.success) throw Object.assign(new Error(data?.error || "Не удалось создать код приглашения."), { status: response.status || 500 });
+      return data;
+    })();
+    engagementInitializationPromise = pending;
+    const clearPending = () => {
+      if (engagementInitializationKey === requestKey && engagementInitializationPromise === pending) {
+        engagementInitializationKey = "";
+        engagementInitializationPromise = null;
+      }
+    };
+    pending.then(clearPending, clearPending);
+  }
+  return engagementInitializationPromise.then((data) => {
+    applyEngagementProfileState(user.uid, data);
+    return data;
+  });
+}
+window.ensureEngagementProfile = initializeEngagementProfile;
 window.registerWithEmail = async (event) => {
   event?.preventDefault();
   if (registerInFlight) return;
@@ -768,8 +827,11 @@ window.registerWithEmail = async (event) => {
   const name = trimString(document.getElementById("regNameInput")?.value, 80);
   const email = trimString(document.getElementById("regEmailInput")?.value, 254).toLowerCase();
   const password = String(document.getElementById("regPasswordInput")?.value || "");
+  const referralCode = trimString(document.getElementById("registerReferralCode")?.value, 10).toUpperCase();
+  pendingReferralRegistrationCode = referralCode;
   try {
     if (!email.includes("@")) throw new Error("Введите корректный Email.");
+    if (referralCode && !/^FED-[A-Z0-9]{6}$/.test(referralCode)) throw new Error("Код друга должен быть в формате FED-XXXXXX.");
     const credential = await createUserWithEmailAndPassword(auth, email, password);
     if (name) await updateProfile(credential.user, { displayName: name });
     try {
@@ -778,12 +840,22 @@ window.registerWithEmail = async (event) => {
       console.warn("Профиль Firebase пока не создан:", error);
       window.showAppNotice?.("Аккаунт Firebase создан, но профиль Firestore не создан. Проверьте Firestore Rules.", { type: "warning" });
     }
+    let referralMessage = "";
+    try {
+      const initialized = await initializeEngagementProfile(referralCode);
+      if (referralCode) referralMessage = String(initialized.referralMessage || "");
+    } catch (error) {
+      console.warn("Не удалось подготовить код приглашения:", error);
+      referralMessage = "Код приглашения будет создан при следующем входе.";
+    }
     form?.reset();
     window.closeAuthModal?.();
-    window.showAppNotice?.(`Регистрация успешна! Добро пожаловать, ${name || email}.`, { type: "success" });
+    const welcome = `Регистрация успешна! Добро пожаловать, ${name || email}.`;
+    window.showAppNotice?.(`${welcome}${referralMessage ? ` ${referralMessage}` : ""}`, { type: referralMessage ? "warning" : "success" });
   } catch (error) {
     showAuthFormError(firebaseErrorMessage(error));
   } finally {
+    pendingReferralRegistrationCode = "";
     registerInFlight = false;
     if (button) button.disabled = false;
   }
@@ -1140,6 +1212,30 @@ async function callTrustedWheelFunction(name, body) {
   }
   return data;
 }
+async function callTrustedEngagementFunction(name, body) {
+  const user = await requireAuthenticated();
+  const token = await user.getIdToken();
+  let response;
+  try {
+    response = await fetch(`https://us-central1-${PROJECT_ID}.cloudfunctions.net/${name}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body || {}),
+    });
+  } catch (_) {
+    throw Object.assign(new Error("Не удалось связаться с сервисом программы лояльности. Проверьте подключение и повторите попытку."), { status: 503 });
+  }
+  let data;
+  try {
+    data = await response.json();
+  } catch (_) {
+    throw Object.assign(new Error("Сервис программы лояльности вернул некорректный ответ."), { status: response.status || 502 });
+  }
+  if (!response.ok || !data?.success) {
+    throw Object.assign(new Error(data?.error || "Не удалось выполнить запрос."), { status: response.status || 500 });
+  }
+  return data;
+}
 async function parseRequest(input, init) {
   const request = input instanceof Request ? input : null;
   const method = String(init?.method || request?.method || "GET").toUpperCase();
@@ -1372,35 +1468,105 @@ function createOrderId() {
   const random = typeof crypto.randomUUID === "function" ? crypto.randomUUID().replaceAll("-", "").slice(0, 12) : Math.random().toString(36).slice(2, 14);
   return `ord_${Date.now()}_${random}`;
 }
+function bundleUnitPrice(product, tier) {
+  const rawBase = tier?.basePrice ?? product?.basePrice;
+  const base = Number(rawBase);
+  if (!Number.isSafeInteger(base) || base < 1 || base > 100000) {
+    throw httpError(`Для товара «${trimString(product?.title || "Товар", 80)}» не настроена стартовая цена.`, 409);
+  }
+  const discount = Math.max(0, Math.min(99, Number(tier?.discount ?? product?.discount) || 0));
+  return Math.max(1, Math.round((base * (100 - discount)) / 100));
+}
+function normalizeBundleOrderLines(rawItems, products) {
+  if (!Array.isArray(rawItems) || rawItems.length < 1 || rawItems.length > 5) {
+    throw httpError("Выберите от 1 до 5 разных товаров для комплекта.", 400);
+  }
+  const usedIds = new Set();
+  let positionCount = 0;
+  const items = rawItems.map((raw) => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw httpError("Некорректная позиция комплекта.", 400);
+    const productId = trimString(raw.productId, 100);
+    const product = products.find((item) => String(item?.id || "") === productId);
+    if (!product || product.hidden) throw httpError("Один из товаров больше недоступен в каталоге.", 409);
+    if (product.unavailable) throw httpError(`Товар «${trimString(product.title, 80)}» сейчас недоступен.`, 409);
+    if (usedIds.has(productId)) throw httpError("Один товар можно добавить в комплект только одной строкой.", 400);
+    usedIds.add(productId);
+
+    const quantity = Number(raw.quantity);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) throw httpError("Количество каждой позиции должно быть от 1 до 99.", 400);
+    positionCount += quantity;
+    if (positionCount > 100) throw httpError("В одном комплекте можно оформить не более 100 единиц товара.", 400);
+
+    const tiers = Array.isArray(product.tiers) ? product.tiers : [];
+    const tierName = trimString(raw.tierName, 80);
+    let tier = null;
+    if (tiers.length) {
+      tier = tiers.find((candidate) => String(candidate?.name || "") === tierName);
+      if (!tier) throw httpError(`Выберите доступный тариф для товара «${trimString(product.title, 80)}».`, 409);
+    } else if (tierName) {
+      throw httpError(`У товара «${trimString(product.title, 80)}» больше нет выбранного тарифа.`, 409);
+    }
+    const unitPrice = bundleUnitPrice(product, tier);
+    return {
+      productId,
+      title: trimString(product.title || "Товар", 100),
+      tierName,
+      quantity,
+      unitPrice,
+    };
+  });
+  const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  if (!Number.isSafeInteger(subtotal) || subtotal > 10_000_000) throw httpError("Сумма комплекта превышает допустимое значение.", 400);
+  const bundleDiscount = positionCount >= 3 ? Math.round(subtotal * 0.1) : 0;
+  const total = subtotal - bundleDiscount;
+  return { items, positionCount, subtotal, bundleDiscount, total };
+}
 async function createCustomerOrder(body, actor) {
   requireCustomerOrderActor(actor);
+  const isBundleOrder = Object.hasOwn(body || {}, "bundleItems");
   let itemId = trimString(body.itemId || "custom", 100) || "custom";
   let itemTitle = trimString(body.itemTitle || "Товар на заказ", 120) || "Товар на заказ";
   let tierName = trimString(body.tierName || "", 80);
-  const approxPrice = trimString(body.priceText || "по договорённости", 120) || "по договорённости";
+  let approxPrice = trimString(body.priceText || "по договорённости", 120) || "по договорённости";
+  let bundleOrder = null;
   try {
     const products = (await readPublicStore()).products || [];
-    const product = products.find((item) => String(item?.id || "") === itemId);
-    if (itemId !== "custom" && products.length && !product) throw httpError("Товар не найден.", 404);
-    if (product?.unavailable) throw httpError("Этот товар сейчас недоступен.", 409);
-    if (product) {
-      itemTitle = trimString(product.title || itemTitle, 120);
-      const tiers = Array.isArray(product.tiers) ? product.tiers : [];
-      if (tierName && tiers.length && !tiers.some((tier) => String(tier?.name || "") === tierName)) {
-        throw httpError("Выбранный тариф больше недоступен. Обновите каталог и попробуйте снова.", 409);
+    if (isBundleOrder) {
+      bundleOrder = normalizeBundleOrderLines(body.bundleItems, products);
+      itemId = "bundle";
+      const summary = bundleOrder.items
+        .map((item) => `${item.title}${item.tierName ? ` · ${item.tierName}` : ""} ×${item.quantity}`)
+        .join(", ");
+      itemTitle = `Комплект: ${summary}`;
+      tierName = `Сборка · ${bundleOrder.positionCount} поз.`;
+      approxPrice = `от ${bundleOrder.total} ₽${bundleOrder.bundleDiscount ? " (со скидкой 10%)" : ""}`;
+    } else {
+      const product = products.find((item) => String(item?.id || "") === itemId);
+      if (itemId !== "custom" && products.length && !product) throw httpError("Товар не найден.", 404);
+      if (product?.unavailable) throw httpError("Этот товар сейчас недоступен.", 409);
+      if (product) {
+        itemTitle = trimString(product.title || itemTitle, 120);
+        const tiers = Array.isArray(product.tiers) ? product.tiers : [];
+        if (tierName && tiers.length && !tiers.some((tier) => String(tier?.name || "") === tierName)) {
+          throw httpError("Выбранный тариф больше недоступен. Обновите каталог и попробуйте снова.", 409);
+        }
       }
     }
   } catch (error) {
     if (Number.isInteger(error?.status)) throw error;
-    // Keep order creation available if a public catalog read briefly fails; the staff-set invoice remains authoritative.
+    if (isBundleOrder) throw httpError("Не удалось проверить товары комплекта. Повторите попытку.", 503);
+    // Keep single-item orders available if a public catalog read briefly fails; the staff-set invoice remains authoritative.
   }
-  const fullTitle = trimString(tierName ? `${itemTitle} (${tierName})` : itemTitle, 160);
+  const fullTitle = trimString(tierName && !isBundleOrder ? `${itemTitle} (${tierName})` : itemTitle, 160);
   const orderId = createOrderId();
   const chatId = `order_${orderId}`;
   const orderRef = doc(db, "orders", orderId);
   const { chatRef, messagesRef } = getChatOrderPaths(chatId);
   const messageRef = doc(messagesRef);
-  const welcomeText = `Здравствуйте! Я хочу оформить заказ на «${fullTitle}» (ориентировочно: ${approxPrice}). Опишу пожелания и приложу материалы в этом чате.`;
+  const bundleDetails = bundleOrder
+    ? `\nСостав: ${bundleOrder.items.map((item) => `${item.title}${item.tierName ? ` — ${item.tierName}` : ""} ×${item.quantity}`).join("; ")}.`
+    : "";
+  const welcomeText = `Здравствуйте! Я хочу оформить заказ на «${fullTitle}» (ориентировочно: ${approxPrice}).${bundleDetails} Опишу пожелания и приложу материалы в этом чате.`;
   const message = makeChatMessage(actor, welcomeText);
   const timestamp = serverTimestamp();
   const userName = trimString(actor.profile.name || "Пользователь", 80);
@@ -1420,6 +1586,12 @@ async function createCustomerOrder(body, actor) {
     paymentMethod: "manual_transfer",
     amount: 0,
     invoicePrice: null,
+    ...(bundleOrder ? {
+      bundleItems: bundleOrder.items,
+      bundleSubtotal: bundleOrder.subtotal,
+      bundleDiscount: bundleOrder.bundleDiscount,
+      bundleTotal: bundleOrder.total,
+    } : {}),
     status: "discussion",
     paid: false,
     createdAt: timestamp,
@@ -1806,6 +1978,12 @@ async function handleApi(input, init = {}) {
   try {
     const chatOrderResponse = await handleChatOrderApi(method, path, body);
     if (chatOrderResponse) return chatOrderResponse;
+    if (method === "POST" && path === "/api/engagement/referral/initialize") {
+      return apiResponse(await callTrustedEngagementFunction("referralInitialize", body));
+    }
+    if (method === "POST" && path === "/api/engagement/streak/claim") {
+      return apiResponse(await callTrustedEngagementFunction("dailyStreakClaim", body));
+    }
     if (method === "GET" && path === "/api/bootstrap") return apiResponse(await bootstrapPayload());
     if (method === "GET" && path === "/api/live-sync") return apiResponse(await liveSyncPayload());
     if (method === "GET" && path === "/api/version") {
@@ -2259,6 +2437,9 @@ onAuthStateChanged(auth, async (firebaseUser) => {
       window.currentFirebaseUser = toPublicUser(userData);
       updateLocalAccount(window.currentFirebaseUser);
       window.saveUserCache?.(window.currentFirebaseUser);
+      void initializeEngagementProfile(pendingReferralRegistrationCode).catch((error) => {
+        console.warn("Не удалось синхронизировать программу приглашений:", error);
+      });
       window.syncUserBalance?.(window.currentFirebaseUser.balance ?? 0, 0);
       if (window.currentFirebaseUser.blocked || window.currentFirebaseUser.role === "banned") {
         window.showAppNotice?.("Ваш аккаунт заблокирован.", { type: "error" });

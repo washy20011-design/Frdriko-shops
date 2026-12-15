@@ -7,8 +7,8 @@
     "node": "22"
   },
   "scripts": {
-    "test:engine": "node test/wheel-engine.test.mjs && node test/wheel-service-unit.test.mjs",
-    "test:firestore": "node test/wheel-service.test.mjs",
+    "test:engine": "node test/wheel-engine.test.mjs && node test/wheel-service-unit.test.mjs && node test/engagement-engine.test.mjs && node test/engagement-service-unit.test.mjs",
+    "test:firestore": "node test/wheel-service.test.mjs && node test/engagement-service.test.mjs",
     "test:source": "node scripts/check-source-archive.mjs",
     "sync:seed": "node scripts/sync-wheel-seed.mjs"
   },

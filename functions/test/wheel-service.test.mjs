@@ -57,6 +57,10 @@ try {
     db.doc("users/promo_other").set({ role: "user", balance: 0, rank: "none" }),
     db.doc("users/concurrent_user").set({ role: "user", balance: 0, wheelBonusSpins: { wheel_test_concurrent: 1 }, rank: "none" }),
     db.doc("users/free_user").set({ role: "user", balance: 0, rank: "none" }),
+    db.doc("users/free_bonus_user").set({
+      role: "user", balance: 0, rank: "none", wheelBonusSpins: { wheel_test_free: 1 },
+      wheelUsage: { wheel_test_free: { lastSpinAt: now - 10_000, nextSpinAt: now + 50_000 } },
+    }),
   ]);
 
   const paidResult = await service.spin({
@@ -91,6 +95,17 @@ try {
   assert.equal(promoResult.totalCost, 0);
   assert.equal(promoResult.remainingPromoSpins, 0);
   assert.equal((await db.doc("users/promo_user").get()).data().wheelPromoSpins.wheel_test_promo, 0);
+
+  const freeBonusResult = await service.spin({ uid: "free_bonus_user", body: { wheelId: "wheel_test_free", count: 1 } });
+  assert.equal(freeBonusResult.remainingBonusSpins, 0, "a free-wheel bonus can be used during the ordinary cooldown");
+  assert.equal(freeBonusResult.nextSpinAt, now + 50_000, "the bonus spin preserves the active ordinary cooldown");
+  const freeBonusProfile = (await db.doc("users/free_bonus_user").get()).data();
+  assert.equal(freeBonusProfile.wheelBonusSpins.wheel_test_free, 0);
+  assert.equal(freeBonusProfile.wheelUsage.wheel_test_free.lastSpinAt, now - 10_000);
+  await assert.rejects(
+    service.spin({ uid: "free_bonus_user", body: { wheelId: "wheel_test_free", count: 1 } }),
+    (error) => error instanceof WheelError && error.status === 429,
+  );
 
   const freeResult = await service.spin({ uid: "free_user", body: { wheelId: "wheel_test_free", count: 1 } });
   assert.equal(freeResult.nextSpinAt, now + 60_000);

@@ -207,7 +207,7 @@ async function assertAdventSucceeds(label, operation) {
   }
 }
 
-async function createOrderRequest(db, ownerUid, { purpose = "order", suffix = "one" } = {}) {
+async function createOrderRequest(db, ownerUid, { purpose = "order", suffix = "one", bundle = null } = {}) {
   const profile = profiles[ownerUid];
   const orderId = `${purpose}_${suffix}`;
   const chatId = `order_${orderId}`;
@@ -216,9 +216,9 @@ async function createOrderRequest(db, ownerUid, { purpose = "order", suffix = "o
   const messageRef = doc(collection(db, "chats", chatId, "messages"));
   const isTopup = purpose === "topup";
   const amount = isTopup ? 50 : 0;
-  const itemId = isTopup ? "topup" : "skins";
-  const itemTitle = isTopup ? "Пополнение баланса" : "Скин на заказ (Обычный)";
-  const tierName = isTopup ? "" : "Обычный";
+  const itemId = isTopup ? "topup" : bundle ? "bundle" : "skins";
+  const itemTitle = isTopup ? "Пополнение баланса" : bundle ? "Комплект: Скин ×3" : "Скин на заказ (Обычный)";
+  const tierName = isTopup ? "" : bundle ? "Сборка · 3 поз." : "Обычный";
   const status = isTopup ? "awaiting_payment" : "discussion";
   const text = isTopup ? "Заявка на пополнение создана." : "Прошу оформить заказ.";
   const order = {
@@ -236,6 +236,7 @@ async function createOrderRequest(db, ownerUid, { purpose = "order", suffix = "o
     paymentMethod: "manual_transfer",
     amount,
     invoicePrice: isTopup ? amount : null,
+    ...(bundle || {}),
     status,
     paid: false,
     createdAt: serverTimestamp(),
@@ -435,6 +436,48 @@ async function main() {
   const uppercaseAdminDb = actorDb("uppercaseAdmin");
   const moderatorDb = actorDb("moderator");
   const supportDb = actorDb("support");
+  const freshDb = actorDb("freshEngagementProfile");
+  const freshUid = "freshEngagementProfile";
+  const freshAccountId = "FRESH123456";
+  const freshProfileBatch = writeBatch(freshDb);
+  freshProfileBatch.set(doc(freshDb, "accountIds", freshAccountId), {
+    uid: freshUid,
+    createdAt: serverTimestamp(),
+  });
+  freshProfileBatch.set(doc(freshDb, "users", freshUid), {
+    id: freshUid,
+    accountId: freshAccountId,
+    email: "fresh@example.test",
+    name: "Fresh customer",
+    avatarUrl: "",
+    bio: "",
+    balance: 0,
+    rank: "none",
+    role: "user",
+    blocked: false,
+    referralCode: "",
+    referralCount: 0,
+    referredUsers: [],
+    referralEarned: 0,
+    streakDays: 0,
+    lastStreakClaimDate: "",
+    lastStreakClaimAt: null,
+    dailyStreakPromoCode: "",
+    dailyStreakPromoExpiresAt: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  await assertSucceeds(freshProfileBatch.commit());
+  await env.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), "users", freshUid), {
+      referredByUid: "trusted-inviter",
+      referralAttributionAt: serverTimestamp(),
+    });
+  });
+  await assertSucceeds(updateDoc(doc(adminDb, "users", freshUid), {
+    balance: 10,
+    updatedAt: serverTimestamp(),
+  }));
 
   await assertSucceeds(getDoc(doc(customerDb, "config", "advent")));
   await assertSucceeds(getDoc(doc(customerDb, "config", "winter")));
@@ -464,6 +507,44 @@ async function main() {
     attachment: { url: "https://example.com/receipt.png", name: "receipt.png", isImage: true },
   }));
 
+  const bundleItems = [{ productId: "skins", title: "Скины", tierName: "Обычный", quantity: 3, unitPrice: 10 }];
+  const bundleOrder = await createOrderRequest(customerDb, "customer", {
+    suffix: "bundle-valid",
+    bundle: { bundleItems, bundleSubtotal: 30, bundleDiscount: 3, bundleTotal: 27 },
+  });
+  await assertSucceeds(getDoc(bundleOrder.orderRef));
+  await assertSucceeds(getDoc(bundleOrder.chatRef));
+  assert.deepEqual((await getDoc(bundleOrder.orderRef)).data().bundleItems, bundleItems,
+    "a single bundle order retains its selected lines alongside the associated chat");
+  await assertFails(createOrderRequest(customerDb, "customer", {
+    suffix: "bundle-bad-total",
+    bundle: { bundleItems, bundleSubtotal: 30, bundleDiscount: 3, bundleTotal: 28 },
+  }));
+  await assertFails(createOrderRequest(customerDb, "customer", {
+    suffix: "bundle-bad-subtotal",
+    bundle: { bundleItems, bundleSubtotal: 300, bundleDiscount: 30, bundleTotal: 270 },
+  }));
+  await assertFails(createOrderRequest(customerDb, "customer", {
+    suffix: "bundle-bad-discount",
+    bundle: { bundleItems, bundleSubtotal: 30, bundleDiscount: 2, bundleTotal: 28 },
+  }));
+  await assertFails(createOrderRequest(customerDb, "customer", {
+    suffix: "bundle-bad-line",
+    bundle: { bundleItems: [{ ...bundleItems[0], unitPrice: 100001 }], bundleSubtotal: 30, bundleDiscount: 3, bundleTotal: 27 },
+  }));
+  await assertFails(createOrderRequest(customerDb, "customer", {
+    suffix: "bundle-too-many-units",
+    bundle: {
+      bundleItems: [
+        { productId: "skins", title: "Скины", tierName: "Обычный", quantity: 99, unitPrice: 10 },
+        { productId: "packs", title: "Пак", tierName: "Обычный", quantity: 2, unitPrice: 10 },
+      ],
+      bundleSubtotal: 1010,
+      bundleDiscount: 101,
+      bundleTotal: 909,
+    },
+  }));
+
   await assertFails(updateDoc(order.orderRef, { status: "making", paid: true, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(order.chatRef, { status: "making", paid: true, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(doc(customerDb, "users", "customer"), { balance: 999 }));
@@ -478,6 +559,11 @@ async function main() {
   await assertFails(updateDoc(order.orderRef, { status: "ready", updatedAt: serverTimestamp() }));
 
   const topup = await createOrderRequest(customerDb, "customer", { purpose: "topup", suffix: "balance-credit" });
+  await assertFails(createOrderRequest(customerDb, "customer", {
+    purpose: "topup",
+    suffix: "bundle-forbidden",
+    bundle: { bundleItems: [{ productId: "skins", title: "Скины", tierName: "Обычный", quantity: 1, unitPrice: 10 }], bundleSubtotal: 10, bundleDiscount: 0, bundleTotal: 10 },
+  }));
   await assertFails(confirmPayment(customerDb, "customer", topup, { amountToCredit: topup.amount }));
   await assertSucceeds(confirmPayment(adminDb, "admin", topup, { amountToCredit: topup.amount }));
   await assertFails(confirmPayment(adminDb, "admin", topup, { amountToCredit: topup.amount * 2 }));
@@ -485,6 +571,33 @@ async function main() {
   assert.equal(creditedUser.data().balance, topup.amount, "staff-confirmed top-up credits the owner's balance");
 
   const customerProfileRef = doc(customerDb, "users", "customer");
+  for (const engagementPatch of [
+    { referralCode: "FED-ABC234" },
+    { referralCount: 1 },
+    { referredUsers: ["other"] },
+    { referralEarned: 25 },
+    { streakDays: 1 },
+    { lastStreakClaimDate: "2026-12-20" },
+    { dailyStreakPromoCode: "STREAK0123456789" },
+    { dailyStreakPromoExpiresAt: Date.now() + 86400000 },
+  ]) {
+    await assertFails(updateDoc(customerProfileRef, { ...engagementPatch, updatedAt: serverTimestamp() }));
+  }
+  await assertFails(getDoc(doc(customerDb, "referralCodes", "FED-ABC234")));
+  await assertFails(getDocs(collection(customerDb, "referralCodes")));
+  await assertFails(setDoc(doc(customerDb, "referralCodes", "FED-ABC234"), { uid: "customer" }));
+
+  const privatePromoRef = doc(adminDb, "promoCodes", "private-streak-rule-test");
+  await assertSucceeds(setDoc(privatePromoRef, {
+    id: "streak_rule_test", code: "STREAKRULETEST", type: "discount", amount: 10, discount: 10,
+    active: true, public: false, assignedUserId: "customer", maxUses: 1, usageCount: 0, oncePerUser: true,
+  }));
+  await assertSucceeds(getDoc(doc(customerDb, "promoCodes", "private-streak-rule-test")));
+  await assertFails(getDoc(doc(otherDb, "promoCodes", "private-streak-rule-test")));
+  await assertFails(setDoc(doc(customerDb, "promoCodes", "forged-streak-promo"), {
+    code: "STREAKFORGED", type: "discount", amount: 100, active: true, assignedUserId: "customer",
+  }));
+
   await assertAdventSucceeds("atomic balance claim", claimAdventDay(customerDb, "customer", 1));
   await assertSucceeds(getDocs(collection(customerDb, "users", "customer", "adventClaims")));
   await assertFails(claimAdventDay(customerDb, "customer", 1));

@@ -469,7 +469,7 @@ export function createWheelService({ db, randomInt = cryptoRandomInt, now = Date
       updatedProfile.wheelBonusSpins = profileMap(startingProfile.wheelBonusSpins);
       updatedProfile.wheelPromoSpins = profileMap(startingProfile.wheelPromoSpins);
       updatedProfile.wheelUsage = plan.usageMap;
-      if (plan.accessMode === "paid" && plan.bonusUsed > 0) {
+      if (plan.bonusUsed > 0) {
         updatedProfile.wheelBonusSpins[wheelId] = plan.remainingBonusSpins;
       }
       if (plan.accessMode === "promo") updatedProfile.wheelPromoSpins[wheelId] = plan.remainingPromoSpins;

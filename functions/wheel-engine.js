@@ -86,22 +86,22 @@ export function prepareSpin({ wheel, user, wheelId, count, now, requestedKind = 
   const previousUsage = usageMap[wheelId] && typeof usageMap[wheelId] === "object" ? usageMap[wheelId] : {};
   const lastSpinAt = safeNonnegativeInteger(previousUsage.lastSpinAt, 0);
   const currentNextSpinAt = cooldownMs && lastSpinAt ? lastSpinAt + cooldownMs : 0;
+  const bonusSpins = profileMap(user.wheelBonusSpins);
+  const promoSpins = profileMap(user.wheelPromoSpins);
+  const remainingBonusBefore = safeNonnegativeInteger(bonusSpins[wheelId], 0, 1_000_000_000);
+  const remainingPromoBefore = safeNonnegativeInteger(promoSpins[wheelId], 0, 1_000_000_000);
+  const bonusCanBypassFreeCooldown = accessMode === "free" && remainingBonusBefore > 0;
   if (count > 1 && cooldownSeconds > 0) {
     fail(400, accessMode === "free"
       ? "Бесплатное колесо с перезарядкой можно крутить по 1 разу."
       : "Колесо с перезарядкой можно крутить по 1 разу.");
   }
-  if (currentNextSpinAt > now) {
+  if (currentNextSpinAt > now && !bonusCanBypassFreeCooldown) {
     fail(429, "Колесо пока на перезарядке.", { nextSpinAt: currentNextSpinAt });
   }
   if (accessMode === "free" && !wheel.legacyDualMode && count > 1) {
     fail(400, "Бесплатное колесо можно крутить по 1 разу.");
   }
-
-  const bonusSpins = profileMap(user.wheelBonusSpins);
-  const promoSpins = profileMap(user.wheelPromoSpins);
-  const remainingBonusBefore = safeNonnegativeInteger(bonusSpins[wheelId], 0, 1_000_000_000);
-  const remainingPromoBefore = safeNonnegativeInteger(promoSpins[wheelId], 0, 1_000_000_000);
   const rawBalance = Number(user.balance ?? 0);
   if (!Number.isFinite(rawBalance) || rawBalance < 0 || rawBalance > Number.MAX_SAFE_INTEGER) {
     fail(409, "Баланс аккаунта содержит некорректные данные.");
@@ -120,12 +120,15 @@ export function prepareSpin({ wheel, user, wheelId, count, now, requestedKind = 
     }
     remainingPromoSpins -= count;
   } else if (accessMode === "free") {
-    if (wheel.legacyDualMode) {
+    bonusUsed = Math.min(count, remainingBonusBefore);
+    remainingBonusSpins -= bonusUsed;
+    if (wheel.legacyDualMode && bonusUsed < count) {
       const freeLimit = Math.max(0, Math.min(100, safeNonnegativeInteger(wheel.freeAttempts, 1)));
       const utcDate = new Date(now).toISOString().slice(0, 10);
       const freeUsed = previousUsage.freeDate === utcDate ? safeNonnegativeInteger(previousUsage.freeUsed, 0) : 0;
-      if (freeUsed + count > freeLimit) fail(409, "Бесплатные попытки на сегодня закончились.");
-      nextFreeUsage = { freeDate: utcDate, freeUsed: freeUsed + count };
+      const regularFreeSpins = count - bonusUsed;
+      if (freeUsed + regularFreeSpins > freeLimit) fail(409, "Бесплатные попытки на сегодня закончились.");
+      nextFreeUsage = { freeDate: utcDate, freeUsed: freeUsed + regularFreeSpins };
     }
   } else {
     const price = safeNonnegativeInteger(wheel.price ?? wheel.paidCost, 0, 1_000_000);
@@ -140,10 +143,16 @@ export function prepareSpin({ wheel, user, wheelId, count, now, requestedKind = 
     remainingBonusSpins -= bonusUsed;
   }
 
+  const preserveCooldownForBonus = accessMode === "free" && bonusUsed > 0;
+  const nextSpinAt = preserveCooldownForBonus
+    ? currentNextSpinAt
+    : cooldownMs
+      ? now + cooldownMs
+      : 0;
   usageMap[wheelId] = {
     ...previousUsage,
-    lastSpinAt: now,
-    nextSpinAt: cooldownMs ? now + cooldownMs : 0,
+    lastSpinAt: preserveCooldownForBonus ? lastSpinAt : now,
+    nextSpinAt,
     ...(nextFreeUsage || {}),
   };
   return {
@@ -155,7 +164,7 @@ export function prepareSpin({ wheel, user, wheelId, count, now, requestedKind = 
     remainingBonusSpins,
     remainingPromoSpins,
     cooldownMs,
-    nextSpinAt: cooldownMs ? now + cooldownMs : 0,
+    nextSpinAt,
     usageMap,
   };
 }

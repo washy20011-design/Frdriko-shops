@@ -393,6 +393,28 @@ html body .advent-modal-content>.ui-modal-head .modal-close{background:rgba(255,
   html body .advent-modal-content>.ui-modal-head{background:#fff!important}
 }
 </style>
+<style>
+@keyframes fedriko-shimmer{0%{background-position:110% 0}100%{background-position:-110% 0}}
+:is(.skeleton-title,.skeleton-visual,.skeleton-visual i,.skeleton-visual span,.skeleton-review-tag,.skeleton-review-author i,.skeleton-review-author span,.skeleton-review-stars,.skeleton-review-line){background:linear-gradient(105deg,rgba(255,255,255,.055) 22%,rgba(255,255,255,.14) 38%,rgba(255,255,255,.055) 62%);background-size:220% 100%;animation:fedriko-shimmer 1.35s ease-in-out infinite}
+body.theme-light :is(.skeleton-title,.skeleton-visual,.skeleton-visual i,.skeleton-visual span,.skeleton-review-tag,.skeleton-review-author i,.skeleton-review-author span,.skeleton-review-stars,.skeleton-review-line){background:linear-gradient(105deg,rgba(20,30,50,.055) 22%,rgba(20,30,50,.13) 38%,rgba(20,30,50,.055) 62%);background-size:220% 100%}
+.product-card-skeleton{min-width:0;display:flex;flex-direction:column;gap:12px;padding:0}
+.product-card-skeleton .skeleton-title{width:54%;height:42px;margin:0 auto;border:1px solid var(--border-highlight);border-radius:999px}
+.product-card-skeleton .skeleton-visual{position:relative;aspect-ratio:4/3;overflow:hidden;border:2px solid var(--border-highlight);border-radius:26px;background-color:var(--bg-elevated)}
+.product-card-skeleton .skeleton-visual i,.product-card-skeleton .skeleton-visual span{position:absolute;bottom:12px;height:42px;border-radius:999px}
+.product-card-skeleton .skeleton-visual i{left:12px;width:54%}.product-card-skeleton .skeleton-visual span{right:12px;width:26%}
+.review-card-skeleton{min-width:0;min-height:230px;padding:22px;border:1px solid var(--glass-border);border-radius:20px;background:linear-gradient(165deg,var(--card-bg-start),var(--card-bg-end));box-shadow:var(--glass-shadow);display:flex;flex-direction:column;gap:15px}
+.skeleton-review-tag{width:42%;height:14px;border-radius:8px}.skeleton-review-author{display:flex;align-items:center;gap:11px}.skeleton-review-author i{width:40px;height:40px;flex:0 0 40px;border-radius:50%}.skeleton-review-author span{width:45%;height:14px;border-radius:8px}.skeleton-review-stars{width:88px;height:13px;border-radius:7px}.skeleton-review-line{width:100%;height:13px;border-radius:7px}.skeleton-review-line.short{width:70%}
+#productsGrid[aria-busy="true"],#reviewsContainer[aria-busy="true"]{pointer-events:none}
+.bundle-builder{margin:30px 0 10px;padding:clamp(16px,3vw,24px);border:1px solid rgba(230,46,45,.32);border-radius:24px;background:linear-gradient(145deg,rgba(230,46,45,.09),var(--card-bg-start) 44%,var(--card-bg-end));box-shadow:0 14px 36px rgba(0,0,0,.16)}
+.bundle-builder[hidden]{display:none!important}.bundle-builder-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}.bundle-builder-heading h3,.engagement-card-heading h3{font-size:1.12rem;font-weight:950;line-height:1.2}.bundle-builder-heading p{margin-top:6px;color:var(--text-secondary);font-size:.82rem;line-height:1.45}.engagement-kicker{display:block;margin-bottom:5px;color:var(--accent-bright);font-size:.63rem;font-weight:950;letter-spacing:.1em}.bundle-discount-chip{flex:0 0 auto;padding:7px 11px;border:1px solid rgba(34,197,94,.35);border-radius:999px;background:rgba(34,197,94,.11);color:#39d879;font-size:.72rem;font-weight:950;white-space:nowrap}
+.bundle-builder-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.bundle-item-row{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) 90px;align-items:center;gap:10px;padding:12px;border:1px solid var(--border-highlight);border-radius:16px;background:rgba(0,0,0,.08)}body.theme-light .bundle-item-row{background:rgba(255,255,255,.65)}.bundle-item-description{min-width:0;display:flex;flex-direction:column;gap:6px}.bundle-item-description>strong{font-size:.84rem;line-height:1.3;overflow-wrap:anywhere}.bundle-single-tier{color:var(--text-muted);font-size:.68rem;line-height:1.35}.bundle-field{display:grid;gap:4px;color:var(--text-muted);font-size:.65rem;font-weight:800}.bundle-field select{width:100%;min-height:34px;padding:5px 8px;border:1px solid var(--border-highlight);border-radius:9px;background:var(--input-bg);color:var(--text-primary);font:750 .7rem/1.25 var(--font-sans)}.bundle-item-quantity{display:grid;gap:5px;color:var(--text-muted);font-size:.66rem;font-weight:800}.bundle-item-quantity input{width:100%;min-height:38px;padding:6px;border:1px solid var(--border-highlight);border-radius:10px;background:var(--input-bg);color:var(--text-primary);font:850 .92rem/1 var(--font-sans);text-align:center}.bundle-item-quantity input:focus,.bundle-field select:focus{outline:2px solid rgba(230,46,45,.4);outline-offset:1px}.bundle-builder-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border-highlight)}.bundle-summary-copy{min-width:0;display:grid;gap:5px;color:var(--text-primary);font-size:.8rem;font-weight:850}.bundle-summary-copy small{max-width:600px;color:var(--text-muted);font-size:.67rem;font-weight:600;line-height:1.4}.bundle-summary-prices{display:flex;flex-direction:column;align-items:flex-end;gap:2px;color:var(--text-secondary);font-size:.75rem}.bundle-summary-prices strong{color:#36d878;font-size:1.3rem;font-weight:950}.bundle-submit{grid-column:1/-1;width:100%;min-height:46px;padding:10px 16px;border:0;border-radius:999px;background:linear-gradient(135deg,#ef4444,#c91f24);color:#fff;font:900 .86rem/1.2 var(--font-sans);cursor:pointer;box-shadow:0 7px 18px rgba(230,46,45,.2);transition:transform .18s ease,filter .18s ease}.bundle-submit:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}.bundle-submit:disabled{opacity:.48;cursor:not-allowed;box-shadow:none}
+.profile-engagement-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:17px}.daily-streak-card,.referral-program-card{min-width:0;padding:16px;border:1px solid var(--border-highlight);border-radius:19px;background:linear-gradient(145deg,var(--card-bg-start),var(--card-bg-end));box-shadow:0 8px 24px rgba(0,0,0,.11)}.engagement-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.engagement-card-heading h3{font-size:1rem}.streak-day-badge,.referral-friends-badge{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(230,46,45,.3);border-radius:999px;background:rgba(230,46,45,.1);color:var(--accent-bright);font-size:.67rem;font-weight:900}.daily-streak-days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.streak-day{position:relative;min-width:0;min-height:64px;padding:7px 6px;border:1px solid var(--border-highlight);border-radius:12px;background:rgba(0,0,0,.05);display:flex;flex-direction:column;justify-content:space-between;gap:4px}.streak-day-number{color:var(--text-muted);font-size:.56rem;font-weight:900;text-transform:uppercase;letter-spacing:.025em}.streak-day strong{font-size:.63rem;line-height:1.22;overflow-wrap:anywhere}.streak-day.is-claimed{border-color:rgba(34,197,94,.28);background:rgba(34,197,94,.07)}.streak-day.is-claimed strong{color:#39d879}.streak-day.is-next{border-color:rgba(230,46,45,.58);background:rgba(230,46,45,.11);box-shadow:0 0 0 1px rgba(230,46,45,.1)}.streak-day.is-next .streak-day-number{color:var(--accent-bright)}.streak-day.is-locked{opacity:.65}.streak-day-check{position:absolute;top:5px;right:6px;color:#39d879;font-size:.72rem;font-weight:950}.daily-streak-status{min-height:2.4em;margin:9px 0;color:var(--text-secondary);font-size:.71rem;line-height:1.4}.daily-streak-claim{width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:999px;background:linear-gradient(135deg,#f05252,#dc2626);color:#fff;font:900 .73rem/1.2 var(--font-sans);cursor:pointer}.daily-streak-claim:disabled{background:rgba(34,197,94,.16);color:#3dd879;cursor:default}.streak-promo-code{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:9px;border:1px solid rgba(34,197,94,.24);border-radius:12px;background:rgba(34,197,94,.07)}.streak-promo-code>span{min-width:0;display:grid;gap:3px;color:var(--text-secondary);font-size:.67rem;font-weight:800}.streak-promo-code code{color:#39d879;font-size:.8rem;font-weight:950;letter-spacing:.08em}.streak-promo-code small{color:var(--text-muted);font-size:.59rem;font-weight:650}.streak-promo-expired{margin-top:8px;color:var(--text-muted);font-size:.65rem}
+.referral-card-copy{margin:-2px 0 11px;color:var(--text-secondary);font-size:.72rem;line-height:1.45}.referral-code-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid rgba(230,46,45,.25);border-radius:13px;background:rgba(230,46,45,.07)}.referral-code-row>div{min-width:0;display:grid;gap:3px}.referral-code-row>div span{color:var(--text-muted);font-size:.61rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em}.referral-code-row strong{color:var(--accent-bright);font-size:.92rem;font-weight:950;letter-spacing:.07em}.profile-engagement-copy,.referral-retry-button{flex:0 0 auto;min-height:32px;padding:6px 9px;border:1px solid var(--border-highlight);border-radius:999px;background:transparent;color:var(--text-primary);font:850 .64rem/1.2 var(--font-sans);cursor:pointer}.profile-engagement-copy:hover,.referral-retry-button:hover{border-color:var(--accent);color:var(--accent-bright)}.profile-engagement-copy:disabled{opacity:.45;cursor:not-allowed}.referral-retry-button{margin-top:8px}.referral-payout-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:13px 0 7px}.referral-payout-step{padding:5px 6px;border:1px solid var(--border-highlight);border-radius:999px;color:var(--text-muted);font-size:.6rem;font-weight:900;white-space:nowrap}.referral-payout-step.is-complete{border-color:rgba(34,197,94,.25);background:rgba(34,197,94,.07);color:#39d879}.referral-payout-step.is-current{border-color:rgba(230,46,45,.55);background:rgba(230,46,45,.1);color:var(--accent-bright)}.referral-payout-arrow{color:var(--text-muted);font-size:.62rem}.referral-next-reward{margin:5px 0 10px;color:var(--text-secondary);font-size:.67rem;text-align:center}.referral-next-reward strong{color:#39d879;font-size:.8rem}.referral-earned-total{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 9px;padding-top:9px;border-top:1px solid var(--border-subtle);color:var(--text-muted);font-size:.65rem}.referral-earned-total strong{color:var(--text-primary);font-size:.72rem;text-align:right}
+@media(max-width:760px){.reviews-grid{grid-template-columns:1fr}.profile-engagement-grid{grid-template-columns:1fr}.bundle-builder-items{grid-template-columns:1fr}}
+@media(max-width:480px){.bundle-builder-heading{display:block}.bundle-discount-chip{display:inline-flex;margin-top:10px}.bundle-item-row{grid-template-columns:minmax(0,1fr) 76px;gap:8px;padding:10px}.bundle-builder-summary{grid-template-columns:1fr}.bundle-summary-prices{align-items:flex-start}.bundle-submit{grid-column:auto}.daily-streak-card,.referral-program-card{padding:13px}.streak-day{min-height:62px;padding:6px 5px}.streak-day strong{font-size:.59rem}.referral-code-row{align-items:flex-start;flex-direction:column}.profile-engagement-copy{align-self:flex-start}.referral-payout-line{gap:3px}.referral-payout-step{padding:5px 4px;font-size:.56rem}}
+@media(prefers-reduced-motion:reduce){:is(.skeleton-title,.skeleton-visual,.skeleton-visual i,.skeleton-visual span,.skeleton-review-tag,.skeleton-review-author i,.skeleton-review-author span,.skeleton-review-stars,.skeleton-review-line){animation:none!important} .bundle-submit{transition:none!important}}
+body[data-graphics-mode="eco"] :is(.skeleton-title,.skeleton-visual,.skeleton-visual i,.skeleton-visual span,.skeleton-review-tag,.skeleton-review-author i,.skeleton-review-author span,.skeleton-review-stars,.skeleton-review-line){animation:none!important}
+</style>
 </head>
 <body class="theme-dark glass-standard">
 <svg id="liquid-glass-shader-defs" xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
@@ -634,7 +656,24 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
   <section id="products" class="products-section">
     <div class="container">
       <h2 class="section-title">Ассортимент</h2>
-      <div class="products-grid" id="productsGrid"></div>
+      <div class="products-grid" id="productsGrid" aria-busy="true" aria-label="Загрузка каталога">
+        <article class="product-card-skeleton" aria-hidden="true"><div class="skeleton-title"></div><div class="skeleton-visual"><i></i><span></span></div></article>
+        <article class="product-card-skeleton" aria-hidden="true"><div class="skeleton-title"></div><div class="skeleton-visual"><i></i><span></span></div></article>
+        <article class="product-card-skeleton" aria-hidden="true"><div class="skeleton-title"></div><div class="skeleton-visual"><i></i><span></span></div></article>
+        <article class="product-card-skeleton" aria-hidden="true"><div class="skeleton-title"></div><div class="skeleton-visual"><i></i><span></span></div></article>
+      </div>
+      <section class="bundle-builder" id="bundleBuilder" aria-labelledby="bundleBuilderTitle" hidden>
+        <div class="bundle-builder-heading">
+          <div><span class="engagement-kicker">СОБЕРИ СВОЁ</span><h3 id="bundleBuilderTitle">Калькулятор комплекта</h3><p>Выберите тарифы и количество. При выборе от 3 единиц скидка — 10%.</p></div>
+          <span class="bundle-discount-chip">−10% от 3 позиций</span>
+        </div>
+        <div class="bundle-builder-items" id="bundleBuilderItems" aria-label="Товары для комплекта"></div>
+        <div class="bundle-builder-summary">
+          <div class="bundle-summary-copy"><span id="bundleSelectionStatus">Выберите товары, чтобы начать сборку.</span><small>Предварительная сумма рассчитана по нижней границе тарифов; окончательную стоимость подтвердит мастер.</small></div>
+          <div class="bundle-summary-prices"><span id="bundleSubtotal">Сумма: 0 ₽</span><strong id="bundleTotal">0 ₽</strong></div>
+          <button type="button" class="bundle-submit" id="bundleSubmitButton" onclick="submitBundleOrder(event)" disabled>Оформить сборку в 1 клик</button>
+        </div>
+      </section>
     </div>
   </section>
 
@@ -647,7 +686,11 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
           Реальные отзывы наших клиентов. Доступно для всех посетителей магазина.
         </p>
       </div>
-      <div class="reviews-grid" id="reviewsContainer"></div>
+      <div class="reviews-grid" id="reviewsContainer" aria-busy="true" aria-label="Загрузка отзывов">
+        <article class="review-card-skeleton" aria-hidden="true"><div class="skeleton-review-tag"></div><div class="skeleton-review-author"><i></i><span></span></div><div class="skeleton-review-stars"></div><div class="skeleton-review-line"></div><div class="skeleton-review-line short"></div></article>
+        <article class="review-card-skeleton" aria-hidden="true"><div class="skeleton-review-tag"></div><div class="skeleton-review-author"><i></i><span></span></div><div class="skeleton-review-stars"></div><div class="skeleton-review-line"></div><div class="skeleton-review-line short"></div></article>
+        <article class="review-card-skeleton" aria-hidden="true"><div class="skeleton-review-tag"></div><div class="skeleton-review-author"><i></i><span></span></div><div class="skeleton-review-stars"></div><div class="skeleton-review-line"></div><div class="skeleton-review-line short"></div></article>
+      </div>
       <div class="reviews-more" id="reviewsMoreWrap" hidden>
         <button type="button" class="btn-secondary" id="reviewsMoreBtn" onclick="openReviewsOverlay()">Смотреть все отзывы</button>
       </div>
@@ -1064,6 +1107,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
         <form id="registerForm" onsubmit="registerWithEmail(event)">
           <div class="form-group" style="margin-bottom: 10px;"><label style="font-size: 0.85rem;">Ваше имя / ник в Minecraft:</label><input type="text" id="regNameInput" class="form-input" placeholder="Steve_Pro" required></div>
           <div class="form-group" style="margin-bottom: 10px;"><label style="font-size: 0.85rem;">Электронная почта (Email):</label><input type="email" id="regEmailInput" class="form-input" placeholder="name@example.com" autocomplete="email" required></div>
+          <div class="form-group" style="margin-bottom: 10px;"><label style="font-size: 0.85rem;">Код друга <span style="color:var(--text-muted);font-weight:500;">(необязательно)</span>:</label><input type="text" id="registerReferralCode" class="form-input" placeholder="FED-ABC234" autocomplete="off" autocapitalize="characters" maxlength="10" pattern="FED-[A-Za-z0-9]{6}" title="Код должен быть в формате FED-XXXXXX"></div>
           <div class="form-group" style="margin-bottom: 16px;"><label style="font-size: 0.85rem;">Придумайте пароль:</label><input type="password" id="regPasswordInput" class="form-input" placeholder="Минимум 6 символов" autocomplete="new-password" required minlength="6"></div>
           <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 0.95rem;">Зарегистрироваться</button>
         </form>
@@ -4942,6 +4986,42 @@ function handleProductImageError(img) {
   const placeholder = img.parentElement?.querySelector(".product-card-image-placeholder");
   if (placeholder) placeholder.hidden = false;
 }
+function productSkeletonMarkup(count = 4) {
+  return Array.from({ length: count }, () => '<article class="product-card-skeleton" aria-hidden="true"><div class="skeleton-title"></div><div class="skeleton-visual"><i></i><span></span></div></article>').join("");
+}
+function reviewSkeletonMarkup(count = REVIEWS_PREVIEW_LIMIT) {
+  return Array.from({ length: count }, () => '<article class="review-card-skeleton" aria-hidden="true"><div class="skeleton-review-tag"></div><div class="skeleton-review-author"><i></i><span></span></div><div class="skeleton-review-stars"></div><div class="skeleton-review-line"></div><div class="skeleton-review-line short"></div></article>').join("");
+}
+function showProductSkeletons() {
+  const grid = document.getElementById("productsGrid");
+  if (!grid) return;
+  grid.setAttribute("aria-busy", "true");
+  grid.setAttribute("aria-label", "Загрузка каталога");
+  grid.innerHTML = productSkeletonMarkup();
+}
+function showReviewSkeletons() {
+  const container = document.getElementById("reviewsContainer");
+  if (!container) return;
+  container.setAttribute("aria-busy", "true");
+  container.setAttribute("aria-label", "Загрузка отзывов");
+  container.innerHTML = reviewSkeletonMarkup();
+}
+function showProductsLoadError() {
+  const grid = document.getElementById("productsGrid");
+  if (!grid) return;
+  grid.setAttribute("aria-busy", "false");
+  grid.removeAttribute("aria-label");
+  grid.innerHTML = '<div class="no-reviews-msg" style="grid-column:1/-1;">Не удалось загрузить каталог. Обновите страницу.</div>';
+}
+function showReviewsLoadError() {
+  const container = document.getElementById("reviewsContainer");
+  const more = document.getElementById("reviewsMoreWrap");
+  if (!container) return;
+  container.setAttribute("aria-busy", "false");
+  container.removeAttribute("aria-label");
+  container.innerHTML = '<div class="no-reviews-msg">Не удалось загрузить отзывы. Проверьте подключение и обновите страницу.</div>';
+  if (more) more.hidden = true;
+}
 function renderProducts(products) {
   const grid = document.getElementById("productsGrid");
   if (!grid) return;
@@ -4971,6 +5051,8 @@ function renderProducts(products) {
     </article>`;
     })
     .join("");
+  grid.setAttribute("aria-busy", "false");
+  grid.removeAttribute("aria-label");
 }
 function buildTariffDetailText(product, tier) {
   const title = product.title || "Товар";
@@ -5235,9 +5317,11 @@ async function loadServerReviews() {
   const more = document.getElementById("reviewsMoreWrap");
   try {
     const data = await fetchReviews(REVIEWS_PREVIEW_LIMIT);
+    if (!data?.success) throw new Error(data?.error || "Не удалось загрузить отзывы.");
     renderReviewsPreview({ reviews: data.reviews || [], total: data.total || 0 });
   } catch (e) {
     console.error("Ошибка отзывов:", e);
+    showReviewsLoadError();
   }
 }
 async function openReviewsOverlay() {
@@ -5360,7 +5444,16 @@ function setRating(r) {
     s.classList.toggle("active", idx < r);
   });
 }
+function prefillRegistrationReferralCode() {
+  const input = document.getElementById("registerReferralCode");
+  if (!input || input.value.trim()) return;
+  try {
+    const code = String(new URLSearchParams(window.location.search).get("ref") || "").trim().toUpperCase();
+    if (/^FED-[A-Z0-9]{6}$/.test(code)) input.value = code;
+  } catch (_) {}
+}
 function openAuthModal() {
+  prefillRegistrationReferralCode();
   document.getElementById("authModal").classList.add("active");
 }
 function closeAuthModal() {
@@ -5372,6 +5465,7 @@ function switchAuthTab(tab) {
   document.getElementById("tabRegisterBtn").classList.toggle("active", tab === "register");
   document.getElementById("loginPanel").classList.toggle("active", tab === "login");
   document.getElementById("registerPanel").classList.toggle("active", tab === "register");
+  if (tab === "register") prefillRegistrationReferralCode();
 }
 function openSettingsModal() {
   document.getElementById("settingsModal").classList.add("active");
@@ -7862,6 +7956,7 @@ async function fetchWithCache(name, url, pick, apply) {
   try {
     const res = await fetch(url);
     const data = await res.json();
+    if (!res.ok || !data?.success) throw new Error(data?.error || `Не удалось загрузить раздел ${name}.`);
     const value = pick(data);
     if (value !== undefined && value !== null) {
       writeStoreCache(name, value);
@@ -8169,11 +8264,15 @@ function revealPendingSpaAnchor() {
 }
 function ensureCatalogTabLoaded() {
   if (window.bootstrapLoading) return;
-  const needsRender = spaTabDirty.catalog || !$id("productsGrid")?.children.length;
+  const needsRender = spaTabDirty.catalog || !$id("productsGrid")?.children.length || $id("productsGrid")?.querySelector(".product-card-skeleton");
   if (!needsRender) return;
   spaTabDirty.catalog = false;
   ensureReviewsTabLoaded();
   if (window.bootstrapApplied && Array.isArray(window.cachedProducts)) {
+    const grid = $id("productsGrid");
+    if (spaTabDirty.catalog || !grid?.children.length || grid?.querySelector(".product-card-skeleton")) {
+      applyProducts(window.cachedProducts);
+    }
     spaTabDirty.catalog = false;
     return;
   }
@@ -8186,7 +8285,7 @@ function ensureCatalogTabLoaded() {
         applyProducts(v);
         revealPendingSpaAnchor();
       } else if (!window.cachedProducts && isSpaTabActive("catalog")) {
-        $id("productsGrid").innerHTML = '<div class="no-reviews-msg" style="grid-column:1/-1;">Не удалось загрузить каталог. Обновите страницу.</div>';
+        showProductsLoadError();
       }
     },
   );
@@ -8242,7 +8341,7 @@ async function ensureReviewsTabLoaded() {
     populateReviewPurchaseSelect(window.cachedProducts);
   }
   updateReviewLockState();
-  if (spaTabDirty.reviews || !$id("reviewsContainer")?.children.length) {
+  if (spaTabDirty.reviews || !$id("reviewsContainer")?.children.length || $id("reviewsContainer")?.querySelector(".review-card-skeleton")) {
     spaTabDirty.reviews = false;
     fetchWithCache(
       "reviews",
@@ -8250,6 +8349,7 @@ async function ensureReviewsTabLoaded() {
       (d) => ({ reviews: d.reviews, total: d.total }),
       (v) => {
         if (v) renderReviewsPreview(v);
+        else showReviewsLoadError();
       },
     );
   }
@@ -8309,6 +8409,158 @@ document.addEventListener("keydown", (event) => {
     window.switchAccount?.(account.dataset.switchAccountId, account.dataset.switchAccountEmail);
   }
 });
+const STREAK_REWARD_LABELS = Object.freeze([
+  "+5 ₽ на баланс",
+  "+10 ₽ на баланс",
+  "1 обычный прокрут",
+  "+15 ₽ на баланс",
+  "Промокод −10%",
+  "+25 ₽ на баланс",
+  "Премиум прокрут +30 ₽",
+]);
+function profileStreakStatus(user, now = Date.now()) {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const lastDate = String(user?.lastStreakClaimDate || "").slice(0, 10);
+  const streakDays = Math.max(0, Math.min(7, Math.floor(Number(user?.streakDays) || 0)));
+  if (lastDate === today) {
+    return { today, streakDays, claimedToday: true, reset: false, day: Math.max(1, streakDays), claimedThrough: streakDays };
+  }
+  let lastAt = Number(user?.lastStreakClaimAt) || 0;
+  if (!lastAt && /^\d{4}-\d{2}-\d{2}$/.test(lastDate)) lastAt = Date.parse(`${lastDate}T12:00:00.000Z`) || 0;
+  const reset = !lastDate || !lastAt || lastAt > now || now - lastAt > 48 * 60 * 60 * 1000;
+  const day = reset || streakDays >= 7 ? 1 : Math.max(1, streakDays + 1);
+  return { today, streakDays, claimedToday: false, reset, day, claimedThrough: reset ? 0 : streakDays };
+}
+function renderDailyStreakCard(user) {
+  const now = Date.now();
+  const status = profileStreakStatus(user, now);
+  const dayCards = STREAK_REWARD_LABELS.map((reward, index) => {
+    const day = index + 1;
+    const claimed = day <= status.claimedThrough;
+    const next = !status.claimedToday && day === status.day;
+    const className = claimed ? "is-claimed" : next ? "is-next" : "is-locked";
+    return `<div class="streak-day ${className}" aria-label="День ${day}: ${escapeHtml(reward)}${claimed ? ", получено" : next ? ", доступно сегодня" : ""}">
+      <span class="streak-day-number">День ${day}</span><strong>${escapeHtml(reward)}</strong>${claimed ? '<span class="streak-day-check" aria-hidden="true">✓</span>' : ""}
+    </div>`;
+  }).join("");
+  const statusText = status.claimedToday
+    ? `Награда за день ${status.day} получена. Возвращайтесь завтра.`
+    : status.reset && status.streakDays > 0
+      ? "После перерыва более 48 часов серия начнётся заново с Дня 1."
+      : "Забирайте одну награду в день, чтобы сохранить серию.";
+  const promoCode = String(user?.dailyStreakPromoCode || "").trim().toUpperCase();
+  const promoExpiresAt = Number(user?.dailyStreakPromoExpiresAt) || 0;
+  const promoHtml = promoCode && promoExpiresAt > now
+    ? `<div class="streak-promo-code"><span>Ваш промокод −10%: <code>${escapeHtml(promoCode)}</code><small>Действует до ${new Date(promoExpiresAt).toLocaleDateString("ru-RU")}</small></span><button type="button" class="profile-engagement-copy" onclick="copyDailyStreakPromoCode(event)">Скопировать</button></div>`
+    : promoCode
+      ? '<p class="streak-promo-expired">Последний промокод на скидку уже истёк.</p>'
+      : "";
+  return `<section class="daily-streak-card" aria-label="Ежедневные награды">
+    <div class="engagement-card-heading"><div><span class="engagement-kicker">7 ДНЕЙ · 7 НАГРАД</span><h3>Ежедневная серия</h3></div><span class="streak-day-badge">${status.claimedToday ? `${status.streakDays}/7` : `День ${status.day} из 7`}</span></div>
+    <div class="daily-streak-days">${dayCards}</div>
+    <p class="daily-streak-status" role="status">${escapeHtml(statusText)}</p>
+    <button type="button" class="daily-streak-claim" onclick="claimDailyStreakReward(event)" ${status.claimedToday ? "disabled" : ""}>${status.claimedToday ? "Награда за сегодня получена" : `Забрать награду дня · День ${status.day}`}</button>
+    ${promoHtml}
+  </section>`;
+}
+function renderReferralProgramCard(user) {
+  const code = String(user?.referralCode || "").trim().toUpperCase();
+  const count = Math.max(0, Math.floor(Number(user?.referralCount) || 0));
+  const earned = Math.max(0, Math.floor(Number(user?.referralEarned) || 0));
+  const rewardSteps = [25, 50, 100, 200, 250];
+  const nextReward = rewardSteps[Math.min(count, rewardSteps.length - 1)];
+  const activeStep = Math.min(count, rewardSteps.length - 1);
+  const payoutScale = rewardSteps.map((reward, index) => `<span class="referral-payout-step ${index < activeStep ? "is-complete" : index === activeStep ? "is-current" : ""}">${reward}${index === 4 ? "+" : ""} ₽</span>`).join('<span class="referral-payout-arrow" aria-hidden="true">→</span>');
+  return `<section class="referral-program-card" aria-label="Реферальная программа">
+    <div class="engagement-card-heading"><div><span class="engagement-kicker">ПРИГЛАШАЙ ДРУЗЕЙ</span><h3>Реферальная программа</h3></div><span class="referral-friends-badge">${count} ${count === 1 ? "друг" : count >= 2 && count <= 4 ? "друга" : "друзей"}</span></div>
+    <p class="referral-card-copy">Поделитесь кодом и попросите друга указать его при регистрации. За нового друга пригласившему начислится награда на баланс.</p>
+    <div class="referral-code-row"><div><span>Ваш код</span><strong>${code ? escapeHtml(code) : "Готовим код…"}</strong></div><button type="button" class="profile-engagement-copy" onclick="copyProfileReferralCode(event)" ${code ? "" : "disabled"}>Скопировать код</button></div>
+    ${!code ? '<button type="button" class="referral-retry-button" onclick="retryEngagementProfile(event)">Обновить код приглашения</button>' : ""}
+    <div class="referral-payout-line" aria-label="Шкала выплат за приглашения">${payoutScale}</div>
+    <p class="referral-next-reward">Следующий друг принесёт <strong>${nextReward} ₽</strong></p>
+    <div class="referral-earned-total"><span>Друзей приглашено</span><strong>${count}</strong><span>Всего начислено</span><strong>${new Intl.NumberFormat("ru-RU").format(earned)} ₽</strong></div>
+  </section>`;
+}
+async function copyEngagementText(value, successMessage) {
+  const text = String(value || "").trim();
+  if (!text) return false;
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+    else throw new Error("Clipboard unavailable");
+  } catch (_) {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.left = "-9999px";
+    document.body.appendChild(field);
+    field.select();
+    const copied = document.execCommand("copy");
+    field.remove();
+    if (!copied) {
+      showAppNotice?.("Не удалось скопировать. Выделите и скопируйте код вручную.");
+      return false;
+    }
+  }
+  showAppToast?.(successMessage);
+  return true;
+}
+async function copyProfileReferralCode(event) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  await copyEngagementText(window.currentFirebaseUser?.referralCode, "Реферальный код скопирован.");
+}
+async function copyDailyStreakPromoCode(event) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  await copyEngagementText(window.currentFirebaseUser?.dailyStreakPromoCode, "Промокод на скидку скопирован.");
+}
+async function retryEngagementProfile(event) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  try {
+    await window.ensureEngagementProfile?.();
+    renderProfileSection();
+  } catch (error) {
+    showAppNotice?.(error?.message || "Не удалось подготовить код. Попробуйте позже.");
+  }
+}
+async function claimDailyStreakReward(event) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  const user = window.currentFirebaseUser;
+  const button = event?.currentTarget || document.querySelector(".daily-streak-claim");
+  if (!user || !(window.firebaseAuthInstance?.currentUser || window.getFedrikoSessionToken?.())) {
+    showAppNotice?.("Войдите в аккаунт, чтобы забрать ежедневную награду.");
+    openAuthModal();
+    return;
+  }
+  if (button?.disabled) return;
+  if (button) button.disabled = true;
+  try {
+    const response = await fetch("/api/engagement/streak/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+    });
+    let data;
+    try { data = await response.json(); } catch (_) { data = null; }
+    if (!response.ok || !data?.success || !data.state) throw new Error(data?.error || "Не удалось забрать награду. Повторите попытку.");
+    const oldBalance = Math.max(0, Number(user.balance) || 0);
+    Object.assign(user, data.state);
+    window.saveUserCache?.(user);
+    const newBalance = Math.max(0, Number(data.state.balance) || 0);
+    syncUserBalance(newBalance, newBalance - oldBalance, { renderProfile: false });
+    renderUserProfile(user);
+    renderProfileSection();
+    if (Number(data.reward?.spins) > 0) window.loadWheels?.();
+    const rewardText = String(data.reward?.title || `Награда дня ${data.day}`);
+    showAppNotice?.(`Награда дня ${data.day} получена: ${rewardText}${data.reward?.promoCode ? ` · код ${data.reward.promoCode} показан в профиле` : ""}`, { type: "success" });
+  } catch (error) {
+    showAppNotice?.(error?.message || "Ошибка связи с сервером. Повторите попытку.");
+    if (button?.isConnected) button.disabled = false;
+  }
+}
 function renderProfileSection() {
   const box = $id("spaProfileContent");
   const accountBox = $id("userProfileOverview");
@@ -8388,6 +8640,7 @@ function renderProfileSection() {
       <button type="button" class="profile-pill-topup" onclick="openTopupModal(event)">ПОПОЛНИТЬ БАЛАНС</button>
       <div class="profile-pill-balance"><span>БАЛАНС</span><strong id="userProfileTopupBalance" data-user-balance>${new Intl.NumberFormat("ru-RU").format(Number(user.balance || 0))} ₽</strong></div>
     </div>
+    <div class="profile-engagement-grid">${renderDailyStreakCard(user)}${renderReferralProgramCard(user)}</div>
   </div>`;
   const accountsHtml = `<details class="profile-accounts-accordion"><summary><span>Ваши аккаунты</span><span class="profile-accordion-hint">Переключение и добавление</span></summary><div class="profile-accounts-body"><div id="spaAccountsListContainer"></div><button class="dropdown-item" type="button" onclick="addNewAccount()">${iconSvg("userPlus")}<span>Добавить аккаунт</span></button><button class="dropdown-item profile-logout-action" type="button" onclick="logoutActiveUser()">${iconSvg("logout")}<span>Выйти из аккаунта</span></button></div></details>`;
   if (accountBox) accountBox.innerHTML = hubHtml;
@@ -8659,6 +8912,8 @@ async function renderReviewsPreview({ reviews, total }) {
   const container = document.getElementById("reviewsContainer");
   const more = document.getElementById("reviewsMoreWrap");
   if (!container) return;
+  container.setAttribute("aria-busy", "false");
+  container.removeAttribute("aria-label");
   reviews = reviews || [];
   if (reviews.length === 0) {
     container.innerHTML = '<div class="no-reviews-msg">Отзывов пока нет. Вы можете оставить первый отзыв после покупки!</div>';
@@ -8671,12 +8926,16 @@ async function renderReviewsPreview({ reviews, total }) {
   document.getElementById("reviewsMoreBtn").textContent = `Смотреть все отзывы (${total})`;
 }
 const BOOTSTRAP_CACHE_KEY = "fedriko_bootstrap_cache_v1";
-function applyBootstrapData(data, { fromCache = false } = {}) {
+function applyBootstrapData(data, { fromCache = false, initialCache = false } = {}) {
   if (!data || !data.success) return;
   if (Array.isArray(data.products)) {
-    writeStoreCache("products", data.products);
-    applyProducts(data.products);
-    if (typeof spaTabDirty === "object") spaTabDirty.catalog = false;
+    if (initialCache && data.products.length === 0) {
+      showProductSkeletons();
+    } else {
+      writeStoreCache("products", data.products);
+      applyProducts(data.products);
+    }
+    if (typeof spaTabDirty === "object" && isSpaTabActive("catalog")) spaTabDirty.catalog = false;
   }
   if (Array.isArray(data.ranks)) {
     writeStoreCache("ranks", data.ranks);
@@ -8712,7 +8971,10 @@ function applyBootstrapData(data, { fromCache = false } = {}) {
     queueWheelDraw();
     window.bootstrapWheelsAuthenticated = !!data.authenticated && !fromCache;
   }
-  if (Array.isArray(data.reviews)) renderReviewsPreview({ reviews: data.reviews, total: Number(data.reviewsTotal) || data.reviews.length });
+  if (Array.isArray(data.reviews)) {
+    if (initialCache && data.reviews.length === 0) showReviewSkeletons();
+    else renderReviewsPreview({ reviews: data.reviews, total: Number(data.reviewsTotal) || data.reviews.length });
+  }
   if (data.version) {
     applyAppVersion(data.version);
     try {
@@ -8761,7 +9023,7 @@ function hydrateBootstrapCache() {
   window.fedrikoConfigRevision = revision;
   window.bootstrapInitialRevision = revision;
   window.bootstrapInitialApplied = true;
-  applyBootstrapData(selected, { fromCache: selected !== embedded });
+  applyBootstrapData(selected, { fromCache: selected !== embedded, initialCache: true });
   try {
     localStorage.setItem(BOOTSTRAP_CACHE_KEY, JSON.stringify({ baseVersion: APP_BUILD_VERSION, revision, data: safe }));
   } catch (_) {}
@@ -8787,7 +9049,9 @@ function loadBootstrap() {
         changed =
           snapshot !== window.bootstrapCacheSnapshot ||
           revision !== Number(window.fedrikoConfigRevision || 0) ||
-          !!data.authenticated !== !!window.bootstrapWheelsAuthenticated;
+          !!data.authenticated !== !!window.bootstrapWheelsAuthenticated ||
+          (Array.isArray(data.products) && Boolean($id("productsGrid")?.querySelector(".product-card-skeleton"))) ||
+          (Array.isArray(data.reviews) && Boolean($id("reviewsContainer")?.querySelector(".review-card-skeleton")));
       if (changed) applyBootstrapData(data);
       window.bootstrapNetworkLoaded = true;
       window.bootstrapCacheSnapshot = snapshot;
@@ -8814,7 +9078,8 @@ const LIVE_PROFILE_SNAPSHOT_FIELDS = [
   "rankExpiresAt", "rankQueue", "sellableRanks", "sellRate", "freeContentUsed", "freeSkinsUsed",
   "freeAvatarsUsed", "freePackLastAt", "freeContentResetAt", "freeContentMonth", "adventRewards",
   "adventCredits", "adventDiscounts", "adventRankRewards", "wheelBonusSpins", "wheelPromoSpins",
-  "wheelUsage", "wheelItemCredits",
+  "wheelUsage", "wheelItemCredits", "referralCode", "referralCount", "referralEarned", "streakDays",
+  "lastStreakClaimDate", "lastStreakClaimAt", "dailyStreakPromoCode", "dailyStreakPromoExpiresAt",
 ];
 let liveSyncPollTimer = 0;
 let liveSyncPollInFlight = false;
@@ -8849,7 +9114,8 @@ const LIVE_PROFILE_RENDER_FIELDS = [
   "accountId", "email", "name", "avatarUrl", "bio", "rank", "role", "blocked",
   "rankDiscount", "rankUsesLeft", "rankUnlimitedDiscount", "rankExpiresAt", "rankQueue",
   "sellableRanks", "sellRate", "freeContentUsed", "freeSkinsUsed", "freeAvatarsUsed",
-  "freePackLastAt", "freeContentResetAt", "freeContentMonth",
+  "freePackLastAt", "freeContentResetAt", "freeContentMonth", "referralCode", "referralCount", "referralEarned",
+  "streakDays", "lastStreakClaimDate", "lastStreakClaimAt", "dailyStreakPromoCode", "dailyStreakPromoExpiresAt",
 ];
 function liveProfileRenderSnapshot(user) {
   if (!user) return null;
@@ -9437,8 +9703,175 @@ function applyProducts(products) {
   } else {
     spaTabDirty.catalog = true;
   }
+  renderBundleBuilder(Array.isArray(products) ? products : []);
   if (isSpaTabActive("catalog")) {
     populateReviewPurchaseSelect(products);
+  }
+}
+function bundleUnitPriceIsConfigured(product, tier = null) {
+  const value = Number(tier?.basePrice ?? product?.basePrice);
+  return Number.isSafeInteger(value) && value >= 1 && value <= 100000;
+}
+function bundleProductTiers(product) {
+  return Array.isArray(product?.tiers)
+    ? product.tiers.filter((tier) => bundleUnitPriceIsConfigured(product, tier))
+    : [];
+}
+function bundlePositionWord(count) {
+  const value = Math.abs(Number(count) || 0);
+  const mod100 = value % 100;
+  const mod10 = value % 10;
+  if (mod100 >= 11 && mod100 <= 14) return "позиций";
+  if (mod10 === 1) return "позиция";
+  if (mod10 >= 2 && mod10 <= 4) return "позиции";
+  return "позиций";
+}
+function renderBundleBuilder(products) {
+  const builder = document.getElementById("bundleBuilder");
+  const list = document.getElementById("bundleBuilderItems");
+  if (!builder || !list) return;
+  const previous = new Map([...list.querySelectorAll("[data-bundle-product-id]")].map((row) => [
+    row.dataset.bundleProductId,
+    {
+      quantity: row.querySelector("[data-bundle-quantity]")?.value || "0",
+      tierName: row.querySelector("[data-bundle-tier]")?.value || "",
+    },
+  ]));
+  const available = products.filter((product) => {
+    if (!product || product.hidden || product.unavailable || !String(product.id || "")) return false;
+    const tiers = Array.isArray(product.tiers) ? product.tiers : [];
+    return tiers.length ? bundleProductTiers(product).length > 0 : bundleUnitPriceIsConfigured(product);
+  });
+  builder.hidden = available.length === 0;
+  if (!available.length) {
+    list.replaceChildren();
+    return;
+  }
+  list.innerHTML = available.map((product) => {
+    const id = escapeHtml(product.id);
+    const title = escapeHtml(product.title || "Товар");
+    const tiers = bundleProductTiers(product);
+    const firstTier = tiers[0] || null;
+    const tierMarkup = tiers.length > 1
+      ? `<label class="bundle-field bundle-tier-field"><span>Тариф</span><select data-bundle-tier aria-label="Тариф товара ${title}">${tiers.map((tier) => `<option value="${escapeHtml(tier.name || "")}">${escapeHtml(tier.name || "Тариф")} · ${escapeHtml(tier.priceLabel || product.price || "уточнить")}</option>`).join("")}</select></label>`
+      : tiers.length === 1
+        ? `<span class="bundle-single-tier">${escapeHtml(firstTier.name || "Стандарт")} · ${escapeHtml(firstTier.priceLabel || product.price || "уточнить")}</span>`
+        : `<span class="bundle-single-tier">${escapeHtml(product.price || "Цена по согласованию")}</span>`;
+    const old = previous.get(String(product.id)) || {};
+    return `<article class="bundle-item-row" data-bundle-product-id="${id}">
+      <div class="bundle-item-description"><strong>${title}</strong>${tierMarkup}</div>
+      <div class="bundle-item-quantity"><label for="bundleQuantity_${id}">Количество</label><input id="bundleQuantity_${id}" type="number" min="0" max="99" step="1" inputmode="numeric" value="${escapeHtml(old.quantity || "0")}" data-bundle-quantity aria-label="Количество товара ${title}"></div>
+    </article>`;
+  }).join("");
+  list.querySelectorAll("[data-bundle-product-id]").forEach((row) => {
+    const product = available.find((item) => String(item.id) === row.dataset.bundleProductId);
+    const tierSelect = row.querySelector("[data-bundle-tier]");
+    if (tierSelect && product?.tiers?.length) {
+      const old = previous.get(row.dataset.bundleProductId);
+      const desired = old?.tierName || product.tiers[0]?.name || "";
+      if ([...tierSelect.options].some((option) => option.value === desired)) tierSelect.value = desired;
+    }
+  });
+  if (!list.dataset.bundleEventsBound) {
+    list.dataset.bundleEventsBound = "1";
+    list.addEventListener("input", (event) => {
+      if (event.target.matches("[data-bundle-quantity]")) updateBundleBuilderSummary();
+    });
+    list.addEventListener("change", (event) => {
+      if (event.target.matches("[data-bundle-tier]")) updateBundleBuilderSummary();
+    });
+  }
+  updateBundleBuilderSummary();
+}
+function selectedBundleItems() {
+  const list = document.getElementById("bundleBuilderItems");
+  const products = Array.isArray(window.cachedProducts) ? window.cachedProducts : [];
+  if (!list) return [];
+  const result = [];
+  list.querySelectorAll("[data-bundle-product-id]").forEach((row) => {
+    const quantityInput = row.querySelector("[data-bundle-quantity]");
+    const quantity = Math.max(0, Math.min(99, Number.parseInt(quantityInput?.value || "0", 10) || 0));
+    if (!quantity) return;
+    const productId = String(row.dataset.bundleProductId || "");
+    const product = products.find((item) => String(item?.id || "") === productId);
+    if (!product) return;
+    const tiers = bundleProductTiers(product);
+    const tierName = row.querySelector("[data-bundle-tier]")?.value || String(tiers[0]?.name || "");
+    result.push({ productId, tierName, quantity });
+  });
+  return result;
+}
+function updateBundleBuilderSummary() {
+  const selected = selectedBundleItems();
+  const products = Array.isArray(window.cachedProducts) ? window.cachedProducts : [];
+  const count = selected.reduce((sum, item) => sum + item.quantity, 0);
+  const tooManyLines = selected.length > 5;
+  const tooManyUnits = count > 100;
+  let subtotal = 0;
+  selected.forEach((item) => {
+    const product = products.find((entry) => String(entry?.id || "") === item.productId);
+    const tiers = bundleProductTiers(product);
+    const tier = tiers.find((entry) => String(entry?.name || "") === item.tierName) || tiers[0] || null;
+    const unit = product ? productDiscountInfo(product, tier).total : 0;
+    subtotal += unit * item.quantity;
+  });
+  const discount = count >= 3 ? Math.round(subtotal * 0.1) : 0;
+  const total = Math.max(0, subtotal - discount);
+  const status = document.getElementById("bundleSelectionStatus");
+  const subtotalNode = document.getElementById("bundleSubtotal");
+  const totalNode = document.getElementById("bundleTotal");
+  const button = document.getElementById("bundleSubmitButton");
+  if (status) status.textContent = tooManyLines
+    ? "В одном комплекте можно выбрать не более 5 разных товаров."
+    : tooManyUnits
+      ? "В одном комплекте можно оформить не более 100 единиц товара."
+      : count
+        ? `Выбрано ${count} ${bundlePositionWord(count)}${discount ? " · скидка комплекта −10%" : ` · добавьте ещё ${3 - count} ${bundlePositionWord(3 - count)} для скидки`}.`
+        : "Выберите товары, чтобы начать сборку.";
+  if (subtotalNode) subtotalNode.textContent = discount
+    ? `До скидки: ${new Intl.NumberFormat("ru-RU").format(subtotal)} ₽`
+    : `Сумма: ${new Intl.NumberFormat("ru-RU").format(subtotal)} ₽`;
+  if (totalNode) totalNode.textContent = `${new Intl.NumberFormat("ru-RU").format(total)} ₽`;
+  if (button) button.disabled = !count || tooManyLines || tooManyUnits || subtotal > 10000000 || !Number.isSafeInteger(total);
+}
+async function submitBundleOrder(event) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  const button = event?.currentTarget || document.getElementById("bundleSubmitButton");
+  const user = window.currentFirebaseUser;
+  const items = selectedBundleItems();
+  if (!items.length) {
+    showAppNotice("Добавьте хотя бы один товар в комплект.");
+    return;
+  }
+  if (!user) {
+    showAppNotice("Войдите в аккаунт, чтобы оформить комплект.");
+    openAuthModal();
+    return;
+  }
+  if (hasChatStaffAccess()) {
+    showAppNotice("Персонал проекта не может оформлять заказы покупателей.");
+    return;
+  }
+  if (button) button.disabled = true;
+  try {
+    const response = await fetch("/api/orders/start-deal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bundleItems: items }),
+    });
+    let data;
+    try { data = await response.json(); } catch (_) { data = null; }
+    if (!response.ok || !data?.success || !data.chatId) throw new Error(data?.error || "Не удалось оформить сборку.");
+    if (data.state) Object.assign(user, data.state);
+    window.saveUserCache?.(user);
+    document.querySelectorAll("[data-bundle-quantity]").forEach((input) => { input.value = "0"; });
+    updateBundleBuilderSummary();
+    showAppToast?.("Комплект оформлен одним заказом — чат с мастером открыт.");
+    openFullscreenChats(data.chatId);
+  } catch (error) {
+    showAppNotice(error?.message || "Ошибка соединения при оформлении комплекта.");
+    if (button?.isConnected) button.disabled = false;
   }
 }
 async function loadProductsFromServer() {
@@ -9454,10 +9887,7 @@ async function loadProductsFromServer() {
     if (!data.success) throw new Error("bad response");
     if (reqId === productsReqId) applyProducts(data.products || []);
   } catch (e) {
-    if (reqId === productsReqId && !window.cachedProducts) {
-      document.getElementById("productsGrid").innerHTML =
-        '<div class="no-reviews-msg" style="grid-column:1/-1;">Не удалось загрузить каталог. Обновите страницу.</div>';
-    }
+    if (reqId === productsReqId && !window.cachedProducts) showProductsLoadError();
   }
 }
 
@@ -10414,15 +10844,16 @@ function wheelExpirationTimer(wheel) {
   const remainingPromo = Math.max(0, Number(wheel.myPromoSpins) || 0),
     remainingBonus = Math.max(0, Number(wheel.myBonusSpins) || 0),
     availablePaid = price > 0 ? Math.floor(balance / price) : 0,
-    availablePaidAndBonus = availablePaid + remainingBonus;
+    availablePaidAndBonus = availablePaid + remainingBonus,
+    signedIn = Boolean(window.currentFirebaseUser || window.firebaseAuthInstance?.currentUser),
+    freeBonusAvailable = wheel.accessMode === "free" && signedIn && remainingBonus > 0,
+    availableFree = signedIn ? (cooling ? 0 : 1) + (freeBonusAvailable ? remainingBonus : 0) : 0;
   const available =
     wheel.accessMode === "promo"
       ? remainingPromo
       : wheel.accessMode === "paid"
         ? availablePaidAndBonus
-        : window.currentFirebaseUser || window.firebaseAuthInstance?.currentUser
-          ? 1
-          : 0;
+        : availableFree;
   const insufficient = wheel.accessMode === "paid" && quantity > availablePaidAndBonus,
     insufficientPromo = wheel.accessMode === "promo" && quantity > remainingPromo;
   if (box) {
@@ -10431,7 +10862,9 @@ function wheelExpirationTimer(wheel) {
       : unavailable
         ? "Вращение временно недоступно"
         : cooling
-          ? `Повторить через ${wheelTimeLeft(state.nextSpinAt - now)}`
+          ? freeBonusAvailable
+            ? `Бонусный прокрут доступен · обычное через ${wheelTimeLeft(state.nextSpinAt - now)}`
+            : `Повторить через ${wheelTimeLeft(state.nextSpinAt - now)}`
           : "";
   }
   const status = card.querySelector("[data-wheel-qty-status]");
@@ -10444,7 +10877,7 @@ function wheelExpirationTimer(wheel) {
         : "";
     status.hidden = !status.textContent;
   }
-  button.disabled = !!expired || unavailable || cooling || state.spinning || insufficient || insufficientPromo || available < 1;
+  button.disabled = !!expired || unavailable || (cooling && !freeBonusAvailable) || state.spinning || insufficient || insufficientPromo || available < 1;
   const sign = card.querySelector("[data-wheel-sign-count]");
   if (sign) {
     sign.textContent = expired
@@ -10452,7 +10885,9 @@ function wheelExpirationTimer(wheel) {
       : unavailable
         ? "Вращение временно недоступно"
         : cooling
-          ? "Нет доступных вращений"
+          ? freeBonusAvailable
+            ? `Вам доступно ${remainingBonus} бонусных ${wheelSpinWord(remainingBonus)}`
+            : "Нет доступных вращений"
           : available
             ? `Вам доступно ${available} ${wheelSpinWord(available)}`
             : "Нет доступных вращений";
@@ -10470,6 +10905,7 @@ function wheelExpirationTimer(wheel) {
           : "КРУТИТЬ · " + formatted + " ₽"
         : `КРУТИТЬ ×${quantity}${bonusUsed ? ` · ${bonusUsed} бонусных` : ""}${formatted ? ` · ${formatted} ₽` : ""}`;
   } else if (wheel.accessMode === "promo") button.textContent = quantity > 1 ? `КРУТИТЬ ×${quantity}` : "КРУТИТЬ";
+  else if (freeBonusAvailable) button.textContent = "КРУТИТЬ · БОНУС";
   else button.textContent = cooling ? `ПОВТОРИТЬ ЧЕРЕЗ ${wheelTimeLeft(state.nextSpinAt - now)}` : "КРУТИТЬ";
 }
 let wheelCountdownRegistered = false;

@@ -150,6 +150,60 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function validBundleLine(line) {
+      return line is map
+        && line.keys().hasOnly(['productId', 'title', 'tierName', 'quantity', 'unitPrice'])
+        && line.keys().hasAll(['productId', 'title', 'tierName', 'quantity', 'unitPrice'])
+        && line.productId is string
+        && line.productId.size() > 0
+        && line.productId.size() <= 100
+        && line.title is string
+        && line.title.size() > 0
+        && line.title.size() <= 100
+        && line.tierName is string
+        && line.tierName.size() <= 80
+        && line.quantity is int
+        && line.quantity >= 1
+        && line.quantity <= 99
+        && line.unitPrice is int
+        && line.unitPrice >= 1
+        && line.unitPrice <= 100000;
+    }
+
+    function validBundleItems(items) {
+      return items is list
+        && items.size() >= 1
+        && items.size() <= 5
+        && validBundleLine(items[0])
+        && (items.size() < 2 || validBundleLine(items[1]))
+        && (items.size() < 3 || validBundleLine(items[2]))
+        && (items.size() < 4 || validBundleLine(items[3]))
+        && (items.size() < 5 || validBundleLine(items[4]));
+    }
+
+    function bundleUnitCount(items) {
+      return items[0].quantity
+        + (items.size() > 1 ? items[1].quantity : 0)
+        + (items.size() > 2 ? items[2].quantity : 0)
+        + (items.size() > 3 ? items[3].quantity : 0)
+        + (items.size() > 4 ? items[4].quantity : 0);
+    }
+
+    function bundleItemsSubtotal(items) {
+      return items[0].unitPrice * items[0].quantity
+        + (items.size() > 1 ? items[1].unitPrice * items[1].quantity : 0)
+        + (items.size() > 2 ? items[2].unitPrice * items[2].quantity : 0)
+        + (items.size() > 3 ? items[3].unitPrice * items[3].quantity : 0)
+        + (items.size() > 4 ? items[4].unitPrice * items[4].quantity : 0);
+    }
+
+    function expectedBundleDiscount(items, subtotal) {
+      let adjustedSubtotal = subtotal + 5;
+      return bundleUnitCount(items) >= 3
+        ? (adjustedSubtotal - adjustedSubtotal % 10) / 10
+        : 0;
+    }
+
     function validOrderCreate(orderId) {
       let data = request.resource.data;
       let profile = get(userPath(request.auth.uid)).data;
@@ -157,6 +211,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'id', 'chatId', 'ownerUid', 'userId', 'userName', 'userEmail', 'itemId', 'itemTitle',
           'tierName', 'approxPrice', 'purpose', 'paymentMethod', 'amount', 'invoicePrice',
+          'bundleItems', 'bundleSubtotal', 'bundleDiscount', 'bundleTotal',
           'status', 'paid', 'createdAt', 'updatedAt'
         ])
         && data.id == orderId
@@ -183,7 +238,25 @@ service cloud.firestore {
           (data.purpose == 'order'
             && data.amount == 0
             && data.invoicePrice == null
-            && data.status == 'discussion')
+            && data.status == 'discussion'
+            && (
+              (data.itemId == 'bundle'
+                && validBundleItems(data.get('bundleItems', null))
+                && bundleUnitCount(data.bundleItems) <= 100
+                && data.bundleSubtotal is int
+                && data.bundleSubtotal >= 1
+                && data.bundleSubtotal <= 10000000
+                && data.bundleSubtotal == bundleItemsSubtotal(data.bundleItems)
+                && data.bundleDiscount is int
+                && data.bundleDiscount >= 0
+                && data.bundleDiscount <= data.bundleSubtotal
+                && data.bundleDiscount == expectedBundleDiscount(data.bundleItems, data.bundleSubtotal)
+                && data.bundleTotal is int
+                && data.bundleTotal == data.bundleSubtotal - data.bundleDiscount)
+              ||
+              (data.itemId != 'bundle'
+                && !data.keys().hasAny(['bundleItems', 'bundleSubtotal', 'bundleDiscount', 'bundleTotal']))
+            ))
           ||
           (data.purpose == 'topup'
             && data.itemId == 'topup'
@@ -192,7 +265,8 @@ service cloud.firestore {
             && data.amount >= 10
             && data.amount <= 100000
             && data.invoicePrice == data.amount
-            && data.status == 'awaiting_payment')
+            && data.status == 'awaiting_payment'
+            && !data.keys().hasAny(['bundleItems', 'bundleSubtotal', 'bundleDiscount', 'bundleTotal']))
         )
         && existsAfter(chatPath(data.chatId))
         && getAfter(chatPath(data.chatId)).data.ownerUid == request.auth.uid
@@ -408,7 +482,9 @@ service cloud.firestore {
     function validUserDocument(data, uid) {
       return data.keys().hasOnly([
           'id', 'accountId', 'email', 'name', 'avatarUrl', 'bio', 'balance', 'rank',
-          'role', 'blocked', 'createdAt', 'updatedAt'
+          'role', 'blocked', 'referralCode', 'referralCount', 'referredUsers', 'referralEarned',
+          'streakDays', 'lastStreakClaimDate', 'lastStreakClaimAt', 'dailyStreakPromoCode', 'dailyStreakPromoExpiresAt',
+          'createdAt', 'updatedAt'
         ])
         && data.id == uid
         && data.accountId is string
@@ -426,6 +502,16 @@ service cloud.firestore {
         && data.rank == 'none'
         && data.role == 'user'
         && data.blocked == false
+        && data.get('referralCode', '') == ''
+        && data.get('referralCount', 0) == 0
+        && data.get('referredUsers', []) is list
+        && data.get('referredUsers', []).size() == 0
+        && data.get('referralEarned', 0) == 0
+        && data.get('streakDays', 0) == 0
+        && data.get('lastStreakClaimDate', '') == ''
+        && data.get('lastStreakClaimAt', null) == null
+        && data.get('dailyStreakPromoCode', '') == ''
+        && data.get('dailyStreakPromoExpiresAt', null) == null
         && data.createdAt == request.time
         && data.updatedAt == request.time
         && existsAfter(accountIdPath(data.accountId))
@@ -716,7 +802,9 @@ service cloud.firestore {
           'adventLastClaimDate', 'adventLastClaimSeasonStartYear', 'adventRewards',
           'adventCredits', 'adventDiscounts', 'adventRankRewards', 'wheelBonusSpins',
           'wheelPromoSpins', 'wheelPromoActivated', 'wheelUsage', 'wheelSpinHistory',
-          'wheelItemCredits'
+          'wheelItemCredits', 'referralCode', 'referralCount', 'referredUsers', 'referralEarned',
+          'referredByUid', 'referralAttributionAt', 'streakDays', 'lastStreakClaimDate',
+          'lastStreakClaimAt', 'dailyStreakPromoCode', 'dailyStreakPromoExpiresAt'
         ])
         && request.resource.data.balance is number
         && request.resource.data.balance >= 0
@@ -788,6 +876,11 @@ service cloud.firestore {
         && resource.data.uid == request.auth.uid
         && existsAfter(userPath(request.auth.uid))
         && getAfter(userPath(request.auth.uid)).data.accountId != accountId;
+    }
+
+    match /referralCodes/{code} {
+      // Referral-code ownership and attribution are managed only by the trusted Cloud Function.
+      allow read, write: if false;
     }
 
     match /promoCodes/{promoId} {

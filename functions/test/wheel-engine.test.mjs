@@ -57,6 +57,20 @@ const freePlan = prepareSpin({
   now: 1_000,
 });
 assert.equal(freePlan.nextSpinAt, 86_401_000);
+const freeBonusPlan = prepareSpin({
+  wheel: { id: "free", active: true, accessMode: "free", cooldownSeconds: 60 },
+  user: {
+    wheelBonusSpins: { free: 2 },
+    wheelUsage: { free: { lastSpinAt: 90_000, nextSpinAt: 150_000 } },
+  },
+  wheelId: "free",
+  count: 1,
+  now: 100_000,
+});
+assert.equal(freeBonusPlan.bonusUsed, 1, "a free-wheel bonus can bypass the active cooldown");
+assert.equal(freeBonusPlan.remainingBonusSpins, 1, "only the spent bonus attempt is removed");
+assert.equal(freeBonusPlan.usageMap.free.lastSpinAt, 90_000, "a bonus spin does not reset the ordinary cooldown");
+assert.equal(freeBonusPlan.nextSpinAt, 150_000, "the original cooldown deadline is preserved");
 assert.throws(() => prepareSpin({
   wheel: { id: "free", active: true, accessMode: "free", cooldownSeconds: 0 },
   user: {},

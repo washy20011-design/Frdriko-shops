@@ -3,12 +3,14 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { onRequest } from "firebase-functions/v2/https";
 import { WheelError, createWheelService } from "./wheel-service.js";
+import { createEngagementService } from "./engagement-service.js";
 
 const REGION = "us-central1";
 const app = getApps().length ? getApps()[0] : initializeApp();
 const auth = getAuth(app);
 const db = getFirestore(app);
 const wheelService = createWheelService({ db });
+const engagementService = createEngagementService({ db });
 
 function setCorsHeaders(response) {
   response.set("Access-Control-Allow-Origin", "*");
@@ -56,7 +58,7 @@ async function sendJson(request, response, action) {
     const message = status >= 500
       ? (status === 503 ? "Сервис временно недоступен. Повторите попытку." : "Не удалось обработать запрос. Повторите попытку.")
       : String(error?.message || "Запрос отклонён.");
-    if (status >= 500) console.error("Wheel endpoint failed", error);
+    if (status >= 500) console.error("Trusted function endpoint failed", error);
     const payload = { success: false, error: message };
     if (Number.isFinite(Number(error?.nextSpinAt))) payload.nextSpinAt = Number(error.nextSpinAt);
     if (Number.isFinite(Number(error?.remaining))) payload.remaining = Number(error.remaining);
@@ -78,4 +80,12 @@ export const wheelSpin = onRequest(endpointOptions, (request, response) =>
 
 export const wheelUnlock = onRequest(endpointOptions, (request, response) =>
   sendJson(request, response, (context) => wheelService.unlock(context)),
+);
+
+export const referralInitialize = onRequest(endpointOptions, (request, response) =>
+  sendJson(request, response, (context) => engagementService.initializeReferral(context)),
+);
+
+export const dailyStreakClaim = onRequest(endpointOptions, (request, response) =>
+  sendJson(request, response, (context) => engagementService.claimDailyStreak(context)),
 );
