@@ -326,10 +326,10 @@ async function readWinterEffects() {
     return normalizeWinterEffects();
   }
 }
-async function adventStatusPayload() {
+async function adventStatusPayload({ resolvedRole } = {}) {
   const config = await readAdventConfig();
   const uid = auth.currentUser?.uid || "";
-  const role = uid ? await getCurrentRole().catch(() => "user") : "";
+  const role = uid ? (resolvedRole === undefined ? await getCurrentRole().catch(() => "user") : resolvedRole) : "";
   const isAdmin = isAdminRole(role);
   let claims = [];
   if (uid) {
@@ -1000,6 +1000,28 @@ async function bootstrapPayload() {
     user: current ? toPublicUser(current) : null,
   };
 }
+async function liveSyncPayload() {
+  const firebaseUser = auth.currentUser;
+  const role = firebaseUser ? await getCurrentRole().catch(() => "user") : "";
+  const privileged = isPrivilegedRole(role);
+  const [store, current, winterEffects, adventStatus] = await Promise.all([
+    privileged ? getSeedOrPrivateStore() : readPublicStore(),
+    firebaseUser ? getUserRecord().catch(() => null) : Promise.resolve(null),
+    readWinterEffects(),
+    adventStatusPayload({ resolvedRole: role }),
+  ]);
+  const projection = privileged ? createPublicProjection(store) : store;
+  return {
+    success: true,
+    revision: Number(projection.revision || 0),
+    products: Array.isArray(projection.products) ? projection.products : [],
+    ranks: Array.isArray(projection.ranks) ? projection.ranks : [],
+    authenticated: Boolean(firebaseUser),
+    user: current ? toPublicUser(current) : null,
+    winterEffects,
+    adventStatus,
+  };
+}
 async function listReviews(maxItems = 50) {
   const snapshot = await getDocs(query(collection(db, "reviews"), where("status", "==", "approved"), limit(Math.max(1, Math.min(200, maxItems)))));
   return snapshot.docs.map((item) => ({ id: item.id, ...normalizeFirestoreValue(item.data()) })).sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
@@ -1604,6 +1626,7 @@ async function handleApi(input, init = {}) {
     const chatOrderResponse = await handleChatOrderApi(method, path, body);
     if (chatOrderResponse) return chatOrderResponse;
     if (method === "GET" && path === "/api/bootstrap") return apiResponse(await bootstrapPayload());
+    if (method === "GET" && path === "/api/live-sync") return apiResponse(await liveSyncPayload());
     if (method === "GET" && path === "/api/version") {
       const data = await readPublicStore();
       return apiResponse({ success: true, version: data.version || DEFAULT_SITE_VERSION });

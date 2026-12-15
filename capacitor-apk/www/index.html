@@ -174,12 +174,20 @@ body.holiday-snow-off .holiday-snow-cap{display:none!important}
 body.theme-dark .wheel-attempts-pill{background:linear-gradient(180deg,#fff 0%,#f6f2f2 100%)!important;color:#51121a!important}
 @media(max-width:360px){.wheel-action-bar{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important;gap:7px}.wheel-attempts-pill{padding-inline:6px;font-size:10.5px}.wheel-spin-button.btn{font-size:15px}}
 /* Fixed, safe-area-aware glass header for the standalone APK. */
-html body .site-header,html body .site-header.scrolled,html body.theme-light .site-header,html body.theme-light .site-header.scrolled{position:fixed!important;inset:0 0 auto!important;z-index:1000;width:100%;margin:0 auto;padding:calc(var(--safe-top) + 6px) 0 8px;pointer-events:none;background:rgba(8,8,11,.82)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.13)!important;box-shadow:0 10px 28px rgba(0,0,0,.24)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
-html body #spaNavWrap,html body.theme-light #spaNavWrap{border:1px solid rgba(255,255,255,.18)!important;border-radius:999px!important;background:rgba(255,255,255,.07)!important;box-shadow:0 6px 20px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+html body.theme-dark .site-header,html body.theme-dark .site-header.scrolled{position:fixed!important;inset:0 0 auto!important;z-index:1000;width:100%;margin:0 auto;padding:calc(var(--safe-top) + 6px) 0 8px;pointer-events:none;background:rgba(8,8,11,.82)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.13)!important;box-shadow:0 10px 28px rgba(0,0,0,.24)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
+html body.theme-dark #spaNavWrap,html body.theme-dark #spaNavWrap.liquid-glass{border:1px solid rgba(255,255,255,.18)!important;border-radius:999px!important;background:rgba(255,255,255,.07)!important;box-shadow:0 6px 20px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.12)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important}
 html body > main{padding-top:calc(var(--safe-top) + 78px)}
 @media(max-width:900px){html body > main{padding-top:calc(var(--safe-top) + 140px)}}
 @media(max-width:520px){html body > main{padding-top:calc(var(--safe-top) + 150px)}}
 @media(max-width:340px){html body > main{padding-top:calc(var(--safe-top) + 190px)}}
+</style>
+<style id="apk-glass-refresh-overrides">
+/* Light-mode fixed header glass: retain dark text/icons while replacing the old dark overlay. */
+html body.theme-light .site-header,html body.theme-light .site-header.scrolled{position:fixed!important;inset:0 0 auto!important;z-index:1000;width:100%;margin:0 auto;padding:calc(var(--safe-top) + 6px) 0 8px;pointer-events:none;background:rgba(255,255,255,.55)!important;backdrop-filter:blur(20px) saturate(180%)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.45)!important;box-shadow:0 10px 28px rgba(15,23,42,.08)!important}
+html body.theme-light #spaNavWrap,html body.theme-light #spaNavWrap.liquid-glass{background:rgba(255,255,255,.65)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border:1px solid rgba(255,255,255,.72)!important;box-shadow:0 6px 20px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.75)!important}
+html body.theme-light #spaNav .spa-nav-btn:not(.active){color:#1d1d1f!important}
+html body.theme-light #spaNav .spa-nav-btn:hover{color:#1d1d1f!important;background:rgba(0,0,0,.05)!important}
+html body .advent-modal-content>.ui-modal-head{background:rgba(255,255,255,.62)!important;backdrop-filter:blur(18px) saturate(160%)!important;-webkit-backdrop-filter:blur(18px) saturate(160%)!important;border-bottom:1px solid rgba(255,255,255,.55)!important}
 </style>
 </head>
 <body class="theme-dark glass-standard">
@@ -1975,7 +1983,7 @@ async function syncUserToServer(userData) {
     return null;
   }
 }
-function syncUserBalance(newBalance, delta = 0) {
+function syncUserBalance(newBalance, delta = 0, { renderProfile = true } = {}) {
   const value = Math.max(0, Math.round(Number(newBalance) || 0));
   const change = Math.round(Number(delta) || 0);
   const user = window.currentFirebaseUser;
@@ -2003,7 +2011,7 @@ function syncUserBalance(newBalance, delta = 0) {
       el.textContent = `${value} ₽`;
     });
   }
-  if (user && typeof renderProfileSection === "function") renderProfileSection();
+  if (renderProfile && user && typeof renderProfileSection === "function") renderProfileSection();
   if (typeof wheelStore === "object" && Array.isArray(wheelStore.items)) wheelStore.items.forEach(wheelExpirationTimer);
   return value;
 }
@@ -2350,8 +2358,7 @@ let holidaySnowFrame = 0,
   holidayExcavator = null,
   holidaySnowLastEvent = 0,
   holidaySnowVisibilityBound = false,
-  holidaySnowResizeBound = false,
-  holidaySnowPollTimer = 0;
+  holidaySnowResizeBound = false;
 const holidaySnowModes = ["Выкл", "Лёгкий", "Обычный", "Снегопад", "Метель"];
 function setHolidaySnow(enabled, save = true) {
   document.body.classList.toggle("holiday-snow-off", !enabled);
@@ -2603,30 +2610,38 @@ function startHolidaySnow() {
   holidaySnowResize();
   if (!holidaySnowFrame) holidaySnowFrame = requestAnimationFrame(drawHolidaySnow);
 }
+function applyWinterEffectsData(data, renderAdmin = false) {
+  const previousIntensity = holidaySnowIntensity;
+  const nextIntensity = Math.max(0, Math.min(4, Number(data?.intensity) || 0));
+  const eventId = Math.max(0, Number(data?.excavatorEventId) || 0);
+  holidaySnowIntensity = nextIntensity;
+  const newExcavatorEvent = eventId > holidaySnowLastEvent;
+  if (newExcavatorEvent) {
+    holidaySnowLastEvent = eventId;
+    holidaySnowStartSweep();
+  }
+  try {
+    localStorage.setItem("fedriko_winter_intensity", String(holidaySnowIntensity));
+  } catch (_) {}
+  if (holidaySnowIntensity === 0 && holidaySnowFrame && !holidayExcavator) {
+    cancelAnimationFrame(holidaySnowFrame);
+    holidaySnowFrame = 0;
+    const ctx = document.getElementById("holidaySnowCanvas")?.getContext("2d");
+    ctx?.clearRect(0, 0, holidaySnowWidth, holidaySnowHeight);
+  } else if (!document.body.classList.contains("holiday-snow-off") && (previousIntensity !== holidaySnowIntensity || newExcavatorEvent || !holidaySnowFrame)) {
+    startHolidaySnow();
+  }
+  if (renderAdmin) {
+    const select = document.getElementById("adminWinterIntensity");
+    if (select) select.value = String(holidaySnowIntensity);
+  }
+}
 async function loadWinterEffects(renderAdmin = true) {
   try {
     const response = await fetch("/api/winter-effects", { cache: "no-store" }),
       data = await response.json();
     if (!response.ok || !data.success) return;
-    holidaySnowIntensity = Math.max(0, Math.min(4, Number(data.intensity) || 0));
-    if (data.excavatorEventId && Number(data.excavatorEventId) > holidaySnowLastEvent) {
-      holidaySnowLastEvent = Number(data.excavatorEventId);
-      holidaySnowStartSweep();
-    }
-    try {
-      localStorage.setItem("fedriko_winter_intensity", String(holidaySnowIntensity));
-    } catch (_) {}
-    if (holidaySnowIntensity === 0 && holidaySnowFrame && !holidayExcavator) {
-      cancelAnimationFrame(holidaySnowFrame);
-      holidaySnowFrame = 0;
-      const ctx = document.getElementById("holidaySnowCanvas")?.getContext("2d");
-      ctx?.clearRect(0, 0, holidaySnowWidth, holidaySnowHeight);
-    } else if (!document.body.classList.contains("holiday-snow-off")) startHolidaySnow();
-    if (!holidaySnowPollTimer) holidaySnowPollTimer = setInterval(() => loadWinterEffects(false), 60000);
-    if (renderAdmin) {
-      const select = document.getElementById("adminWinterIntensity");
-      if (select) select.value = String(holidaySnowIntensity);
-    }
+    applyWinterEffectsData(data, renderAdmin);
   } catch (_) {
     try {
       const cachedValue = localStorage.getItem("fedriko_winter_intensity"),
@@ -8607,6 +8622,213 @@ function loadBootstrap() {
   bootstrapInFlight = pending;
   return pending;
 }
+const LIVE_SYNC_INTERVAL_MS = 3000;
+const LIVE_PROFILE_SNAPSHOT_FIELDS = [
+  "id", "accountId", "email", "name", "avatarUrl", "bio", "balance", "rank", "role", "blocked",
+  "accountIdChangedAt", "accountIdChangeHistory", "rankDiscount", "rankUsesLeft", "rankUnlimitedDiscount",
+  "rankExpiresAt", "rankQueue", "sellableRanks", "sellRate", "freeContentUsed", "freeSkinsUsed",
+  "freeAvatarsUsed", "freePackLastAt", "freeContentResetAt", "freeContentMonth",
+];
+let liveSyncPollTimer = 0;
+let liveSyncPollInFlight = false;
+let liveSyncPollInitialized = false;
+function stableJsonSnapshot(value) {
+  const sortKeys = (item) => {
+    if (Array.isArray(item)) return item.map(sortKeys);
+    if (item && typeof item === "object") {
+      const sorted = {};
+      Object.keys(item).sort().forEach((key) => { sorted[key] = sortKeys(item[key]); });
+      return sorted;
+    }
+    return item;
+  };
+  try { return JSON.stringify(sortKeys(value === undefined ? null : value)); }
+  catch (_) { return "null"; }
+}
+function livePollValueChanged(nextValue, previousValue) {
+  const nextSnapshot = stableJsonSnapshot(nextValue);
+  const previousSnapshot = stableJsonSnapshot(previousValue);
+  return nextSnapshot !== previousSnapshot;
+}
+function liveProfileSnapshot(user) {
+  if (!user) return null;
+  const snapshot = {};
+  LIVE_PROFILE_SNAPSHOT_FIELDS.forEach((field) => {
+    if (user[field] !== undefined) snapshot[field] = user[field];
+  });
+  return snapshot;
+}
+function liveSyncWouldOverwriteInput(root) {
+  const active = document.activeElement;
+  return Boolean(root && active && root.contains(active) && active.matches("input, textarea, select, [contenteditable='true']"));
+}
+function captureLiveUiPosition() {
+  return {
+    x: window.scrollX || 0,
+    y: window.scrollY || 0,
+    elements: [...document.querySelectorAll(".modal-overlay.active, .modal-content, #ranksGrid, #spaNavWrap, #adventCalendarGrid")].map((element) => ({
+      element,
+      x: element.scrollLeft,
+      y: element.scrollTop,
+    })),
+  };
+}
+function restoreLiveUiPosition(position) {
+  if (!position) return;
+  position.elements.forEach(({ element, x, y }) => {
+    if (!element.isConnected) return;
+    if (element.scrollLeft !== x) element.scrollLeft = x;
+    if (element.scrollTop !== y) element.scrollTop = y;
+  });
+  if ((window.scrollX || 0) !== position.x || (window.scrollY || 0) !== position.y) window.scrollTo(position.x, position.y);
+}
+function preserveLiveUiPosition(callback) {
+  const position = captureLiveUiPosition();
+  callback();
+  restoreLiveUiPosition(position);
+  requestAnimationFrame(() => restoreLiveUiPosition(position));
+}
+function applyPolledProducts(products) {
+  if (!Array.isArray(products)) return false;
+  const cached = Array.isArray(window.cachedProducts) ? window.cachedProducts : readStoreCache("products");
+  if (!livePollValueChanged(products, Array.isArray(cached) ? cached : null)) return false;
+  const grid = document.getElementById("productsGrid");
+  if (liveSyncWouldOverwriteInput(grid)) return false;
+  preserveLiveUiPosition(() => {
+    writeStoreCache("products", products);
+    applyProducts(products);
+    if (isSpaTabActive("catalog")) spaTabDirty.catalog = false;
+  });
+  return true;
+}
+function applyPolledRanks(ranks) {
+  if (!Array.isArray(ranks)) return false;
+  const cached = Array.isArray(window.cachedRanks) ? window.cachedRanks : readStoreCache("ranks");
+  if (!livePollValueChanged(ranks, Array.isArray(cached) ? cached : null)) return false;
+  const grid = document.getElementById("ranksGrid");
+  if (liveSyncWouldOverwriteInput(grid)) return false;
+  preserveLiveUiPosition(() => {
+    writeStoreCache("ranks", ranks);
+    applyRanksData(ranks);
+    if (isSpaTabActive("ranks")) spaTabDirty.ranks = false;
+  });
+  return true;
+}
+function applyPolledUser(user) {
+  if (!user || !user.id) return false;
+  const authUid = String(window.firebaseAuthInstance?.currentUser?.uid || "");
+  if (authUid && String(user.id) !== authUid) return false;
+  const current = window.currentFirebaseUser;
+  const sameUser = current && String(current.id || "") === String(user.id);
+  const previousSnapshot = liveProfileSnapshot(sameUser ? current : null);
+  const nextUser = { ...(sameUser ? current : {}), ...user };
+  const nextSnapshot = liveProfileSnapshot(nextUser);
+  if (!livePollValueChanged(nextSnapshot, previousSnapshot)) return false;
+  const previousBalance = sameUser ? Number(current.balance) || 0 : null;
+  const nextBalance = Number(nextUser.balance) || 0;
+  const previousWithoutBalance = previousSnapshot ? { ...previousSnapshot } : null;
+  const nextWithoutBalance = { ...nextSnapshot };
+  if (previousWithoutBalance) delete previousWithoutBalance.balance;
+  delete nextWithoutBalance.balance;
+  const profileFieldsChanged = !sameUser || stableJsonSnapshot(previousWithoutBalance) !== stableJsonSnapshot(nextWithoutBalance);
+  window.currentFirebaseUser = nextUser;
+  window.saveUserCache?.(nextUser);
+  if (previousBalance === null || previousBalance !== nextBalance) syncUserBalance(nextBalance, 0, { renderProfile: false });
+  if (profileFieldsChanged) preserveLiveUiPosition(() => renderUserProfile(nextUser));
+  return true;
+}
+function applyPolledWinterEffects(effects) {
+  if (!effects || typeof effects !== "object") return false;
+  const next = {
+    intensity: Math.max(0, Math.min(4, Number(effects.intensity) || 0)),
+    excavatorEventId: Math.max(0, Number(effects.excavatorEventId) || 0),
+  };
+  const previous = { intensity: holidaySnowIntensity, excavatorEventId: holidaySnowLastEvent };
+  if (!livePollValueChanged(next, previous)) return false;
+  applyWinterEffectsData(effects, false);
+  const select = document.getElementById("adminWinterIntensity");
+  if (select && document.activeElement !== select && !adminTouched.has("settings")) select.value = String(next.intensity);
+  return true;
+}
+function applyPolledAdventStatus(status) {
+  if (!status || !status.success) return false;
+  if (!livePollValueChanged(status, adventCalendarState)) return false;
+  adventCalendarState = status;
+  try { localStorage.setItem(adventCacheKey(), JSON.stringify(status)); } catch (_) {}
+  const modal = document.getElementById("adventCalendarModal");
+  if (modal && !modal.hidden && modal.classList.contains("active")) {
+    preserveLiveUiPosition(() => renderAdventCalendar(status));
+    const notice = document.getElementById("adventCalendarNotice");
+    if (notice) notice.textContent = status.testMode && window.currentFirebaseUser?.role === "admin"
+      ? "Тестовый режим активен только для администраторов."
+      : "Награды выдаются один раз в день календаря.";
+  }
+  applyPolledAdminAdventConfig(status.calendar);
+  return true;
+}
+function applyPolledAdminAdventConfig(config) {
+  const modal = document.getElementById("adminPanelModal");
+  if (!config || !modal || modal.hidden || !modal.classList.contains("active") || activeAdminView !== "settings" || adminTouched.has("settings")) return false;
+  const focused = document.activeElement;
+  if (focused && modal.contains(focused) && focused.matches("input, textarea, select, [contenteditable='true']")) return false;
+  if (stableJsonSnapshot(config) === stableJsonSnapshot(adminAdventDraft)) return false;
+  preserveLiveUiPosition(() => {
+    adminAdventDraft = config;
+    document.getElementById("adminAdventEnabled").checked = !!config.enabled;
+    document.getElementById("adminAdventTestMode").checked = !!config.testMode;
+    document.getElementById("adminAdventStartYear").value = Number(config.seasonStartYear) || 2026;
+    document.getElementById("adminAdventTimezone").value = config.timezone || "Europe/Samara";
+    renderAdminAdventDays(config.days || []);
+  });
+  const status = document.getElementById("adminAdventStatus");
+  if (status) status.textContent = "Настройки обновлены";
+  return true;
+}
+async function pollLiveSyncData() {
+  if (document.hidden || liveSyncPollInFlight || navigator.onLine === false) return;
+  liveSyncPollInFlight = true;
+  const requestUid = String(window.firebaseAuthInstance?.currentUser?.uid || "");
+  try {
+    const response = await fetch("/api/live-sync", { cache: "no-store" });
+    if (!response.ok) return;
+    const data = await response.json();
+    if (!data?.success || document.hidden) return;
+    if (Number.isFinite(Number(data.revision))) window.fedrikoConfigRevision = Number(data.revision);
+    const currentUid = String(window.firebaseAuthInstance?.currentUser?.uid || "");
+    if (currentUid !== requestUid) return;
+    if (data.authenticated && (!requestUid || (data.user?.id && String(data.user.id) !== requestUid))) return;
+    if (!data.authenticated && requestUid) return;
+    if (Array.isArray(data.products)) applyPolledProducts(data.products);
+    if (Array.isArray(data.ranks)) applyPolledRanks(data.ranks);
+    if (data.authenticated && data.user) applyPolledUser(data.user);
+    if (data.winterEffects) applyPolledWinterEffects(data.winterEffects);
+    if (data.adventStatus) applyPolledAdventStatus(data.adventStatus);
+  } catch (_) {
+  } finally {
+    liveSyncPollInFlight = false;
+  }
+}
+function stopLiveSyncPolling() {
+  if (!liveSyncPollTimer) return;
+  clearInterval(liveSyncPollTimer);
+  liveSyncPollTimer = 0;
+}
+function startLiveSyncPolling() {
+  if (document.hidden || liveSyncPollTimer) return;
+  liveSyncPollTimer = window.setInterval(pollLiveSyncData, LIVE_SYNC_INTERVAL_MS);
+}
+function initLiveSyncPolling() {
+  if (liveSyncPollInitialized) return;
+  liveSyncPollInitialized = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopLiveSyncPolling();
+    else {
+      pollLiveSyncData();
+      startLiveSyncPolling();
+    }
+  });
+  startLiveSyncPolling();
+}
 function scheduleAfterFirstFrame(callback) {
   requestAnimationFrame(() => setTimeout(callback, 0));
 }
@@ -8629,6 +8851,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   };
   window.queueInitialBootstrap(false);
+  initLiveSyncPolling();
   scheduleAfterFirstFrame(() => {
     initAppVersion();
     initNotificationsUI();
@@ -8959,10 +9182,12 @@ let productsReqId = 0;
 function populateReviewPurchaseSelect(products) {
   const select = document.getElementById("reviewPurchaseSelect");
   if (!select || !products) return;
+  const selectedValue = select.value;
   select.innerHTML = products
     .filter((p) => !p.hidden)
     .map((p) => `<option value="${escapeHtml(p.title)}">${escapeHtml(p.title)}</option>`)
     .join("");
+  if ([...select.options].some((option) => option.value === selectedValue)) select.value = selectedValue;
 }
 async function ensureProductsDataOnly() {
   if (window.cachedProducts) {
