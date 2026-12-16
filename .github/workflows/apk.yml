@@ -66,6 +66,9 @@ jobs:
       - name: Check app update and notification contract
         run: npm run test:app-update-contract
 
+      - name: Check reported mobile UI bug fixes
+        run: npm run test:bugfix-contract
+
       - name: Test Firestore security rules in the emulator
         run: |
           if npm run test:firestore-rules > /tmp/firestore-rules.log 2>&1; then

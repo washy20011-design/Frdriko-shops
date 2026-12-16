@@ -414,6 +414,11 @@ body.theme-light :is(.skeleton-title,.skeleton-visual,.skeleton-visual i,.skelet
 @media(max-width:480px){.bundle-builder-heading{display:block}.bundle-discount-chip{display:inline-flex;margin-top:10px}.bundle-item-row{grid-template-columns:minmax(0,1fr) 76px;gap:8px;padding:10px}.bundle-builder-summary{grid-template-columns:1fr}.bundle-summary-prices{align-items:flex-start}.bundle-submit{grid-column:auto}.daily-streak-card,.referral-program-card{padding:13px}.streak-day{min-height:62px;padding:6px 5px}.streak-day strong{font-size:.59rem}.referral-code-row{align-items:flex-start;flex-direction:column}.profile-engagement-copy{align-self:flex-start}.referral-payout-line{gap:3px}.referral-payout-step{padding:5px 4px;font-size:.56rem}}
 @media(prefers-reduced-motion:reduce){:is(.skeleton-title,.skeleton-visual,.skeleton-visual i,.skeleton-visual span,.skeleton-review-tag,.skeleton-review-author i,.skeleton-review-author span,.skeleton-review-stars,.skeleton-review-line){animation:none!important} .bundle-submit{transition:none!important}}
 body[data-graphics-mode="eco"] :is(.skeleton-title,.skeleton-visual,.skeleton-visual i,.skeleton-visual span,.skeleton-review-tag,.skeleton-review-author i,.skeleton-review-author span,.skeleton-review-stars,.skeleton-review-line){animation:none!important}
+#tabRegisterBtn:not(.active){border-color:rgba(71,85,105,.24);background:#f8fafc;color:#1e293b}
+#tabRegisterBtn:not(.active):hover{background:#fff;color:#0f172a}
+.auth-forgot-password{display:inline-flex;align-items:center;min-height:27px;padding:3px 10px;border-radius:999px;background:#f8fafc;color:#475569!important;font-size:.8rem;font-weight:700;text-decoration:underline}
+.auth-forgot-password:hover{background:#fff;color:#1e293b!important}
+#adChatBtn{color:#dc2626!important}
 </style>
 </head>
 <body class="theme-dark glass-standard">
@@ -1096,20 +1101,20 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
       </div>
       <div id="authFormError" class="auth-form-error" role="alert" aria-live="assertive" hidden></div>
       <div id="loginPanel" class="auth-panel active">
-        <form id="emailLoginForm" onsubmit="loginWithEmail(event)">
+        <form id="emailLoginForm" onsubmit="event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();return handleAuthFormSubmit(event)">
           <div class="form-group" style="margin-bottom: 12px;"><label style="font-size: 0.85rem;">Email или ID аккаунта:</label><input type="text" id="authEmailInput" class="form-input" placeholder="name@example.com или F12AB34CD" autocomplete="username" required></div>
           <div class="form-group" style="margin-bottom: 16px;"><label style="font-size: 0.85rem;">Пароль:</label><input type="password" id="authPasswordInput" class="form-input" placeholder="Введите пароль" autocomplete="current-password" required></div>
-          <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 0.95rem;">Войти в аккаунт</button>
-          <div style="text-align:center; margin-top: 10px;"><a href="#" onclick="event.preventDefault();sendPasswordResetPrompt()" style="font-size:0.8rem; color:var(--text-muted); text-decoration:underline;">Забыли пароль?</a></div>
+          <button type="submit" class="btn" onclick="event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();return handleAuthSubmitClick(event)" style="width: 100%; padding: 12px; font-size: 0.95rem;">Войти в аккаунт</button>
+          <div style="text-align:center; margin-top: 10px;"><a href="#" class="auth-forgot-password" onclick="event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();sendPasswordResetPrompt()">Забыли пароль?</a></div>
         </form>
       </div>
       <div id="registerPanel" class="auth-panel">
-        <form id="registerForm" onsubmit="registerWithEmail(event)">
+        <form id="registerForm" onsubmit="event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();return handleAuthFormSubmit(event)">
           <div class="form-group" style="margin-bottom: 10px;"><label style="font-size: 0.85rem;">Ваше имя / ник в Minecraft:</label><input type="text" id="regNameInput" class="form-input" placeholder="Steve_Pro" required></div>
           <div class="form-group" style="margin-bottom: 10px;"><label style="font-size: 0.85rem;">Электронная почта (Email):</label><input type="email" id="regEmailInput" class="form-input" placeholder="name@example.com" autocomplete="email" required></div>
           <div class="form-group" style="margin-bottom: 10px;"><label style="font-size: 0.85rem;">Код друга <span style="color:var(--text-muted);font-weight:500;">(необязательно)</span>:</label><input type="text" id="registerReferralCode" class="form-input" placeholder="FED-ABC234" autocomplete="off" autocapitalize="characters" maxlength="10" pattern="FED-[A-Za-z0-9]{6}" title="Код должен быть в формате FED-XXXXXX"></div>
           <div class="form-group" style="margin-bottom: 16px;"><label style="font-size: 0.85rem;">Придумайте пароль:</label><input type="password" id="regPasswordInput" class="form-input" placeholder="Минимум 6 символов" autocomplete="new-password" required minlength="6"></div>
-          <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 0.95rem;">Зарегистрироваться</button>
+          <button type="submit" class="btn" onclick="event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();return handleAuthSubmitClick(event)" style="width: 100%; padding: 12px; font-size: 0.95rem;">Зарегистрироваться</button>
         </form>
       </div>
     </div>
@@ -2015,6 +2020,11 @@ function isAndroidNativeApp() {
     return false;
   }
 }
+function isPackagedAndroidUi() {
+  if (!isAndroidNativeApp()) return false;
+  const hostname = String(window.location.hostname || "").toLowerCase();
+  return hostname === "localhost" || hostname === "127.0.0.1";
+}
 function getNativePlugin(name) {
   return window.Capacitor?.Plugins?.[name] || null;
 }
@@ -2064,6 +2074,11 @@ function ensureWebUpdateBanner() {
   button.textContent = "Обновить";
   Object.assign(button.style, { border: 0, borderRadius: "999px", padding: "9px 15px", background: "#e62e2d", color: "#fff", font: "800 12px system-ui,sans-serif", cursor: "pointer", flex: "0 0 auto" });
   button.addEventListener("click", async () => {
+    if (isPackagedAndroidUi()) {
+      hideWebUpdateBanner();
+      showAppNotice?.("Встроенный интерфейс обновляется вместе с APK. Установите новую версию приложения.", { type: "info" });
+      return;
+    }
     button.disabled = true;
     button.textContent = "Обновляем…";
     try {
@@ -2401,7 +2416,7 @@ async function checkAppVersion() {
     };
     const localWebVersion = normalizeVersion(document.querySelector('meta[name="application-version"]')?.content || APP_BUILD_VERSION);
     displayedVersion = localWebVersion || APP_BUILD_VERSION;
-    const webIsNewer = compareVersionStrings(latestAppVersionConfig.webVersion, localWebVersion) > 0;
+    const webIsNewer = !isPackagedAndroidUi() && compareVersionStrings(latestAppVersionConfig.webVersion, localWebVersion) > 0;
     if (webIsNewer) showWebUpdateBanner(latestAppVersionConfig.webVersion);
     else hideWebUpdateBanner();
     if (isAndroidNativeApp()) {
@@ -5489,12 +5504,27 @@ function showProductSkeletons() {
   grid.setAttribute("aria-label", "Загрузка каталога");
   grid.innerHTML = productSkeletonMarkup();
 }
+function showReviewsEmptyState() {
+  clearReviewSkeletonFallback();
+  const container = document.getElementById("reviewsContainer");
+  if (!container) return;
+  container.setAttribute("aria-busy", "false");
+  container.removeAttribute("aria-label");
+  container.innerHTML = '<div class="no-reviews-msg">Отзывов пока нет. Вы можете оставить первый отзыв после покупки!</div>';
+  const more = document.getElementById("reviewsMoreWrap");
+  if (more) more.hidden = true;
+}
 function showReviewSkeletons() {
   const container = document.getElementById("reviewsContainer");
   if (!container) return;
+  clearReviewSkeletonFallback();
   container.setAttribute("aria-busy", "true");
   container.setAttribute("aria-label", "Загрузка отзывов");
   container.innerHTML = reviewSkeletonMarkup();
+  reviewSkeletonFallbackTimer = window.setTimeout(() => {
+    reviewSkeletonFallbackTimer = 0;
+    if (container.querySelector(".review-card-skeleton")) showReviewsEmptyState();
+  }, REVIEW_REQUEST_TIMEOUT_MS);
 }
 function showProductsLoadError() {
   const grid = document.getElementById("productsGrid");
@@ -5504,6 +5534,7 @@ function showProductsLoadError() {
   grid.innerHTML = '<div class="no-reviews-msg" style="grid-column:1/-1;">Не удалось загрузить каталог. Обновите страницу.</div>';
 }
 function showReviewsLoadError() {
+  clearReviewSkeletonFallback();
   const container = document.getElementById("reviewsContainer");
   const more = document.getElementById("reviewsMoreWrap");
   if (!container) return;
@@ -5795,8 +5826,13 @@ function reviewCardHtml(rev, canDelete) {
   </div>`;
 }
 async function fetchReviews(limit) {
-  const res = await fetch(`/api/reviews?limit=${limit}`);
-  return res.json();
+  const request = (async () => {
+    const res = await fetch(`/api/reviews?limit=${limit}`);
+    const data = await res.json();
+    if (!res.ok || !data?.success) throw new Error(data?.error || "Не удалось загрузить отзывы.");
+    return data;
+  })();
+  return withRequestTimeout(request, REVIEW_REQUEST_TIMEOUT_MS, "Загрузка отзывов заняла слишком много времени.");
 }
 async function loadServerReviews() {
   if (!isSpaTabActive("catalog")) {
@@ -5811,7 +5847,8 @@ async function loadServerReviews() {
     renderReviewsPreview({ reviews: data.reviews || [], total: data.total || 0 });
   } catch (e) {
     console.error("Ошибка отзывов:", e);
-    showReviewsLoadError();
+    if (e?.name === "TimeoutError") renderReviewsPreview({ reviews: [], total: 0 });
+    else showReviewsLoadError();
   }
 }
 async function openReviewsOverlay() {
@@ -5826,7 +5863,10 @@ async function openReviewsOverlay() {
     document.getElementById("reviewsOverlaySub").textContent =
       data.total > reviews.length ? `Последние ${reviews.length} из ${data.total}` : `Всего отзывов: ${data.total}`;
   } catch (e) {
-    list.innerHTML = '<div class="no-reviews-msg">Не удалось загрузить отзывы.</div>';
+    if (e?.name === "TimeoutError") {
+      list.innerHTML = '<div class="no-reviews-msg">Отзывов пока нет.</div>';
+      document.getElementById("reviewsOverlaySub").textContent = "Всего отзывов: 0";
+    } else list.innerHTML = '<div class="no-reviews-msg">Не удалось загрузить отзывы.</div>';
   }
 }
 function closeReviewsOverlay() {
@@ -5933,6 +5973,32 @@ function setRating(r) {
     if (!s.innerHTML.trim()) s.innerHTML = iconSvg("star");
     s.classList.toggle("active", idx < r);
   });
+}
+function handleAuthFormSubmit(event) {
+  const form = event?.currentTarget || event?.target;
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  event?.stopImmediatePropagation?.();
+  if (!form || !["emailLoginForm", "registerForm"].includes(form.id)) return false;
+  const submit = form.id === "emailLoginForm" ? window.loginWithEmail : window.registerWithEmail;
+  if (typeof submit === "function") void submit(event);
+  else {
+    const error = document.getElementById("authFormError");
+    if (error) { error.textContent = "Форма авторизации пока загружается. Попробуйте ещё раз."; error.hidden = false; }
+  }
+  return false;
+}
+function handleAuthSubmitClick(event) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  event?.stopImmediatePropagation?.();
+  const button = event?.currentTarget || event?.target;
+  const form = button?.form || button?.closest?.("form");
+  if (!form || !["emailLoginForm", "registerForm"].includes(form.id)) return false;
+  if (typeof form.reportValidity === "function" && !form.reportValidity()) return false;
+  if (typeof form.requestSubmit === "function") form.requestSubmit(button);
+  else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  return false;
 }
 function prefillRegistrationReferralCode() {
   const input = document.getElementById("registerReferralCode");
@@ -8429,6 +8495,23 @@ function escapeHtml(text) {
   });
 }
 const STORE_CACHE_PREFIX = "fedriko_store_cache_";
+const REVIEW_REQUEST_TIMEOUT_MS = 5000;
+let reviewSkeletonFallbackTimer = 0;
+function withRequestTimeout(promise, timeoutMs, message) {
+  let timer = 0;
+  const timeout = new Promise((_, reject) => {
+    timer = window.setTimeout(() => {
+      const error = new Error(message);
+      error.name = "TimeoutError";
+      reject(error);
+    }, timeoutMs);
+  });
+  return Promise.race([promise, timeout]).finally(() => window.clearTimeout(timer));
+}
+function clearReviewSkeletonFallback() {
+  if (reviewSkeletonFallbackTimer) window.clearTimeout(reviewSkeletonFallbackTimer);
+  reviewSkeletonFallbackTimer = 0;
+}
 function readStoreCache(name) {
   try {
     return JSON.parse(sessionStorage.getItem(STORE_CACHE_PREFIX + name) || "null");
@@ -8445,17 +8528,32 @@ async function fetchWithCache(name, url, pick, apply) {
   const cached = readStoreCache(name);
   if (cached !== null) apply(cached);
   try {
-    const res = await fetch(url);
-    const data = await res.json();
-    if (!res.ok || !data?.success) throw new Error(data?.error || `Не удалось загрузить раздел ${name}.`);
-    const value = pick(data);
+    const request = (async () => {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!res.ok || !data?.success) throw new Error(data?.error || `Не удалось загрузить раздел ${name}.`);
+      return pick(data);
+    })();
+    const value = name === "reviews"
+      ? await withRequestTimeout(request, REVIEW_REQUEST_TIMEOUT_MS, "Загрузка отзывов заняла слишком много времени.")
+      : await request;
     if (value !== undefined && value !== null) {
       writeStoreCache(name, value);
       apply(value);
+      return value;
+    }
+    if (name === "reviews") {
+      const emptyReviews = { reviews: [], total: 0 };
+      writeStoreCache(name, emptyReviews);
+      apply(emptyReviews);
+      return emptyReviews;
     }
     return value;
   } catch (e) {
-    if (cached === null) apply(null);
+    if (cached === null) {
+      if (name === "reviews" && e?.name === "TimeoutError") apply({ reviews: [], total: 0 });
+      else apply(null);
+    }
     return undefined;
   }
 }
@@ -8632,12 +8730,7 @@ function applyNavTabsConfig(rawTabs = currentSiteSettings?.nav_tabs, options = {
         btn.dataset.navCustomKey = key;
         btn.onclick = () => {
           const url = (cfg.url || "/").trim();
-          if (/^https?:\/\//i.test(url)) {
-            window.open(url, "_blank", "noopener");
-          } else {
-            const route = parseSpaLocation(url.startsWith("/") ? url : `/${url}`);
-            navigateToSpaRoute(route, null, { push: true });
-          }
+          if (!navigateInternalFedrikoUrl(url)) window.open(url, "_blank", "noopener");
         };
       }
       if (!btn) return;
@@ -8745,6 +8838,39 @@ function buildSpaPath(tab, sub = null, customPath = null) {
   if (tab === "admin") return sub ? `/admin/${encodeURIComponent(sub)}` : "/admin";
   return "/";
 }
+function isSpaNavigationPath(pathname) {
+  const path = String(pathname || "/").replace(/\/+$/, "") || "/";
+  return ["/", "/showcase", "/catalog", "/support", "/ranks", "/wheel", "/chats", "/reviews", "/profile", "/admin"].includes(path)
+    || /^\/(?:profile|admin)\/[^/]+$/.test(path);
+}
+function navigateInternalFedrikoUrl(value) {
+  let destination;
+  try { destination = new URL(value, window.location.href); } catch (_) { return false; }
+  const localOrigin = window.location.origin,
+    hostedOrigin = new URL(APP_HOSTING_ORIGIN).origin;
+  if (destination.origin !== localOrigin && destination.origin !== hostedOrigin) return false;
+  navigateToSpaRoute(parseSpaLocation(destination.pathname), null, { push: true });
+  return true;
+}
+function handleInternalAnchorClick(event) {
+  if (event.defaultPrevented || event.button !== 0) return;
+  const anchor = event.target?.closest?.("a[href]");
+  if (!anchor || anchor.hasAttribute("download")) return;
+  let destination;
+  try { destination = new URL(anchor.href, window.location.href); } catch (_) { return; }
+  const localOrigin = window.location.origin,
+    hostedOrigin = new URL(APP_HOSTING_ORIGIN).origin,
+    isLocal = destination.origin === localOrigin,
+    isHostedApp = destination.origin === hostedOrigin,
+    opensNewContext = String(anchor.target || "").toLowerCase() === "_blank";
+  if (!isLocal && !isHostedApp) return;
+  if (isLocal && !opensNewContext && isSpaNavigationPath(destination.pathname)) {
+    if (destination.pathname === window.location.pathname && destination.hash) return;
+  } else if (isLocal && !opensNewContext) return;
+  event.preventDefault();
+  event.stopPropagation();
+  navigateToSpaRoute(parseSpaLocation(destination.pathname), null, { push: true });
+}
 function revealPendingSpaAnchor() {
   if (!pendingSpaAnchor) return;
   const target = document.getElementById(pendingSpaAnchor);
@@ -8827,11 +8953,11 @@ function ensureRanksTabLoaded() {
 }
 async function ensureReviewsTabLoaded() {
   if (!window.cachedProducts) {
-    await ensureProductsDataOnly();
+    void ensureProductsDataOnly().then((products) => populateReviewPurchaseSelect(products));
   } else {
     populateReviewPurchaseSelect(window.cachedProducts);
   }
-  updateReviewLockState();
+  void updateReviewLockState();
   if (spaTabDirty.reviews || !$id("reviewsContainer")?.children.length || $id("reviewsContainer")?.querySelector(".review-card-skeleton")) {
     spaTabDirty.reviews = false;
     fetchWithCache(
@@ -9402,20 +9528,21 @@ async function renderReviewsPreview({ reviews, total }) {
     return;
   }
   const container = document.getElementById("reviewsContainer");
-  const more = document.getElementById("reviewsMoreWrap");
   if (!container) return;
-  container.setAttribute("aria-busy", "false");
-  container.removeAttribute("aria-label");
-  reviews = reviews || [];
+  clearReviewSkeletonFallback();
+  reviews = Array.isArray(reviews) ? reviews : [];
   if (reviews.length === 0) {
-    container.innerHTML = '<div class="no-reviews-msg">Отзывов пока нет. Вы можете оставить первый отзыв после покупки!</div>';
-    more.hidden = true;
+    showReviewsEmptyState();
     return;
   }
+  const more = document.getElementById("reviewsMoreWrap");
+  container.setAttribute("aria-busy", "false");
+  container.removeAttribute("aria-label");
   const canDelete = isAdmin() || isCreator();
   container.innerHTML = reviews.map((rev) => reviewCardHtml(rev, canDelete)).join("");
-  more.hidden = false;
-  document.getElementById("reviewsMoreBtn").textContent = `Смотреть все отзывы (${total})`;
+  if (more) more.hidden = false;
+  const moreButton = document.getElementById("reviewsMoreBtn");
+  if (moreButton) moreButton.textContent = `Смотреть все отзывы (${total})`;
 }
 const BOOTSTRAP_CACHE_KEY = "fedriko_bootstrap_cache_v1";
 function applyBootstrapData(data, { fromCache = false, initialCache = false } = {}) {
@@ -9451,12 +9578,15 @@ function applyBootstrapData(data, { fromCache = false, initialCache = false } = 
     applyNavTabsConfig(data.settings.nav_tabs, { fromSettingsLoad: true });
   }
   if (Array.isArray(data.wheels)) {
-    const guestOrCached = !data.authenticated || fromCache;
+    const authUid = String(window.firebaseAuthInstance?.currentUser?.uid || ""),
+      guestOrCached = !data.authenticated || fromCache;
+    wheelStore.authenticated = Boolean(!fromCache && data.authenticated && authUid && String(data.user?.id || "") === authUid);
+    wheelStore.ready = !fromCache && (!authUid || wheelStore.authenticated);
     wheelStore.items = data.wheels.map((w) => {
       const currentState = wheelStore.states[String(w.id)],
         preservedNext = Number(currentState?.nextSpinAt || 0);
       const nextSpinAt = guestOrCached && preservedNext > Date.now() ? preservedNext : guestOrCached ? 0 : Number(w.nextSpinAt || 0);
-      return { ...w, myPromoSpins: fromCache ? 0 : w.myPromoSpins, myBonusSpins: fromCache ? 0 : w.myBonusSpins, spinUnavailable: fromCache || w.spinUnavailable !== false, nextSpinAt };
+      return { ...w, myPromoSpins: fromCache ? 0 : w.myPromoSpins, myBonusSpins: fromCache ? 0 : w.myBonusSpins, nextSpinAt };
     });
     renderWheels();
     paintWheelBackgrounds();
@@ -9464,8 +9594,7 @@ function applyBootstrapData(data, { fromCache = false, initialCache = false } = 
     window.bootstrapWheelsAuthenticated = !!data.authenticated && !fromCache;
   }
   if (Array.isArray(data.reviews)) {
-    if (initialCache && data.reviews.length === 0) showReviewSkeletons();
-    else renderReviewsPreview({ reviews: data.reviews, total: Number(data.reviewsTotal) || data.reviews.length });
+    renderReviewsPreview({ reviews: data.reviews, total: Number(data.reviewsTotal) || data.reviews.length });
   }
   if (data.version) {
     applyAppVersion(data.version);
@@ -9486,6 +9615,7 @@ function bootstrapCacheShape(data) {
     delete w.myPromoSpins;
     delete w.myBonusSpins;
     delete w.nextSpinAt;
+    delete w.spinUnavailable;
     return w;
   });
   return safe;
@@ -9894,6 +10024,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initSectionReveals();
   initSafeSpaSwipe();
   const initialBootstrap = hydrateBootstrapCache();
+  if ($id("reviewsContainer")?.querySelector(".review-card-skeleton")) showReviewSkeletons();
   window.bootstrapLoading = false;
   window.queueInitialBootstrap = (force = false) => {
     if (window.bootstrapRequestScheduled || (!force && window.bootstrapNetworkLoaded)) return;
@@ -9912,6 +10043,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initNotificationsUI();
   });
   // The APK uses packaged assets; no service worker or remote Python server is required.
+  document.addEventListener("click", handleInternalAnchorClick);
   const initialRoute = parseSpaLocation(window.location.pathname);
   navigateToSpaRoute(initialRoute, null, { push: false, replace: true, keepScroll: true, isInitial: true });
   window.addEventListener("focus", () => {
@@ -10506,9 +10638,13 @@ async function loadProductsFromServer() {
 })();
 </script>
 
-<script>const wheelStore = { items: [], accountKey: null, states: Object.create(null) };
+<script>const wheelStore = { items: [], accountKey: null, states: Object.create(null), ready: false, authenticated: false };
 function wheelAccountId() {
-  return String(window.currentFirebaseUser?.id || window.currentFirebaseUser?.accountId || window.firebaseAuthInstance?.currentUser?.uid || "anonymous");
+  return String(window.firebaseAuthInstance?.currentUser?.uid || window.currentFirebaseUser?.id || window.currentFirebaseUser?.accountId || "anonymous");
+}
+function wheelHasAuthenticatedProfile() {
+  const uid = String(window.firebaseAuthInstance?.currentUser?.uid || "");
+  return Boolean(uid && wheelStore.ready && wheelStore.authenticated && String(window.currentFirebaseUser?.id || "") === uid);
 }
 function queueWheelDraw() {
   requestAnimationFrame(() =>
@@ -10555,7 +10691,7 @@ async function wheelAuthorizedFetch(url, options = {}) {
 const wheelImageCache = new Map();
 function wheelState(wheel) {
   if (!wheelStore.states[wheel.id])
-    wheelStore.states[wheel.id] = { rotation: 0, spinning: false, nextSpinAt: Number(wheel.nextSpinAt || 0), frameId: 0, timer: null, quantity: 1 };
+    wheelStore.states[wheel.id] = { rotation: 0, spinning: false, checking: false, nextSpinAt: Number(wheel.nextSpinAt || 0), frameId: 0, timer: null, quantity: 1 };
   return wheelStore.states[wheel.id];
 }
 function wheelCard(wheelId) {
@@ -11410,7 +11546,10 @@ function wheelExpirationTimer(wheel) {
   if (!box || !button) return;
   const now = Date.now(),
     expired = wheel.durationType === "temporary" && wheel.expiresAt && now >= Number(wheel.expiresAt),
-    unavailable = wheel.spinUnavailable !== false,
+    hasFirebaseUser = Boolean(window.firebaseAuthInstance?.currentUser?.uid),
+    signedIn = wheelHasAuthenticatedProfile(),
+    checking = hasFirebaseUser && (!signedIn || state.checking),
+    blocked = signedIn && (window.currentFirebaseUser?.blocked === true || String(window.currentFirebaseUser?.role || "").toLowerCase() === "banned"),
     cooling = state.nextSpinAt > now;
   const quantity = wheelSelectedCount(wheel, card),
     price = Math.max(0, Math.round(Number(wheel.price ?? wheel.paidCost ?? 0))),
@@ -11419,11 +11558,11 @@ function wheelExpirationTimer(wheel) {
     remainingBonus = Math.max(0, Number(wheel.myBonusSpins) || 0),
     availablePaid = price > 0 ? Math.floor(balance / price) : 0,
     availablePaidAndBonus = availablePaid + remainingBonus,
-    signedIn = Boolean(window.currentFirebaseUser || window.firebaseAuthInstance?.currentUser),
     freeBonusAvailable = wheel.accessMode === "free" && signedIn && remainingBonus > 0,
     availableFree = signedIn ? (cooling ? 0 : 1) + (freeBonusAvailable ? remainingBonus : 0) : 0;
-  const available =
-    wheel.accessMode === "promo"
+  const available = !signedIn
+    ? 0
+    : wheel.accessMode === "promo"
       ? remainingPromo
       : wheel.accessMode === "paid"
         ? availablePaidAndBonus
@@ -11433,13 +11572,17 @@ function wheelExpirationTimer(wheel) {
   if (box) {
     box.textContent = expired
       ? "Событие завершено"
-      : unavailable
-        ? "Вращение временно недоступно"
-        : cooling
-          ? freeBonusAvailable
-            ? `Бонусный прокрут доступен · обычное через ${wheelTimeLeft(state.nextSpinAt - now)}`
-            : `Повторить через ${wheelTimeLeft(state.nextSpinAt - now)}`
-          : "";
+      : blocked
+        ? "Аккаунт заблокирован"
+        : !hasFirebaseUser
+          ? "Войдите в аккаунт, чтобы вращать"
+          : checking
+            ? "Проверяем баланс и оставшиеся попытки…"
+            : cooling
+              ? freeBonusAvailable
+                ? `Бонусный прокрут доступен · обычное через ${wheelTimeLeft(state.nextSpinAt - now)}`
+                : `Повторить через ${wheelTimeLeft(state.nextSpinAt - now)}`
+              : "";
   }
   const status = card.querySelector("[data-wheel-qty-status]");
   if (status) {
@@ -11451,25 +11594,32 @@ function wheelExpirationTimer(wheel) {
         : "";
     status.hidden = !status.textContent;
   }
-  button.disabled = !!expired || unavailable || (cooling && !freeBonusAvailable) || state.spinning || insufficient || insufficientPromo || available < 1;
+  const verifiedState = signedIn && !checking;
+  button.disabled = !!expired || blocked || state.spinning || state.checking || (verifiedState && ((cooling && !freeBonusAvailable) || insufficient || insufficientPromo || available < 1));
   const sign = card.querySelector("[data-wheel-sign-count]");
   if (sign) {
     sign.textContent = expired
       ? "Событие завершено"
-      : unavailable
-        ? "Вращение временно недоступно"
-        : cooling
-          ? freeBonusAvailable
-            ? `Вам доступно ${remainingBonus} бонусных ${wheelSpinWord(remainingBonus)}`
-            : "Нет доступных вращений"
-          : available
-            ? `Вам доступно ${available} ${wheelSpinWord(available)}`
-            : "Нет доступных вращений";
+      : blocked
+        ? "Аккаунт заблокирован"
+        : !hasFirebaseUser
+          ? "Войдите, чтобы увидеть доступные вращения"
+          : checking
+            ? "Проверяем доступные вращения"
+            : cooling
+              ? freeBonusAvailable
+                ? `Вам доступно ${remainingBonus} бонусных ${wheelSpinWord(remainingBonus)}`
+                : "Нет доступных вращений"
+              : available
+                ? `Вам доступно ${available} ${wheelSpinWord(available)}`
+                : "Нет доступных вращений";
     sign.setAttribute("aria-label", sign.textContent);
   }
-  if (unavailable) {
-    button.textContent = "ВРЕМЕННО НЕДОСТУПНО";
-  } else if (wheel.accessMode === "paid") {
+  if (expired) button.textContent = "СОБЫТИЕ ЗАВЕРШЕНО";
+  else if (blocked) button.textContent = "АККАУНТ ЗАБЛОКИРОВАН";
+  else if (!hasFirebaseUser) button.textContent = "ВОЙТИ ДЛЯ ВРАЩЕНИЯ";
+  else if (checking) button.textContent = state.checking ? "ПРОВЕРЯЕМ…" : "ПРОВЕРИТЬ ПОПЫТКИ";
+  else if (wheel.accessMode === "paid") {
     const bonusUsed = Math.min(quantity, remainingBonus),
       formatted = new Intl.NumberFormat("ru-RU").format(price * Math.max(0, quantity - bonusUsed));
     button.textContent =
@@ -11487,7 +11637,7 @@ function updateWheelControls(wheel) {
   const card = wheelCard(wheel.id);
   if (!card) return;
   const unlock = card.querySelector("[data-wheel-unlock]");
-  if (unlock) unlock.hidden = wheel.accessMode !== "promo" || wheel.spinUnavailable !== false;
+  if (unlock) unlock.hidden = wheel.accessMode !== "promo" || !wheelHasAuthenticatedProfile();
   const state = wheelState(wheel);
   state.nextSpinAt = Number(wheel.nextSpinAt || state.nextSpinAt || 0);
   wheelExpirationTimer(wheel);
@@ -11613,17 +11763,33 @@ async function loadWheels() {
     if (wheelStore.accountKey !== account) {
       stopWheelStates();
       wheelStore.accountKey = account;
+      wheelStore.ready = false;
+      wheelStore.authenticated = false;
     }
     const res = await fetch("/api/wheel", { headers: await wheelAuthHeaders(), cache: "no-store" }),
       data = await res.json();
-    if (!res.ok || data.success === false) throw new Error(data.error || "Не удалось загрузить колёса");
+    if (!res.ok || !data?.success) throw new Error(data?.error || "Не удалось загрузить колёса");
+    if (wheelAccountId() !== account) return false;
+    const authUid = String(window.firebaseAuthInstance?.currentUser?.uid || ""),
+      authenticated = Boolean(data.authenticated === true && authUid && String(data.user?.id || "") === authUid);
+    wheelStore.authenticated = authenticated;
+    wheelStore.ready = !authUid || authenticated;
+    if (authenticated && data.user) {
+      const current = window.currentFirebaseUser,
+        profile = current?.id === authUid ? { ...current, ...data.user } : { ...data.user };
+      window.currentFirebaseUser = profile;
+      window.saveUserCache?.(profile);
+      window.syncUserBalance?.(profile.balance ?? 0, 0, { renderProfile: false });
+    }
     wheelStore.items = (Array.isArray(data.wheels) ? data.wheels : []).filter((w) => w && (w.active === true || w.enabled === true));
     if (data.wheelTabBg) currentSiteSettings = { ...(currentSiteSettings || {}), wheelTabBg: data.wheelTabBg };
     renderWheels();
     paintWheelBackgrounds();
     queueWheelDraw();
+    return true;
   } catch (e) {
-    console.warn("Wheel config unavailable", e);
+    console.warn("Wheel data load failed", e);
+    return false;
   }
 }
 async function unlockWheel(wheelId, card) {
@@ -11675,11 +11841,38 @@ function openPrizeOrderChat() {
   if (chatId && typeof openFullscreenChats === "function") openFullscreenChats(chatId);
 }
 async function spinWheel(wheelId) {
-  const wheel = wheelStore.items.find((x) => x.id === wheelId && x.active),
+  let wheel = wheelStore.items.find((x) => x.id === wheelId && x.active),
     card = wheelCard(wheelId);
   if (!wheel || !card) return;
-  const state = wheelState(wheel);
-  if (state.spinning) return;
+  let state = wheelState(wheel);
+  if (state.spinning || state.checking) return;
+  let auth = window.firebaseAuthInstance;
+  if (!auth?.currentUser && typeof window.waitForFirebaseAuth === "function") {
+    auth = (await window.waitForFirebaseAuth(1800)) || auth;
+  }
+  if (!auth?.currentUser) {
+    showAppNotice("Войдите в аккаунт, чтобы проверить баланс и запустить колесо.");
+    openAuthModal();
+    return;
+  }
+  const requestedAccount = wheelAccountId();
+  state.checking = true;
+  updateWheelControls(wheel);
+  const loaded = await loadWheels();
+  state.checking = false;
+  if (wheelAccountId() !== requestedAccount) return;
+  wheel = wheelStore.items.find((x) => x.id === wheelId && x.active);
+  card = wheelCard(wheelId);
+  if (!wheel || !card) return;
+  state = wheelState(wheel);
+  state.checking = false;
+  if (!loaded || !wheelHasAuthenticatedProfile()) {
+    updateWheelControls(wheel);
+    showAppNotice("Не удалось проверить авторизацию, баланс и оставшиеся попытки в Firestore. Проверьте подключение и повторите.");
+    return;
+  }
+  updateWheelControls(wheel);
+  if (state.spinning || card.querySelector('[data-wheel-action="spin"]')?.disabled) return;
   const count = wheelSelectedCount(wheel, card),
     price = wheel.accessMode === "paid" ? Math.max(0, Math.round(Number(wheel.price ?? wheel.paidCost) || 0)) : 0,
     totalCost = price * count;

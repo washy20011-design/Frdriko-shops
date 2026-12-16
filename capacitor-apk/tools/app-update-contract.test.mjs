@@ -52,8 +52,13 @@ assert.match(rules, /'app_version'[\s\S]*'broadcast_push'/);
 
 assert.equal(firebaseRc.projects.default, "fedriko-shops-69a15");
 assert.equal(firebaseJson.hosting.public, "capacitor-apk/www");
-assert.equal(capConfig.server.url, "https://fedriko-shops-69a15.web.app");
-assert.equal(capConfig.server.errorPath, "index.html?offline=1");
+assert.equal(capConfig.webDir, "www", "the Android UI is packaged from the local webDir");
+assert.equal(capConfig.server, undefined, "a remote server.url must not replace the packaged local UI or trigger a WebView redirect");
+assert.equal(capConfig.android.allowMixedContent, false);
+assert.match(client, /function isPackagedAndroidUi\([\s\S]*?hostname === "localhost"/,
+  "local Android builds are identified without relying on https://localhost URL redirects");
+assert.match(client, /const webIsNewer = !isPackagedAndroidUi\(\) &&/,
+  "packaged Android web assets update with the APK instead of reloading an unchanged localhost bundle");
 assert.ok(packageJson.dependencies["@capacitor/local-notifications"]);
 assert.match(manifest, /android\.permission\.POST_NOTIFICATIONS/);
 assert.match(manifest, /android\.permission\.REQUEST_INSTALL_PACKAGES/);

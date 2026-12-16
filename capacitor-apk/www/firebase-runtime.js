@@ -273,13 +273,11 @@ function personalizeWheel(wheel, profile, authenticated) {
   const cooldown = Math.max(0, Number(safe.cooldownSeconds ?? Number(safe.cooldownHours || 0) * 3600) || 0) * 1000;
   const lastSpinAt = Number(usage.lastSpinAt) || 0;
   const nextSpinAt = Number(usage.nextSpinAt) || (cooldown && lastSpinAt ? lastSpinAt + cooldown : 0);
-  const blocked = profile?.blocked === true || canonicalRole(profile?.role) === "banned";
   return {
     ...safe,
     myPromoSpins: authenticated ? wheelProfileCount(profile?.wheelPromoSpins, wheelId) : 0,
     myBonusSpins: authenticated ? wheelProfileCount(profile?.wheelBonusSpins, wheelId) : 0,
     nextSpinAt: authenticated ? nextSpinAt : 0,
-    spinUnavailable: !authenticated || blocked,
   };
 }
 function createPublicProjection(store) {
@@ -821,6 +819,8 @@ function initializeEngagementProfile(referralCode = "") {
 window.ensureEngagementProfile = initializeEngagementProfile;
 window.registerWithEmail = async (event) => {
   event?.preventDefault();
+  event?.stopPropagation();
+  event?.stopImmediatePropagation?.();
   if (registerInFlight) return;
   registerInFlight = true;
   const form = event?.currentTarget || document.getElementById("registerForm");
@@ -865,6 +865,8 @@ window.registerWithEmail = async (event) => {
 };
 window.loginWithEmail = async (event) => {
   event?.preventDefault();
+  event?.stopPropagation();
+  event?.stopImmediatePropagation?.();
   if (loginInFlight) return;
   loginInFlight = true;
   const form = event?.currentTarget || document.getElementById("emailLoginForm");
@@ -2075,7 +2077,7 @@ async function handleApi(input, init = {}) {
     if (method === "POST" && path === "/api/wheel/unlock") {
       return apiResponse(await callTrustedWheelFunction("wheelUnlock", body));
     }
-    if (method === "GET" && ["/api/products", "/api/ranks", "/api/ads", "/api/socials", "/api/settings", "/api/wheel", "/api/wheels", "/api/config/state"].includes(path)) {
+    if (method === "GET" && ["/api/products", "/api/ranks", "/api/ads", "/api/socials", "/api/settings", "/api/wheel", "/api/wheels", "/api/config", "/api/config/state"].includes(path)) {
       const role = auth.currentUser ? await getCurrentRole().catch(() => "user") : "";
       const privileged = isPrivilegedRole(role);
       const store = privileged ? await getSeedOrPrivateStore() : await readPublicStore();
@@ -2085,11 +2087,11 @@ async function handleApi(input, init = {}) {
       if (path === "/api/ads") return apiResponse({ success: true, ads: projection.ads || {} });
       if (path === "/api/socials") return apiResponse({ success: true, socials: projection.socials || {} });
       if (path === "/api/settings") return apiResponse({ success: true, settings: projection.settings || {} });
-      if (path === "/api/config/state") return apiResponse({ success: true, schemaVersion: 2, revision: projection.revision || 0, settings: projection.settings || {}, activeWheels: projection.wheels || [] });
+      if (path === "/api/config" || path === "/api/config/state") return apiResponse({ success: true, schemaVersion: 2, revision: projection.revision || 0, settings: projection.settings || {}, activeWheels: projection.wheels || [] });
       const current = auth.currentUser ? await getUserRecord().catch(() => null) : null;
       const authenticated = Boolean(auth.currentUser && current);
       const wheels = (projection.wheels || []).map((wheel) => personalizeWheel(wheel, current, authenticated));
-      return apiResponse({ success: true, wheels, wheelTabBg: projection.settings?.wheelTabBg || null, user: current ? toPublicUser(current) : null });
+      return apiResponse({ success: true, authenticated, wheels, wheelTabBg: projection.settings?.wheelTabBg || null, user: current ? toPublicUser(current) : null });
     }
     if (method === "POST" && path === "/api/settings") {
       const result = await mutateStore("settings", (store) => {

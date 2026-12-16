@@ -38,8 +38,11 @@ assert.match(firebaseRuntime, /method === "GET" && \["\/api\/advent", "\/api\/ad
 assert.match(firebaseRuntime, /async function callTrustedWheelFunction\([\s\S]*?cloudfunctions\.net\//, "the Firebase API forwards wheel actions to the trusted function endpoint");
 assert.match(firebaseRuntime, /path === "\/api\/wheel\/spin"\)[\s\S]*?callTrustedWheelFunction\("wheelSpin", body\)/, "POST /api/wheel/spin uses the trusted settlement handler");
 assert.match(firebaseRuntime, /path === "\/api\/wheel\/unlock"\)[\s\S]*?callTrustedWheelFunction\("wheelUnlock", body\)/, "promo attempts use the same trusted Firestore boundary");
-assert.match(firebaseRuntime, /function personalizeWheel\([\s\S]*?wheelPromoSpins[\s\S]*?wheelBonusSpins[\s\S]*?spinUnavailable/, "authenticated wheel cards display server-backed attempts");
-assert.match(firebaseRuntime, /spinUnavailable: !authenticated \|\| blocked/, "guests and blocked profiles cannot spin");
+assert.match(firebaseRuntime, /function personalizeWheel\([\s\S]*?myPromoSpins:[\s\S]*?wheelPromoSpins[\s\S]*?myBonusSpins:[\s\S]*?wheelBonusSpins[\s\S]*?nextSpinAt:/, "authenticated wheel cards display Firestore-backed attempts and cooldowns");
+assert.doesNotMatch(client, /wheel\.spinUnavailable|spinUnavailable\s*:|Вращение временно недоступно|ВРЕМЕННО НЕДОСТУПНО/, "the wheel UI no longer exposes or gates on a temporary-unavailable state");
+assert.match(client, /async function loadWheels\([\s\S]*?data\.authenticated === true[\s\S]*?wheelStore\.authenticated = authenticated[\s\S]*?window\.currentFirebaseUser = profile[\s\S]*?wheelStore\.items =/, "wheel refreshes authenticated profile, balance, and attempts from Firestore");
+assert.match(client, /async function spinWheel\([\s\S]*?const loaded = await loadWheels\(\)[\s\S]*?wheelAuthorizedFetch\("\/api\/wheel\/spin"/, "each spin verifies fresh Firestore state before posting to the trusted spin API");
+assert.match(firebaseRuntime, /return apiResponse\(\{ success: true, authenticated, wheels, wheelTabBg:/, "wheel profile API reports an authenticated Firestore profile");
 assert.doesNotMatch(firebaseRuntime, /path === "\/api\/wheel\/spin"\) throw unavailable\(/, "Firebase no longer contains the disabled spin placeholder");
 
 assert.match(functionEntry, /verifyIdToken\(match\[1\], true\)/, "the Cloud Function verifies a revocable Firebase ID token");
