@@ -174,8 +174,87 @@ body.holiday-snow-off .holiday-snow-cap{display:none!important}
 body.theme-dark .wheel-attempts-pill{background:linear-gradient(180deg,#fff 0%,#f6f2f2 100%)!important;color:#51121a!important}
 @media(max-width:360px){.wheel-action-bar{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)!important;gap:7px}.wheel-attempts-pill{padding-inline:6px;font-size:10.5px}.wheel-spin-button.btn{font-size:15px}}
 </style>
+
+<style id="fedriko-blur-pill-and-advent-sheet">
+  #adventCalendarModal {
+    align-items:flex-end!important;
+    justify-content:center!important;
+    padding:0!important;
+    overflow:hidden!important;
+  }
+  #headerLeftIsland,#headerRightIsland,#spaNavWrap {
+    background:rgba(18,19,26,.68)!important;
+    border:1px solid rgba(255,255,255,.13)!important;
+    box-shadow:0 10px 28px rgba(0,0,0,.28)!important;
+    backdrop-filter:blur(22px)!important;
+    -webkit-backdrop-filter:blur(22px)!important;
+  }
+  body.theme-light #headerLeftIsland,body.theme-light #headerRightIsland,body.theme-light #spaNavWrap {
+    background:rgba(255,255,255,.68)!important;
+    border:1px solid rgba(255,255,255,.66)!important;
+    box-shadow:0 8px 24px rgba(15,23,42,.08)!important;
+    backdrop-filter:blur(22px)!important;
+    -webkit-backdrop-filter:blur(22px)!important;
+  }
+  #spaNav .spa-nav-btn,#spaNav .spa-nav-btn:hover,#spaNav .spa-nav-btn:focus,
+  #spaNav .spa-nav-btn:focus-visible,#spaNav .spa-nav-btn:active,#spaNav .spa-nav-btn.active,
+  #headerRightIsland button,#headerRightIsland button:hover,#headerRightIsland button:focus,
+  #headerRightIsland button:focus-visible,#headerRightIsland button:active {
+    background:transparent!important;
+    border-color:transparent!important;
+    box-shadow:none!important;
+    outline:none!important;
+    transform:none!important;
+  }
+  #spaNav .spa-nav-btn { color:var(--text-secondary)!important;font-weight:600!important; }
+  #spaNav .spa-nav-btn.active { color:var(--text-secondary)!important; }
+  #headerRightIsland button { color:var(--text-secondary)!important; }
+  #headerRightIsland button:hover { color:var(--text-primary)!important;opacity:.78; }
+  .advent-modal-content {
+    box-sizing:border-box!important;
+    width:min(100%,720px)!important;
+    max-width:720px!important;
+    height:min(82dvh,860px)!important;
+    max-height:calc(100dvh - env(safe-area-inset-top) - 10px)!important;
+    margin:0 auto!important;
+    padding:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+    overflow:hidden!important;
+    border-radius:26px 26px 0 0!important;
+    transform:translateY(100%)!important;
+    transition:transform .32s cubic-bezier(.2,.8,.2,1)!important;
+  }
+  .modal-overlay.active .advent-modal-content { transform:translateY(0)!important; }
+  .advent-sheet-handle { flex:0 0 auto;width:40px;height:4px;margin:9px auto 4px;border-radius:999px;background:var(--text-muted);opacity:.55; }
+  .advent-sheet-header {
+    position:relative!important;
+    top:auto!important;
+    z-index:4!important;
+    flex:0 0 auto!important;
+    min-height:48px!important;
+    margin:0!important;
+    padding:4px 54px!important;
+    justify-content:center!important;
+    background:var(--modal-bg-start)!important;
+    border-bottom:1px solid var(--border-subtle)!important;
+    box-shadow:none!important;
+  }
+  .advent-sheet-header .modal-title { margin:0!important;text-align:center!important;font-size:1.04rem!important;line-height:1.2!important; }
+  .advent-sheet-header .modal-close { position:absolute!important;right:10px!important;top:50%!important;transform:translateY(-50%)!important; }
+  .advent-sheet-scroll { min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px max(16px,env(safe-area-inset-bottom)); }
+  .advent-modal-content .advent-hero { margin-top:0!important; }
+  .advent-day-grid { grid-template-columns:repeat(4,minmax(0,1fr))!important; }
+  @media(max-width:620px) {
+    .advent-modal-content { width:100%!important;height:min(82dvh,860px)!important;max-height:calc(100dvh - env(safe-area-inset-top) - 8px)!important;border-radius:24px 24px 0 0!important; }
+    .advent-sheet-scroll { padding:10px 10px max(12px,env(safe-area-inset-bottom)); }
+    .advent-day-grid { grid-template-columns:repeat(3,minmax(0,1fr))!important; }
+  }
+  @media(prefers-reduced-motion:reduce) { .advent-modal-content { transition:none!important; } }
+</style>
+
 </head>
-<body class="theme-dark glass-standard">
+<body class="theme-dark">
 <canvas id="holidaySnowCanvas" aria-hidden="true"></canvas>
 <script>(function(){try{document.body.classList.add('holiday-snow-caps');if(localStorage.getItem('fedriko_holiday_snow')==='0')document.body.classList.add('holiday-snow-off');}catch(_){document.body.classList.add('holiday-snow-caps');}})();</script>
 <script>(function(){try{var mode=localStorage.getItem('fedriko_gfx_mode')||'normal';if(mode==='custom'){['gfx-no-blur','gfx-no-glow','gfx-no-float','gfx-spring-anim'].forEach(function(cls){if(localStorage.getItem('fedriko_gfx_'+cls)==='1')document.body.classList.add(cls);});}
@@ -228,7 +307,7 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
     </div>
 
     
-    <nav class="spa-nav-wrap liquid-glass" id="spaNavWrap" data-glass-zone="header" aria-label="Разделы магазина">
+    <nav class="spa-nav-wrap" id="spaNavWrap" aria-label="Разделы магазина">
       <div class="spa-nav" id="spaNav" role="tablist" aria-label="Разделы сайта">
         <button type="button" role="tab" class="spa-nav-btn active" data-spa-nav="catalog" aria-selected="true" onclick="navigateToSpaRoute('catalog', null, { path: '/catalog' })">Витрина</button>
         <button type="button" role="tab" class="spa-nav-btn" data-spa-nav="ranks" aria-selected="false" onclick="navigateToSpaRoute('ranks')">Звания</button>
@@ -842,11 +921,17 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
 
 <div class="modal-overlay" id="adventCalendarModal" hidden onclick="closeAdventCalendar(event)">
   <div class="modal-content advent-modal-content" role="dialog" aria-modal="true" aria-labelledby="adventCalendarTitle" onclick="event.stopPropagation()">
-    <div class="ui-modal-head"><h2 class="modal-title" id="adventCalendarTitle" style="margin:0">Новогодний календарь подарков</h2><button type="button" class="modal-close" aria-label="Закрыть календарь" onclick="closeAdventCalendar()"><span data-ui-icon="close"></span></button></div>
-    <div class="advent-hero"><h2>Считай дни до праздника</h2><p id="adventCalendarSubtitle">Открывайте подарок в свой календарный день. Все награды начисляются сразу на аккаунт.</p></div>
-    <div id="adventBonusPanel" class="advent-bonus-panel" aria-live="polite"></div>
-    <div id="adventCalendarGrid" class="advent-day-grid" aria-live="polite"><p class="admin-list-empty">Загрузка календаря...</p></div>
-    <p id="adventCalendarNotice" role="status" style="min-height:1.4em;color:var(--text-secondary);font-size:.86rem"></p>
+    <div class="advent-sheet-handle" aria-hidden="true"></div>
+    <div class="ui-modal-head advent-sheet-header" id="adventSheetHeader">
+      <h2 class="modal-title" id="adventCalendarTitle">Адвент-календарь</h2>
+      <button type="button" class="modal-close" aria-label="Закрыть календарь" onclick="closeAdventCalendar()"><span data-ui-icon="close"></span></button>
+    </div>
+    <div class="advent-sheet-scroll" id="adventSheetScroll">
+      <div class="advent-hero"><h2>Подарки каждый день</h2><p id="adventCalendarSubtitle">Открывайте подарок в свой календарный день. Все награды начисляются сразу на аккаунт.</p></div>
+      <div id="adventBonusPanel" class="advent-bonus-panel" aria-live="polite"></div>
+      <div id="adventCalendarGrid" class="advent-day-grid" aria-live="polite"><p class="admin-list-empty">Загрузка календаря...</p></div>
+      <p id="adventCalendarNotice" role="status" style="min-height:1.4em;color:var(--text-secondary);font-size:.86rem"></p>
+    </div>
   </div>
 </div>
 
@@ -872,14 +957,6 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
         <div class="settings-toggle-grid">
           <button type="button" id="themeDarkBtn" class="setting-pill-btn active" onclick="setAppTheme('dark')"><span> Тёмная</span></button>
           <button type="button" id="themeLightBtn" class="setting-pill-btn" onclick="setAppTheme('light')"><span> Светлая</span></button>
-        </div>
-      </div>
-      <div class="settings-group">
-        <span class="settings-label">Стиль верхних плашек:</span>
-        <div class="settings-toggle-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
-          <button type="button" id="pillStyleSolidBtn" class="setting-pill-btn" style="padding: 10px 8px; font-size: 0.82rem; line-height: 1.25;" onclick="setHeaderPillStyle('solid')"><span>Обычный</span></button>
-          <button type="button" id="pillStyleBlurBtn" class="setting-pill-btn" style="padding: 10px 8px; font-size: 0.82rem; line-height: 1.25;" onclick="setHeaderPillStyle('blur')"><span>Размытие (Blur)</span></button>
-          <button type="button" id="pillStyleLiquidBtn" class="setting-pill-btn active" style="padding: 10px 8px; font-size: 0.82rem; line-height: 1.25;" onclick="setHeaderPillStyle('liquid')"><span> Liquid Glass</span></button>
         </div>
       </div>
       <div class="settings-group">
@@ -1210,24 +1287,6 @@ document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('#st
             <div style="display: flex; gap: 10px;">
               <button type="button" class="btn" style="flex: 1;" onclick="saveHeroSettings()">Сохранить баннер</button>
               <button type="button" class="btn-secondary" onclick="resetHeroSettings()">Сбросить</button>
-            </div>
-          </div>
-          <div class="admin-card wide" style="grid-column:1/-1;max-width:600px;margin:0 auto;">
-            <h4>Настройка жидкого стекла</h4>
-            <p style="color:var(--text-secondary);margin-bottom:18px;">Настройте преломление и глубину. Изменения видны сразу, а посетителям будут доступны после сохранения.</p>
-            <div class="form-group">
-              <label for="adminGlassVolume">Объём стекла <strong id="glassVolumeValue">50%</strong></label>
-              <input id="adminGlassVolume" class="glass-range" type="range" min="0" max="100" value="50" oninput="previewLiquidGlass()">
-              <small>Выпуклость, преломление и яркость бликов</small>
-            </div>
-            <div class="form-group">
-              <label for="adminGlassDepth">Глубина стекла <strong id="glassDepthValue">50%</strong></label>
-              <input id="adminGlassDepth" class="glass-range" type="range" min="0" max="100" value="50" oninput="previewLiquidGlass()">
-              <small>Размытие фона, прозрачность и объём теней</small>
-            </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap">
-              <button class="btn-secondary" type="button" onclick="resetLiquidGlassSliders()">Сбросить (50%)</button>
-              <button class="btn" type="button" onclick="saveLiquidGlassSettings()">Сохранить стекло</button>
             </div>
           </div>
           <div class="admin-card wide" style="grid-column:1/-1">
@@ -2935,37 +2994,27 @@ async function selectAdventDiscount(discountId, button) {
     showAppNotice(error.message || "Ошибка применения скидки");
   }
 }
-const VALID_HEADER_PILL_STYLES = ["solid", "blur", "liquid"];
 function initThemeAndGlass() {
   const savedTheme = localStorage.getItem("fedriko_theme") || "dark";
-  let savedPill = localStorage.getItem("fedriko_header_pill_style");
-  if (!VALID_HEADER_PILL_STYLES.includes(savedPill)) {
-    const legacyGlass = localStorage.getItem("fedriko_glass_effect");
-    savedPill = legacyGlass === "off" ? "solid" : "liquid";
-  }
   setAppTheme(savedTheme, false);
-  setHeaderPillStyle(savedPill, false);
+  setHeaderPillStyle("blur", false);
   setGraphicsMode(localStorage.getItem("fedriko_gfx_mode") || "normal", false);
   setHolidaySnow(localStorage.getItem("fedriko_holiday_snow") !== "0", false);
   loadWinterEffects();
 }
 function setAppTheme(theme, save = true) {
   document.body.classList.toggle("theme-light", theme === "light");
-  document.body.classList.toggle("theme-dark", theme === "dark");
-  document.getElementById("themeDarkBtn")?.classList.toggle("active", theme === "dark");
+  document.body.classList.toggle("theme-dark", theme !== "light");
+  document.getElementById("themeDarkBtn")?.classList.toggle("active", theme !== "light");
   document.getElementById("themeLightBtn")?.classList.toggle("active", theme === "light");
-  if (save) localStorage.setItem("fedriko_theme", theme);
+  if (save) localStorage.setItem("fedriko_theme", theme === "light" ? "light" : "dark");
 }
-function setHeaderPillStyle(style, save = true) {
-  if (!VALID_HEADER_PILL_STYLES.includes(style)) style = "liquid";
-  document.body.setAttribute("data-pill-style", style);
-  document.body.classList.toggle("glass-off", style === "solid");
-  document.getElementById("pillStyleSolidBtn")?.classList.toggle("active", style === "solid");
-  document.getElementById("pillStyleBlurBtn")?.classList.toggle("active", style === "blur");
-  document.getElementById("pillStyleLiquidBtn")?.classList.toggle("active", style === "liquid");
+function setHeaderPillStyle(_style, save = true) {
+  document.body.setAttribute("data-pill-style", "blur");
+  document.body.classList.remove("glass-off");
   if (save) {
-    localStorage.setItem("fedriko_header_pill_style", style);
-    localStorage.setItem("fedriko_glass_effect", style === "solid" ? "off" : "standard");
+    localStorage.removeItem("fedriko_header_pill_style");
+    localStorage.removeItem("fedriko_glass_effect");
   }
 }
 const GFX_MODES = ["normal", "eco", "ultra", "custom"];
@@ -5340,7 +5389,6 @@ function saveCurrentAdminView() {
     else if (id === "adminWinterIntensity") saveAdminWinterEffects();
     else if (id === "adminCustomVersionInput") saveAdminSiteVersion();
     else if (id.toLowerCase().includes("hero")) saveHeroSettings();
-    else if (id === "adminGlassVolume" || id === "adminGlassDepth") saveLiquidGlassSettings();
     else showAppToast("Для этого поля используйте кнопку сохранения в его секции.");
   } else {
     showAppToast("Выполните действие кнопками конфигурации.");
@@ -5363,7 +5411,7 @@ async function loadAdminAdventConfig() {
     adminAdventDraft = data.config;
     document.getElementById("adminAdventEnabled").checked = !!data.config.enabled;
     document.getElementById("adminAdventTestMode").checked = !!data.config.testMode;
-    document.getElementById("adminAdventStartYear").value = Number(data.config.seasonStartYear) || 2026;
+    document.getElementById("adminAdventStartYear").value = Number(data.config.seasonStartYear) || new Date().getFullYear();
     document.getElementById("adminAdventTimezone").value = data.config.timezone || "Europe/Samara";
     renderAdminAdventDays(data.config.days || []);
     if (status) status.textContent = "Настройки загружены";
@@ -5384,7 +5432,7 @@ function renderAdminAdventDays(days) {
         type = String(day.type || "disabled"),
         credit = String(day.creditType || "skins"),
         wheel = String(day.wheelId || "wheel_paid_20");
-      return `<section class="advent-admin-day" data-advent-admin-day="${dayNo}"><strong style="grid-column:1/-1">День ${dayNo}${[10, 12, 17].includes(dayNo) ? " · широкая карточка" : ""}</strong><label style="grid-column:1/-1">Название<input class="form-input" data-advent-title maxlength="100" value="${escapeHtml(day.title || "")}"></label><label>Тип награды<select class="form-select" data-advent-type><option value="balance" ${type === "balance" ? "selected" : ""}>Баланс</option><option value="credit" ${type === "credit" ? "selected" : ""}>Бесплатный товар</option><option value="spins" ${type === "spins" ? "selected" : ""}>Прокруты</option><option value="rank" ${type === "rank" ? "selected" : ""}>Звание</option><option value="discount" ${type === "discount" ? "selected" : ""}>Скидка</option><option value="bundle" ${type === "bundle" ? "selected" : ""}>Баланс + подарок</option><option value="disabled" ${type === "disabled" ? "selected" : ""}>Не настроено</option></select></label><label>Количество / дни / %<input class="form-input" data-advent-amount type="number" min="0" max="100000" value="${Number(day.amount ?? day.percent) || 0}"></label><label data-advent-sub-wrap>Вид награды<select class="form-select" data-advent-sub><option value="skins" ${credit === "skins" ? "selected" : ""}>Скины</option><option value="avatars" ${credit === "avatars" ? "selected" : ""}>Аватарки</option><option value="packs" ${credit === "packs" ? "selected" : ""}>Ресурс-паки</option>${wheelOptions.map(([id, label]) => `<option value="${id}" ${wheel === id ? "selected" : ""}>${label}</option>`).join("")}<option value="silver" ${day.rankId === "silver" ? "selected" : ""}>Fedriko Status</option></select></label><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-advent-enabled ${day.enabled ? "checked" : ""}> День активен</label></section>`;
+      return `<section class="advent-admin-day" data-advent-admin-day="${dayNo}"><strong style="grid-column:1/-1">День ${dayNo}${[4, 8, 12].includes(dayNo) ? " · широкая карточка" : ""}</strong><label style="grid-column:1/-1">Название<input class="form-input" data-advent-title maxlength="100" value="${escapeHtml(day.title || "")}"></label><label>Тип награды<select class="form-select" data-advent-type><option value="balance" ${type === "balance" ? "selected" : ""}>Баланс</option><option value="credit" ${type === "credit" ? "selected" : ""}>Бесплатный товар</option><option value="spins" ${type === "spins" ? "selected" : ""}>Прокруты</option><option value="rank" ${type === "rank" ? "selected" : ""}>Звание</option><option value="discount" ${type === "discount" ? "selected" : ""}>Скидка</option><option value="bundle" ${type === "bundle" ? "selected" : ""}>Баланс + подарок</option><option value="disabled" ${type === "disabled" ? "selected" : ""}>Не настроено</option></select></label><label>Количество / дни / %<input class="form-input" data-advent-amount type="number" min="0" max="100000" value="${Number(day.amount ?? day.percent) || 0}"></label><label data-advent-sub-wrap>Вид награды<select class="form-select" data-advent-sub><option value="skins" ${credit === "skins" ? "selected" : ""}>Скины</option><option value="avatars" ${credit === "avatars" ? "selected" : ""}>Аватарки</option><option value="packs" ${credit === "packs" ? "selected" : ""}>Ресурс-паки</option>${wheelOptions.map(([id, label]) => `<option value="${id}" ${wheel === id ? "selected" : ""}>${label}</option>`).join("")}<option value="silver" ${day.rankId === "silver" ? "selected" : ""}>Fedriko Status</option></select></label><label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-advent-enabled ${day.enabled ? "checked" : ""}> День активен</label></section>`;
     })
     .join("");
   box.querySelectorAll("[data-advent-type]").forEach((select) =>
@@ -5412,7 +5460,7 @@ async function saveAdminAdventConfig() {
           title: card.querySelector("[data-advent-title]").value.trim(),
           type,
           enabled: card.querySelector("[data-advent-enabled]").checked,
-          wide: [10, 12, 17].includes(day),
+          wide: [4, 8, 12].includes(day),
         };
       if (type === "balance" || type === "credit" || type === "spins" || type === "rank" || type === "bundle") item.amount = raw;
       if (type === "discount") item.percent = raw;
@@ -6733,51 +6781,6 @@ function setImageFieldValue(fieldId, value) {
   if (hidden) hidden.value = value;
   refreshImageField(fieldId);
 }
-function applyLiquidGlassParams(volume, depth) {
-  const vol = Math.max(0, Math.min(100, Number(volume) || 0));
-  const dep = Math.max(0, Math.min(100, Number(depth) || 0));
-  const html = document.documentElement;
-  const root = html.style;
-  root.setProperty("--lg-vol", (vol / 100).toString());
-  root.setProperty("--lg-depth", (dep / 100).toString());
-  root.setProperty("--lg-surface", `rgba(255,255,255,${(0.03 + dep * 0.001).toFixed(3)})`);
-  root.setProperty("--lg-light-surface", `rgba(255,255,255,${(0.36 + dep * 0.0025).toFixed(3)})`);
-  root.setProperty("--lg-blur", `${4 + dep * 0.32}px`);
-  root.setProperty("--lg-saturation", `${120 + vol * 1.2}%`);
-  root.setProperty("--lg-brightness", String(1 + vol * 0.0012));
-  root.setProperty("--lg-glow-radius", `${180 + vol * 1.6}px`);
-  root.setProperty("--lg-glow-alpha", String(0.1 + vol * 0.0028));
-  root.setProperty(
-    "--lg-shadow",
-    `0 ${8 + dep * 0.28}px ${20 + dep * 0.44}px -12px rgba(0,0,0,${0.25 + dep * 0.0035}), inset 0 ${1 + vol * 0.02}px ${1 + vol * 0.02}px rgba(255,255,255,${0.25 + vol * 0.0055}), inset 0 ${-1 - vol * 0.02}px ${2 + vol * 0.03}px rgba(0,0,0,${0.15 + vol * 0.0025}), inset 0 0 ${10 + vol * 0.26}px rgba(255,255,255,${0.03 + vol * 0.0014})`,
-  );
-}
-function previewLiquidGlass() {
-  const volume = Number($id("adminGlassVolume").value);
-  const depth = Number($id("adminGlassDepth").value);
-  $id("glassVolumeValue").textContent = `${volume}%`;
-  $id("glassDepthValue").textContent = `${depth}%`;
-  applyLiquidGlassParams(volume, depth);
-}
-function resetLiquidGlassSliders() {
-  $id("adminGlassVolume").value = 50;
-  $id("adminGlassDepth").value = 50;
-  previewLiquidGlass();
-}
-function fillGlassAdminFields(settings = currentSiteSettings) {
-  $id("adminGlassVolume").value = settings.glassVolume ?? 50;
-  $id("adminGlassDepth").value = settings.glassDepth ?? 50;
-  previewLiquidGlass();
-}
-async function saveLiquidGlassSettings() {
-  try {
-    await postSiteSettings({ glassVolume: Number($id("adminGlassVolume").value), glassDepth: Number($id("adminGlassDepth").value) });
-    showAppToast("Настройки жидкого стекла сохранены");
-    clearAdminDirty("settings");
-  } catch (error) {
-    showAppNotice(error.message || "Ошибка сохранения");
-  }
-}
 ["spaNavWrap"].forEach((id) => {
   document.getElementById(id)?.addEventListener(
     "pointermove",
@@ -6817,7 +6820,6 @@ async function loadSiteSettings() {
     currentSiteSettings = {};
   }
   applyHeroImage(currentSiteSettings);
-  applyLiquidGlassParams(currentSiteSettings.glassVolume ?? 50, currentSiteSettings.glassDepth ?? 50);
   if (typeof paintWheelBackgrounds === "function") paintWheelBackgrounds();
   if (typeof applyNavTabsConfig === "function") applyNavTabsConfig(currentSiteSettings.nav_tabs, { fromSettingsLoad: true });
 }
@@ -6826,7 +6828,6 @@ async function fillHeroAdminFields() {
   if (typeof loadAdminWheels === "function") loadAdminWheels();
   setImageFieldValue("adminHeroImage", currentSiteSettings.heroImage || "");
   $id("adminHeroFit").value = currentSiteSettings.heroFit || SITE_CONFIG.heroFit;
-  fillGlassAdminFields(currentSiteSettings);
   if (typeof fillNavTabsAdminFields === "function") fillNavTabsAdminFields(currentSiteSettings.nav_tabs);
 }
 async function postSiteSettings(payload) {
@@ -6839,7 +6840,6 @@ async function postSiteSettings(payload) {
   currentSiteSettings = data.settings || {};
   if (typeof writeStoreCache === "function") writeStoreCache("settings", currentSiteSettings);
   applyHeroImage(currentSiteSettings);
-  applyLiquidGlassParams(currentSiteSettings.glassVolume ?? 50, currentSiteSettings.glassDepth ?? 50);
   if (typeof paintWheelBackgrounds === "function") paintWheelBackgrounds();
   if (typeof applyNavTabsConfig === "function") applyNavTabsConfig(currentSiteSettings.nav_tabs, { fromSettingsSave: true });
 }
@@ -8489,7 +8489,6 @@ function applyBootstrapData(data, { fromCache = false } = {}) {
     currentSiteSettings = data.settings;
     writeStoreCache("settings", data.settings);
     applyHeroImage(data.settings);
-    applyLiquidGlassParams(data.settings.glassVolume ?? 50, data.settings.glassDepth ?? 50);
     applyNavTabsConfig(data.settings.nav_tabs, { fromSettingsLoad: true });
   }
   if (Array.isArray(data.wheels)) {
@@ -10907,7 +10906,6 @@ async function pollFedrikoPublicConfig() {
       window.fedrikoConfigRevision = d.revision;
       currentSiteSettings = { ...(currentSiteSettings || {}), ...(d.settings || {}) };
       applyHeroImage(currentSiteSettings);
-      applyLiquidGlassParams(currentSiteSettings.glassVolume ?? 50, currentSiteSettings.glassDepth ?? 50);
       applyNavTabsConfig(currentSiteSettings.nav_tabs);
       await loadWheels();
     }
